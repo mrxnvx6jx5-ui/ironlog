@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  programs         Program[]
+  workoutLogs      WorkoutLog[]
+  trainingFeedback TrainingFeedback[]
+  generationLogs   GenerationLog[]
+}
+
+model Program {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  goal        String?
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions Session[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  programId String
+  name      String
+  dayOfWeek Int?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  program   Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  exercises Exercise[]
+  logs      WorkoutLog[]
+}
+
+model Exercise {
+  id         String  @id @default(uuid())
+  sessionId  String
+  name       String
+  sets       Int
+  reps       String
+  loadTarget Float?
+  notes      String?
+  order      Int     @default(0)
+
+  session Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  logs    SetLog[]
+}
+
+model WorkoutLog {
+  id        String   @id @default(uuid())
+  sessionId String
+  userId    String
+  date      DateTime @default(now())
+  notes     String?
+
+  session          Session            @relation(fields: [sessionId], references: [id])
+  user             User               @relation(fields: [userId], references: [id])
+  sets             SetLog[]
+  trainingFeedback TrainingFeedback[]
+}
+
+model SetLog {
+  id           String @id @default(uuid())
+  workoutLogId String
+  exerciseId   String
+  setNumber    Int
+  reps         Int
+  load         Float
+  rpe          Float?
+
+  workoutLog WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
+  exercise   Exercise   @relation(fields: [exerciseId], references: [id])
+}
+
+model TrainingFeedback {
+  id                  String   @id @default(uuid())
+  userId              String
+  workoutLogId        String?
+  date                DateTime @default(now())
+  energyLevel         Int
+  sleepQuality        Int
+  soreness            Int
+  motivation          Int
+  perceivedDifficulty Int
+  notes               String?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutLog WorkoutLog? @relation(fields: [workoutLogId], references: [id])
+}
+
+model GenerationLog {
+  id            String   @id @default(uuid())
+  userId        String
+  createdAt     DateTime @default(now())
+  modelVersion  String
+  promptContext String
+  rawResponse   String
+  status        String
+  programId     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
