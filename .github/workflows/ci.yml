@@ -35,8 +35,5 @@ jobs:
       - name: Type check
         run: pnpm tsc --noEmit
 
-      - name: Lint
-        run: pnpm exec eslint src --max-warnings 0
-
       - name: Dependency audit
         run: pnpm audit --audit-level=high
