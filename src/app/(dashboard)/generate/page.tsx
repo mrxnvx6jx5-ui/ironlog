@@ -8,7 +8,7 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; }> }> };
+  program?: { name: string; description: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; }> }> };
 };
 
 export default function GeneratePage() {
