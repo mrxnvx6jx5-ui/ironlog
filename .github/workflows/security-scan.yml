@@ -1,0 +1,28 @@
+name: Security Scan
+
+on:
+  schedule:
+    - cron: '0 2 * * 1' # Every Monday at 02:00 UTC
+  workflow_dispatch:
+
+jobs:
+  zap:
+    name: OWASP ZAP Full Scan
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: ZAP Full Scan
+        uses: zaproxy/action-full-scan@v0.12.0
+        with:
+          target: 'https://ironlog-rouge.vercel.app'
+          issue_title: 'ZAP Weekly Security Scan'
+          token: ${{ secrets.GITHUB_TOKEN }}
+          artifact_name: zap-report
+          # Don't fail the run — findings are reported via GitHub issue.
+          # Set to true once you've reviewed and suppressed known false positives.
+          fail_action: false
