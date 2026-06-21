@@ -115,7 +115,10 @@ export default function ProgramsPage() {
     <div style={{ minHeight: "100vh", background: "#0f0f0f", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ background: "#1a1a1a", borderBottom: "1px solid #2e2e2e", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ color: "#e8ff47", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => setSelected(null)}>IronLog</h1>
-        <button onClick={handleSignOut} style={{ ...s.ghost }}>Sign out</button>
+        <div style={{ display: "flex", gap: "8px" }}>
+  <button onClick={() => router.push("/generate")} style={{ ...s.btn, fontSize: "12px", padding: "6px 14px" }}>AI Coach</button>
+  <button onClick={handleSignOut} style={{ ...s.ghost }}>Sign out</button>
+</div>
       </div>
 
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
