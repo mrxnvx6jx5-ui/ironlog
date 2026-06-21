@@ -43,3 +43,5 @@ next-env.d.ts
 
 # keys
 *.p8
+# Sentry Config File
+.env.sentry-build-plugin
