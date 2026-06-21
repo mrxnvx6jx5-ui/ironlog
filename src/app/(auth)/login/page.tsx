@@ -26,7 +26,7 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: "100vh",
-      background: "#0f0f0f",
+      background: "#ffffff",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -38,20 +38,20 @@ export default function LoginPage() {
           <h1 style={{
             fontSize: "28px",
             fontWeight: "600",
-            color: "#e8ff47",
+            color: "#F28500",
             letterSpacing: "-0.03em",
             marginBottom: "8px",
           }}>IronLog</h1>
-          <p style={{ color: "#666", fontSize: "14px" }}>Sign in to continue</p>
+          <p style={{ color: "#6b7280", fontSize: "14px" }}>Sign in to continue</p>
         </div>
 
         {error && (
           <div style={{
-            background: "rgba(255,85,85,0.1)",
-            border: "1px solid rgba(255,85,85,0.3)",
+            background: "rgba(220,38,38,0.08)",
+            border: "1px solid rgba(220,38,38,0.25)",
             borderRadius: "6px",
             padding: "12px 14px",
-            color: "#ff8080",
+            color: "#dc2626",
             fontSize: "13px",
             marginBottom: "16px",
           }}>
@@ -65,8 +65,8 @@ export default function LoginPage() {
           style={{
             width: "100%",
             padding: "16px",
-            background: "#fff",
-            color: "#000",
+            background: "#1c1c1e",
+            color: "#fff",
             border: "none",
             borderRadius: "8px",
             fontSize: "15px",
@@ -84,7 +84,7 @@ export default function LoginPage() {
 
         <p style={{
           textAlign: "center",
-          color: "#444",
+          color: "#9ca3af",
           fontSize: "12px",
           marginTop: "32px",
           lineHeight: "1.6",

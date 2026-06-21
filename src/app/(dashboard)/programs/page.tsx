@@ -109,23 +109,29 @@ export default function ProgramsPage() {
     router.push("/login");
   }
 
-  const s = { card: { background: "#1a1a1a", border: "1px solid #2e2e2e", borderRadius: "8px", padding: "16px 20px", marginBottom: "10px" }, input: { width: "100%", background: "#0f0f0f", border: "1px solid #3a3a3a", borderRadius: "6px", color: "#f0f0f0", fontSize: "14px", padding: "10px 12px", outline: "none", marginBottom: "8px" }, btn: { background: "#e8ff47", color: "#000", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: "600" as const, padding: "8px 16px", cursor: "pointer" }, ghost: { background: "transparent", border: "1px solid #3a3a3a", borderRadius: "6px", fontSize: "12px", color: "#999", padding: "6px 12px", cursor: "pointer" }, label: { display: "block" as const, color: "#999", fontSize: "11px", textTransform: "uppercase" as const, letterSpacing: "0.06em", marginBottom: "4px" } };
+  const s = {
+    card: { background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px 20px", marginBottom: "10px" },
+    input: { width: "100%", background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "10px 12px", outline: "none", marginBottom: "8px" },
+    btn: { background: "#F28500", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: "600" as const, padding: "8px 16px", cursor: "pointer" },
+    ghost: { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "12px", color: "#6b7280", padding: "6px 12px", cursor: "pointer" },
+    label: { display: "block" as const, color: "#6b7280", fontSize: "11px", textTransform: "uppercase" as const, letterSpacing: "0.06em", marginBottom: "4px" },
+  };
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0f0f0f", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#1a1a1a", borderBottom: "1px solid #2e2e2e", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h1 style={{ color: "#e8ff47", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => setSelected(null)}>IronLog</h1>
+    <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => setSelected(null)}>IronLog</h1>
         <div style={{ display: "flex", gap: "8px" }}>
-  <button onClick={() => router.push("/generate")} style={{ ...s.btn, fontSize: "12px", padding: "6px 14px" }}>AI Coach</button>
-  <button onClick={handleSignOut} style={{ ...s.ghost }}>Sign out</button>
-</div>
+          <button onClick={() => router.push("/generate")} style={{ background: "#4169E1", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", padding: "6px 14px", cursor: "pointer" }}>AI Coach</button>
+          <button onClick={handleSignOut} style={s.ghost}>Sign out</button>
+        </div>
       </div>
 
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
         {!selected ? (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h2 style={{ color: "#f0f0f0", fontSize: "16px", fontWeight: "500" }}>Programs</h2>
+              <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>Programs</h2>
               <button onClick={() => setShowProgramForm(!showProgramForm)} style={s.btn}>{showProgramForm ? "Cancel" : "+ New"}</button>
             </div>
 
@@ -135,21 +141,21 @@ export default function ProgramsPage() {
                 <input value={programName} onChange={e => setProgramName(e.target.value)} placeholder="e.g. 5/3/1 Block A" required style={s.input} />
                 <label style={s.label}>Goal</label>
                 <input value={programGoal} onChange={e => setProgramGoal(e.target.value)} placeholder="e.g. Build strength" style={s.input} />
-                {error && <p style={{ color: "#ff5555", fontSize: "12px", marginBottom: "8px" }}>{error}</p>}
+                {error && <p style={{ color: "#dc2626", fontSize: "12px", marginBottom: "8px" }}>{error}</p>}
                 <button type="submit" disabled={saving} style={{ ...s.btn, width: "100%", padding: "10px" }}>{saving ? "Creating..." : "Create program"}</button>
               </form>
             )}
 
-            {loading ? <p style={{ color: "#666", textAlign: "center", padding: "40px 0" }}>Loading...</p> : programs.length === 0 ? (
-              <p style={{ color: "#666", textAlign: "center", padding: "40px 0" }}>No programs yet</p>
+            {loading ? <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>Loading...</p> : programs.length === 0 ? (
+              <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>No programs yet</p>
             ) : programs.map(p => (
               <div key={p.id} onClick={() => setSelected(p)} style={{ ...s.card, cursor: "pointer" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <h3 style={{ color: "#f0f0f0", fontSize: "15px", fontWeight: "500", marginBottom: "4px" }}>{p.name}</h3>
-                  {p.isActive && <span style={{ color: "#e8ff47", fontSize: "10px", border: "1px solid rgba(232,255,71,0.3)", borderRadius: "3px", padding: "2px 6px" }}>Active</span>}
+                  <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: "500", marginBottom: "4px" }}>{p.name}</h3>
+                  {p.isActive && <span style={{ color: "#F28500", fontSize: "10px", border: "1px solid rgba(242,133,0,0.3)", borderRadius: "3px", padding: "2px 6px" }}>Active</span>}
                 </div>
-                {p.goal && <p style={{ color: "#999", fontSize: "12px", marginBottom: "4px" }}>🎯 {p.goal}</p>}
-                <p style={{ color: "#444", fontSize: "11px" }}>{p.sessions.length} session{p.sessions.length !== 1 ? "s" : ""} · {p.sessions.reduce((a, s) => a + s.exercises.length, 0)} exercises</p>
+                {p.goal && <p style={{ color: "#6b7280", fontSize: "12px", marginBottom: "4px" }}>🎯 {p.goal}</p>}
+                <p style={{ color: "#9ca3af", fontSize: "11px" }}>{p.sessions.length} session{p.sessions.length !== 1 ? "s" : ""} · {p.sessions.reduce((a, s) => a + s.exercises.length, 0)} exercises</p>
               </div>
             ))}
           </>
@@ -157,21 +163,21 @@ export default function ProgramsPage() {
           <>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
               <button onClick={() => { setSelected(null); setError(null); }} style={s.ghost}>← Back</button>
-              <h2 style={{ color: "#f0f0f0", fontSize: "16px", fontWeight: "500" }}>{selected.name}</h2>
+              <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>{selected.name}</h2>
             </div>
 
-            {selected.goal && <p style={{ color: "#999", fontSize: "13px", marginBottom: "16px" }}>🎯 {selected.goal}</p>}
+            {selected.goal && <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "16px" }}>🎯 {selected.goal}</p>}
 
             {selected.sessions.map(session => (
               <div key={session.id} style={s.card}>
-                <h3 style={{ color: "#f0f0f0", fontSize: "14px", fontWeight: "500", marginBottom: "10px" }}>{session.name}</h3>
+                <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500", marginBottom: "10px" }}>{session.name}</h3>
 
                 {session.exercises.length === 0 ? (
-                  <p style={{ color: "#444", fontSize: "12px", marginBottom: "8px" }}>No exercises yet</p>
+                  <p style={{ color: "#9ca3af", fontSize: "12px", marginBottom: "8px" }}>No exercises yet</p>
                 ) : session.exercises.map(ex => (
-                  <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #222" }}>
-                    <span style={{ color: "#ccc", fontSize: "13px" }}>{ex.name}</span>
-                    <span style={{ color: "#666", fontSize: "12px" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
+                  <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #f0f0f0" }}>
+                    <span style={{ color: "#374151", fontSize: "13px" }}>{ex.name}</span>
+                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
                   </div>
                 ))}
                 {session.exercises.length > 0 && (
@@ -190,7 +196,7 @@ export default function ProgramsPage() {
                       <div><label style={s.label}>Reps</label><input value={exReps} onChange={e => setExReps(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                       <div><label style={s.label}>Load (kg)</label><input value={exLoad} onChange={e => setExLoad(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                     </div>
-                    {error && <p style={{ color: "#ff5555", fontSize: "12px", margin: "6px 0" }}>{error}</p>}
+                    {error && <p style={{ color: "#dc2626", fontSize: "12px", margin: "6px 0" }}>{error}</p>}
                     <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
                       <button type="submit" disabled={saving} style={s.btn}>{saving ? "Adding..." : "Add"}</button>
                       <button type="button" onClick={() => setShowExerciseForm(null)} style={s.ghost}>Cancel</button>
@@ -206,7 +212,7 @@ export default function ProgramsPage() {
               <form onSubmit={createSession} style={s.card}>
                 <label style={s.label}>Session name *</label>
                 <input value={sessionName} onChange={e => setSessionName(e.target.value)} placeholder="e.g. Day 1 - Push" required style={s.input} />
-                {error && <p style={{ color: "#ff5555", fontSize: "12px", marginBottom: "8px" }}>{error}</p>}
+                {error && <p style={{ color: "#dc2626", fontSize: "12px", marginBottom: "8px" }}>{error}</p>}
                 <div style={{ display: "flex", gap: "8px" }}>
                   <button type="submit" disabled={saving} style={s.btn}>{saving ? "Adding..." : "Add session"}</button>
                   <button type="button" onClick={() => setShowSessionForm(false)} style={s.ghost}>Cancel</button>
