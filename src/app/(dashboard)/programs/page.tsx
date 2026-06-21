@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
-type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; createdAt: string; sessions: Session[]; };
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -25,7 +23,9 @@ export default function ProgramsPage() {
   const [exReps, setExReps] = useState("8-10");
   const [exLoad, setExLoad] = useState("");
   const [saving, setSaving] = useState(false);
+  const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const router = useRouter();
   const supabase = createClient();
 
@@ -40,7 +40,7 @@ export default function ProgramsPage() {
     setPrograms(list);
     if (selected) {
       const updated = list.find((p: Program) => p.id === selected.id);
-      if (updated) setSelected(updated);
+      setSelected(updated ?? null);
     }
     setLoading(false);
   }
@@ -87,21 +87,40 @@ export default function ProgramsPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sessionId,
-        name: exName.trim(),
-        sets: parseInt(exSets),
-        reps: exReps.trim(),
+        sessionId, name: exName.trim(), sets: parseInt(exSets), reps: exReps.trim(),
         loadTarget: exLoad ? parseFloat(exLoad) : undefined,
       }),
     });
     if (res.ok) {
-      setExName(""); setExSets("3"); setExReps("8-10"); setExLoad("");
-      setShowExerciseForm(null);
+      setExName(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setShowExerciseForm(null);
       await fetchPrograms();
     } else {
       const d = await res.json(); setError(d.error || "Failed to add exercise");
     }
     setSaving(false);
+  }
+
+  async function programAction(id: string, action: "activate" | "complete" | "archive" | "restore") {
+    setActing(true);
+    const res = await fetch(`/api/programs/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      await fetchPrograms();
+      if (action === "archive") setSelected(null);
+    }
+    setActing(false);
+  }
+
+  async function deleteProgram(id: string) {
+    setActing(true);
+    await fetch(`/api/programs/${id}`, { method: "DELETE" });
+    setSelected(null);
+    setConfirmDelete(null);
+    await fetchPrograms();
+    setActing(false);
   }
 
   async function handleSignOut() {
@@ -115,24 +134,50 @@ export default function ProgramsPage() {
     btn: { background: "#F28500", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: "600" as const, padding: "8px 16px", cursor: "pointer" },
     ghost: { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "12px", color: "#6b7280", padding: "6px 12px", cursor: "pointer" },
     label: { display: "block" as const, color: "#6b7280", fontSize: "11px", textTransform: "uppercase" as const, letterSpacing: "0.06em", marginBottom: "4px" },
+    danger: { background: "transparent", border: "1px solid rgba(220,38,38,0.4)", borderRadius: "6px", fontSize: "12px", color: "#dc2626", padding: "6px 12px", cursor: "pointer" },
+    secondary: { background: "#4169E1", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600" as const, padding: "6px 12px", cursor: "pointer" },
   };
+
+  const activePrograms = programs.filter(p => p.isActive);
+  const inactivePrograms = programs.filter(p => !p.isActive);
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
+      {/* Header */}
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => setSelected(null)}>IronLog</h1>
+        <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => { setSelected(null); setError(null); }}>IronLog</h1>
         <div style={{ display: "flex", gap: "8px" }}>
-          <button onClick={() => router.push("/generate")} style={{ background: "#4169E1", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600", padding: "6px 14px", cursor: "pointer" }}>AI Coach</button>
+          <button onClick={() => router.push("/generate")} style={s.secondary}>AI Coach</button>
           <button onClick={handleSignOut} style={s.ghost}>Sign out</button>
         </div>
       </div>
 
+      {/* Confirm delete modal */}
+      {confirmDelete && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
+          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "320px", width: "calc(100% - 32px)", boxShadow: "0 20px 60px rgba(0,0,0,0.15)" }}>
+            <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "600", marginBottom: "8px" }}>Delete program?</h2>
+            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: "1.6" }}>This will permanently delete the program, all sessions, exercises, and workout history. This cannot be undone.</p>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button onClick={() => setConfirmDelete(null)} style={{ ...s.ghost, flex: 1, textAlign: "center" as const }}>Cancel</button>
+              <button onClick={() => deleteProgram(confirmDelete)} disabled={acting} style={{ flex: 1, padding: "8px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: "600" as const, cursor: "pointer" }}>
+                {acting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
         {!selected ? (
           <>
+            {/* List header */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>Programs</h2>
-              <button onClick={() => setShowProgramForm(!showProgramForm)} style={s.btn}>{showProgramForm ? "Cancel" : "+ New"}</button>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button onClick={() => router.push("/archived")} style={s.ghost}>Archived</button>
+                <button onClick={() => setShowProgramForm(!showProgramForm)} style={s.btn}>{showProgramForm ? "Cancel" : "+ New"}</button>
+              </div>
             </div>
 
             {showProgramForm && (
@@ -146,32 +191,59 @@ export default function ProgramsPage() {
               </form>
             )}
 
-            {loading ? <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>Loading...</p> : programs.length === 0 ? (
+            {loading ? (
+              <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>Loading...</p>
+            ) : programs.length === 0 ? (
               <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>No programs yet</p>
-            ) : programs.map(p => (
-              <div key={p.id} onClick={() => setSelected(p)} style={{ ...s.card, cursor: "pointer" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: "500", marginBottom: "4px" }}>{p.name}</h3>
-                  {p.isActive && <span style={{ color: "#F28500", fontSize: "10px", border: "1px solid rgba(242,133,0,0.3)", borderRadius: "3px", padding: "2px 6px" }}>Active</span>}
-                </div>
-                {p.goal && <p style={{ color: "#6b7280", fontSize: "12px", marginBottom: "4px" }}>🎯 {p.goal}</p>}
-                <p style={{ color: "#9ca3af", fontSize: "11px" }}>{p.sessions.length} session{p.sessions.length !== 1 ? "s" : ""} · {p.sessions.reduce((a, s) => a + s.exercises.length, 0)} exercises</p>
-              </div>
-            ))}
+            ) : (
+              <>
+                {activePrograms.length > 0 && (
+                  <>
+                    <p style={{ color: "#9ca3af", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "8px" }}>Active</p>
+                    {activePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} s={s} />)}
+                  </>
+                )}
+                {inactivePrograms.length > 0 && (
+                  <>
+                    <p style={{ color: "#9ca3af", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "8px", marginTop: activePrograms.length > 0 ? "16px" : 0 }}>Inactive</p>
+                    {inactivePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} s={s} />)}
+                  </>
+                )}
+              </>
+            )}
           </>
         ) : (
           <>
+            {/* Program detail */}
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
               <button onClick={() => { setSelected(null); setError(null); }} style={s.ghost}>← Back</button>
-              <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>{selected.name}</h2>
+              <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", flex: 1 }}>{selected.name}</h2>
+              {selected.isActive && (
+                <span style={{ color: "#F28500", fontSize: "10px", border: "1px solid rgba(242,133,0,0.3)", borderRadius: "3px", padding: "2px 6px" }}>Active</span>
+              )}
             </div>
 
-            {selected.goal && <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "16px" }}>🎯 {selected.goal}</p>}
+            {selected.goal && <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "12px" }}>🎯 {selected.goal}</p>}
+
+            {/* Program-level actions */}
+            <div style={{ display: "flex", gap: "8px", marginBottom: "20px", flexWrap: "wrap" as const }}>
+              {selected.isActive ? (
+                <button onClick={() => programAction(selected.id, "complete")} disabled={acting}
+                  style={{ ...s.ghost, borderColor: "rgba(242,133,0,0.4)", color: "#F28500" }}>
+                  Mark complete
+                </button>
+              ) : (
+                <>
+                  <button onClick={() => programAction(selected.id, "activate")} disabled={acting} style={s.btn}>Set active</button>
+                  <button onClick={() => programAction(selected.id, "archive")} disabled={acting} style={s.ghost}>Archive</button>
+                  <button onClick={() => setConfirmDelete(selected.id)} style={s.danger}>Delete</button>
+                </>
+              )}
+            </div>
 
             {selected.sessions.map(session => (
               <div key={session.id} style={s.card}>
                 <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500", marginBottom: "10px" }}>{session.name}</h3>
-
                 {session.exercises.length === 0 ? (
                   <p style={{ color: "#9ca3af", fontSize: "12px", marginBottom: "8px" }}>No exercises yet</p>
                 ) : session.exercises.map(ex => (
@@ -221,6 +293,44 @@ export default function ProgramsPage() {
             ) : (
               <button onClick={() => setShowSessionForm(true)} style={{ ...s.btn, width: "100%", padding: "10px", marginTop: "4px" }}>+ Add session</button>
             )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type StyleMap = Record<string, React.CSSProperties>;
+
+function ProgramCard({ p, onSelect, onAction, onDelete, acting, s }: {
+  p: Program;
+  onSelect: (p: Program) => void;
+  onAction: (id: string, action: "activate" | "complete" | "archive" | "restore") => void;
+  onDelete: (id: string) => void;
+  acting: boolean;
+  s: StyleMap;
+}) {
+  return (
+    <div style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px 20px", marginBottom: "10px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "4px" }}>
+        <h3 onClick={() => onSelect(p)} style={{ color: "#111827", fontSize: "15px", fontWeight: "500", cursor: "pointer" }}>{p.name}</h3>
+        {p.isActive && <span style={{ color: "#F28500", fontSize: "10px", border: "1px solid rgba(242,133,0,0.3)", borderRadius: "3px", padding: "2px 6px", flexShrink: 0, marginLeft: "8px" }}>Active</span>}
+      </div>
+      {p.goal && <p style={{ color: "#6b7280", fontSize: "12px", marginBottom: "4px" }}>🎯 {p.goal}</p>}
+      {p.completedAt && <p style={{ color: "#9ca3af", fontSize: "11px", marginBottom: "6px" }}>Completed {new Date(p.completedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</p>}
+      <p style={{ color: "#9ca3af", fontSize: "11px", marginBottom: "10px" }}>{p.sessions.length} session{p.sessions.length !== 1 ? "s" : ""} · {p.sessions.reduce((a, s) => a + s.exercises.length, 0)} exercises</p>
+
+      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" as const }}>
+        <button onClick={() => onSelect(p)} style={{ ...s.ghost, fontSize: "11px" }}>View</button>
+        {p.isActive ? (
+          <button onClick={() => onAction(p.id, "complete")} disabled={acting} style={{ ...s.ghost, borderColor: "rgba(242,133,0,0.4)", color: "#F28500", fontSize: "11px" }}>
+            Mark complete
+          </button>
+        ) : (
+          <>
+            <button onClick={() => onAction(p.id, "activate")} disabled={acting} style={{ ...s.btn, fontSize: "11px", padding: "5px 10px" }}>Set active</button>
+            <button onClick={() => onAction(p.id, "archive")} disabled={acting} style={{ ...s.ghost, fontSize: "11px" }}>Archive</button>
+            <button onClick={() => onDelete(p.id)} style={{ background: "transparent", border: "1px solid rgba(220,38,38,0.3)", borderRadius: "6px", fontSize: "11px", color: "#dc2626", padding: "5px 10px", cursor: "pointer" }}>Delete</button>
           </>
         )}
       </div>

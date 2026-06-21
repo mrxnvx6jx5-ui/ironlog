@@ -21,6 +21,7 @@ export async function GET() {
       .from("Program")
       .select(`*, sessions:Session(*, exercises:Exercise(*))`)
       .eq("userId", user.id)
+      .eq("isArchived", false)
       .order("createdAt", { ascending: false });
 
     if (error) {
