@@ -26,7 +26,6 @@ export async function POST() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Fetch user's current programs
     const { data: programs } = await supabase
       .from("Program")
       .select("*, sessions:Session(*, exercises:Exercise(*))")
@@ -34,7 +33,6 @@ export async function POST() {
       .order("createdAt", { ascending: false })
       .limit(1);
 
-    // Fetch recent feedback (last 4 weeks)
     const fourWeeksAgo = new Date();
     fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
 
@@ -46,7 +44,6 @@ export async function POST() {
       .order("date", { ascending: false })
       .limit(10);
 
-    // Fetch recent workout logs
     const { data: recentLogs } = await supabase
       .from("WorkoutLog")
       .select("*, sets:SetLog(*)")
@@ -54,7 +51,6 @@ export async function POST() {
       .order("date", { ascending: false })
       .limit(5);
 
-    // Build prompt context
     const currentProgram = programs?.[0];
     const avgFeedback = feedback && feedback.length > 0 ? {
       energy: Math.round(feedback.reduce((a, f) => a + f.energyLevel, 0) / feedback.length * 10) / 10,
@@ -120,18 +116,14 @@ Respond ONLY with a valid JSON object matching this exact structure, no markdown
 
     const rawResponse = message.content[0].type === "text" ? message.content[0].text : "";
 
-   // Validate the response
     let parsed;
     try {
       parsed = JSON.parse(rawResponse);
       generatedProgramSchema.parse(parsed);
-    } catch (e) {
-      console.error("Raw AI response:", rawResponse);
-      console.error("Parse error:", e);
-      return NextResponse.json({ error: "AI returned invalid program structure", raw: rawResponse.slice(0, 500) }, { status: 500 });
+    } catch {
+      return NextResponse.json({ error: "AI returned invalid program structure" }, { status: 500 });
     }
 
-    // Save to GenerationLog as draft
     const { data: generationLog, error: logError } = await supabase
       .from("GenerationLog")
       .insert({
