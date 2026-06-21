@@ -37,3 +37,6 @@ jobs:
 
       - name: Dependency audit
         run: pnpm audit --audit-level=critical
+
+      - name: Test with coverage
+        run: pnpm test:coverage

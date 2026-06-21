@@ -49,6 +49,7 @@
     "@typescript-eslint/eslint-plugin": "^8.59.0",
     "@typescript-eslint/parser": "^8.59.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^4.1.9",
     "axe-playwright": "^2.2.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.3",
