@@ -34,7 +34,7 @@ function LogWorkoutInner() {
         setSets(init);
         setLoading(false);
       });
-  }, [sessionId]);
+  }, [sessionId, router]);
 
   function updateSet(exId: string, i: number, field: "reps" | "load", val: string) {
     setSets(prev => ({ ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, [field]: val } : s) }));

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       if (setsError) return NextResponse.json({ error: setsError.message }, { status: 500 });
     }
     return NextResponse.json(workoutLog, { status: 201 });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
