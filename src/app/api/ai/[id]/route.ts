@@ -86,7 +86,7 @@ export async function POST(
 
     return NextResponse.json({ status: "accepted", programId: program.id });
 
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

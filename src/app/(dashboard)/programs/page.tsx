@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -29,21 +29,18 @@ export default function ProgramsPage() {
   const router = useRouter();
   const supabase = createClient();
 
-  useEffect(() => { fetchPrograms(); }, []);
-
-  async function fetchPrograms() {
+  const fetchPrograms = useCallback(async () => {
     setLoading(true);
     const res = await fetch("/api/programs");
     if (res.status === 401) { router.push("/login"); return; }
     const data = await res.json();
     const list = Array.isArray(data) ? data : [];
     setPrograms(list);
-    if (selected) {
-      const updated = list.find((p: Program) => p.id === selected.id);
-      setSelected(updated ?? null);
-    }
+    setSelected((prev) => (prev ? list.find((p: Program) => p.id === prev.id) ?? null : null));
     setLoading(false);
-  }
+  }, [router]);
+
+  useEffect(() => { fetchPrograms(); }, [fetchPrograms]);
 
   async function createProgram(e: React.FormEvent) {
     e.preventDefault();

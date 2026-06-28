@@ -17,6 +17,39 @@ model User {
   workoutLogs      WorkoutLog[]
   trainingFeedback TrainingFeedback[]
   generationLogs   GenerationLog[]
+  preferences      UserPreferences?
+}
+
+model UserPreferences {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  // Goals & experience
+  primaryGoal     String // strength | hypertrophy | fat_loss | general
+  experienceLevel String // beginner | intermediate | advanced
+
+  // Schedule & equipment
+  daysPerWeek      Int
+  sessionLengthMin Int
+  equipment        String // full_gym | home | minimal
+
+  // Focus & exercise preferences
+  focusMuscleGroups  String[] @default([])
+  preferredExercises String?
+  avoidedExercises   String?
+  repRangeStyle      String? // low | moderate | high | mixed
+
+  // Constraints & injuries
+  injuries     String?
+  constraints  String?
+  ageYears     Int?
+  bodyweightKg Float?
+
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Program {

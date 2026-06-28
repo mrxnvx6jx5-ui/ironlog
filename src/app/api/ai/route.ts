@@ -51,6 +51,12 @@ export async function POST() {
       .order("date", { ascending: false })
       .limit(5);
 
+    const { data: preferences } = await supabase
+      .from("UserPreferences")
+      .select("*")
+      .eq("userId", user.id)
+      .maybeSingle();
+
     const currentProgram = programs?.[0];
     const avgFeedback = feedback && feedback.length > 0 ? {
       energy: Math.round(feedback.reduce((a, f) => a + f.energyLevel, 0) / feedback.length * 10) / 10,
@@ -61,6 +67,21 @@ export async function POST() {
     } : null;
 
     const promptContext = JSON.stringify({
+      preferences: preferences ? {
+        primaryGoal: preferences.primaryGoal,
+        experienceLevel: preferences.experienceLevel,
+        daysPerWeek: preferences.daysPerWeek,
+        sessionLengthMin: preferences.sessionLengthMin,
+        equipment: preferences.equipment,
+        focusMuscleGroups: preferences.focusMuscleGroups,
+        preferredExercises: preferences.preferredExercises,
+        avoidedExercises: preferences.avoidedExercises,
+        repRangeStyle: preferences.repRangeStyle,
+        injuries: preferences.injuries,
+        constraints: preferences.constraints,
+        ageYears: preferences.ageYears,
+        bodyweightKg: preferences.bodyweightKg,
+      } : null,
       currentProgram: currentProgram ? {
         name: currentProgram.name,
         goal: currentProgram.goal,
@@ -79,7 +100,17 @@ Programming principles to follow:
 - If average energy < 2.5 or motivation < 2.5, include a deload week
 - If sleep quality < 2.5, prioritise recovery with lower intensity
 - Maintain specificity to the athlete's stated goal
-- Typical structure: 3-5 sessions per week, 3-6 exercises per session
+- Typical structure: 3-6 exercises per session
+
+Honour the athlete's stated preferences when present (the "preferences" object):
+- primaryGoal drives exercise selection, rep ranges and intensity
+- Generate exactly daysPerWeek sessions; keep each session within sessionLengthMin
+- Only prescribe exercises possible with their equipment (full_gym | home | minimal)
+- experienceLevel sets complexity and volume (beginners: simpler, lower volume)
+- Emphasise focusMuscleGroups; lean on preferredExercises; honour repRangeStyle
+- NEVER include anything listed in injuries or avoidedExercises; substitute safe alternatives
+- Respect any additional constraints
+If preferences are null, fall back to 3-5 sessions per week and infer from history.
 
 Respond ONLY with a valid JSON object matching this exact structure, no markdown, no explanation:
 {

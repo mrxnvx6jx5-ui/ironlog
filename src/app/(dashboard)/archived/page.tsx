@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; };
@@ -14,15 +14,15 @@ export default function ArchivedPage() {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => { fetchArchived(); }, []);
-
-  async function fetchArchived() {
+  const fetchArchived = useCallback(async () => {
     setLoading(true);
     const res = await fetch("/api/programs/archived");
     if (res.status === 401) { router.push("/login"); return; }
     setPrograms(res.ok ? await res.json() : []);
     setLoading(false);
-  }
+  }, [router]);
+
+  useEffect(() => { fetchArchived(); }, [fetchArchived]);
 
   async function restore(id: string) {
     setActing(id);
