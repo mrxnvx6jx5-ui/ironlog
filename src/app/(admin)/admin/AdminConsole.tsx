@@ -12,7 +12,7 @@ type AdminUser = {
   experienceLevel: string | null;
 };
 
-export default function AdminConsole({ currentUserId }: { currentUserId: string }) {
+export default function AdminConsole() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,9 +84,6 @@ export default function AdminConsole({ currentUserId }: { currentUserId: string 
               <div key={u.id} style={row}>
                 <span style={colEmail}>
                   <span style={{ color: "#111827", fontWeight: 500 }}>{u.email ?? "—"}</span>
-                  {u.id === currentUserId && (
-                    <span style={youBadge}>you</span>
-                  )}
                 </span>
                 <span style={{ ...colMeta, color: u.onboardingCompletedAt ? "#16a34a" : "#9ca3af" }}>
                   {u.onboardingCompletedAt
@@ -97,7 +94,7 @@ export default function AdminConsole({ currentUserId }: { currentUserId: string 
                   {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "never"}
                 </span>
                 <span style={colAction}>
-                  {u.id === currentUserId ? null : confirmId === u.id ? (
+                  {confirmId === u.id ? (
                     <span style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
                       <button
                         onClick={() => deleteUser(u.id)}
@@ -147,15 +144,6 @@ const row: React.CSSProperties = {
 const colEmail: React.CSSProperties = { flex: 2, display: "flex", alignItems: "center", gap: "8px", minWidth: 0 };
 const colMeta: React.CSSProperties = { flex: 1 };
 const colAction: React.CSSProperties = { flex: 1, textAlign: "right" };
-
-const youBadge: React.CSSProperties = {
-  fontSize: "11px",
-  fontWeight: 600,
-  color: "#F28500",
-  background: "rgba(242,133,0,0.1)",
-  borderRadius: "999px",
-  padding: "2px 8px",
-};
 
 const errorBox: React.CSSProperties = {
   background: "rgba(220,38,38,0.08)",

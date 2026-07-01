@@ -4,8 +4,7 @@ import AdminConsole from "./AdminConsole";
 
 export default async function AdminPage() {
   const status = await getAdminStatus();
-  if (!status.user) redirect("/login");
+  if (!status.user) redirect("/admin/sign-in");
   if (!status.isAllowlisted) notFound();
-  if (!status.isElevated) redirect("/admin/verify");
-  return <AdminConsole currentUserId={status.user.id} />;
+  return <AdminConsole />;
 }

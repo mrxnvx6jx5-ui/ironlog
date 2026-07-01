@@ -1,13 +1,16 @@
-import {
-  parseAdminEmails,
-  isAdminEmail,
-  signElevation,
-  verifyElevation,
-  ELEVATION_TTL_MS,
-} from "@/lib/admin/auth";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const SECRET = "test-secret-do-not-use-in-prod";
-const UID = "11111111-1111-1111-1111-111111111111";
+const { authMock, currentUserMock } = vi.hoisted(() => ({
+  authMock: vi.fn(),
+  currentUserMock: vi.fn(),
+}));
+
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: authMock,
+  currentUser: currentUserMock,
+}));
+
+import { parseAdminEmails, isAdminEmail, getAdminStatus } from "@/lib/admin/auth";
 
 describe("parseAdminEmails", () => {
   it("returns an empty array for missing input", () => {
@@ -41,53 +44,58 @@ describe("isAdminEmail", () => {
   });
 });
 
-describe("signElevation / verifyElevation", () => {
-  it("round-trips a valid, unexpired token back to its uid", () => {
-    const now = 1_000_000;
-    const token = signElevation(UID, SECRET, ELEVATION_TTL_MS, now);
-    expect(verifyElevation(token, SECRET, now + 1)).toBe(UID);
+describe("getAdminStatus", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.ADMIN_EMAILS = "admin@example.com";
   });
 
-  it("returns null once the token has expired", () => {
-    const now = 1_000_000;
-    const token = signElevation(UID, SECRET, ELEVATION_TTL_MS, now);
-    expect(verifyElevation(token, SECRET, now + ELEVATION_TTL_MS + 1)).toBeNull();
+  afterEach(() => {
+    delete process.env.ADMIN_EMAILS;
   });
 
-  it("returns null for a token signed with a different secret", () => {
-    const token = signElevation(UID, SECRET, ELEVATION_TTL_MS, 0);
-    expect(verifyElevation(token, "other-secret", 1)).toBeNull();
+  it("returns an empty status when no Clerk user is signed in", async () => {
+    authMock.mockResolvedValue({ userId: null });
+    const status = await getAdminStatus();
+    expect(status).toEqual({ user: null, isAllowlisted: false });
+    expect(currentUserMock).not.toHaveBeenCalled();
   });
 
-  it("returns null for a tampered payload", () => {
-    const token = signElevation(UID, SECRET, ELEVATION_TTL_MS, 0);
-    const [, sig] = token.split(".");
-    const forged = signElevation("22222222-2222-2222-2222-222222222222", SECRET, ELEVATION_TTL_MS, 0).split(".")[0];
-    expect(verifyElevation(`${forged}.${sig}`, SECRET, 1)).toBeNull();
+  it("allowlists a signed-in admin by their primary email", async () => {
+    authMock.mockResolvedValue({ userId: "user_123" });
+    currentUserMock.mockResolvedValue({
+      primaryEmailAddress: { emailAddress: "ADMIN@example.com" },
+    });
+    const status = await getAdminStatus();
+    expect(status.user).toEqual({ id: "user_123", email: "ADMIN@example.com" });
+    expect(status.isAllowlisted).toBe(true);
   });
 
-  it("returns null for malformed or missing tokens", () => {
-    expect(verifyElevation(null, SECRET)).toBeNull();
-    expect(verifyElevation(undefined, SECRET)).toBeNull();
-    expect(verifyElevation("not-a-token", SECRET)).toBeNull();
-    expect(verifyElevation("only.one.extra.part", SECRET)).toBeNull();
+  it("falls back to the first email address when no primary is set", async () => {
+    authMock.mockResolvedValue({ userId: "user_123" });
+    currentUserMock.mockResolvedValue({
+      primaryEmailAddress: null,
+      emailAddresses: [{ emailAddress: "admin@example.com" }],
+    });
+    const status = await getAdminStatus();
+    expect(status.isAllowlisted).toBe(true);
   });
 
-  it("returns null when the payload is valid base64 but not the expected shape", () => {
-    const payload = Buffer.from(JSON.stringify({ foo: "bar" }))
-      .toString("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-    // Re-sign so the signature matches; the shape check should still reject it.
-    const crypto = require("crypto");
-    const sig = crypto
-      .createHmac("sha256", SECRET)
-      .update(payload)
-      .digest("base64")
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-    expect(verifyElevation(`${payload}.${sig}`, SECRET)).toBeNull();
+  it("does not allowlist a signed-in user whose email is not on the list", async () => {
+    authMock.mockResolvedValue({ userId: "user_456" });
+    currentUserMock.mockResolvedValue({
+      primaryEmailAddress: { emailAddress: "stranger@example.com" },
+    });
+    const status = await getAdminStatus();
+    expect(status.user).toEqual({ id: "user_456", email: "stranger@example.com" });
+    expect(status.isAllowlisted).toBe(false);
+  });
+
+  it("handles a Clerk user with no email at all", async () => {
+    authMock.mockResolvedValue({ userId: "user_789" });
+    currentUserMock.mockResolvedValue({});
+    const status = await getAdminStatus();
+    expect(status.user).toEqual({ id: "user_789", email: null });
+    expect(status.isAllowlisted).toBe(false);
   });
 });

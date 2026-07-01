@@ -1,9 +1,18 @@
+import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_ROUTES = ["/login", "/register", "/auth/callback"];
 
-export async function proxy(request: NextRequest) {
+const isAdminPage = createRouteMatcher(["/admin(.*)"]);
+const isAdminApi = createRouteMatcher(["/api/admin(.*)"]);
+const isAdminSignIn = createRouteMatcher(["/admin/sign-in(.*)"]);
+
+/**
+ * Regular app users are authenticated with Supabase. This refreshes their
+ * session and gates non-public routes behind a Supabase login.
+ */
+async function supabaseProxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -43,6 +52,34 @@ export async function proxy(request: NextRequest) {
 
   return supabaseResponse;
 }
+
+/**
+ * Admin is authenticated with Clerk; everything else stays on Supabase.
+ * Clerk middleware runs so that `auth()`/`currentUser()` work in the admin
+ * pages and API routes downstream.
+ */
+const clerkProxy = clerkMiddleware(async (auth, request) => {
+  // Admin API routes enforce the allowlist themselves (and need JSON errors,
+  // not a sign-in redirect), so just let Clerk context attach and pass through.
+  if (isAdminApi(request)) {
+    return NextResponse.next();
+  }
+
+  // Admin pages require a signed-in Clerk user (the sign-in page is public).
+  if (isAdminPage(request)) {
+    if (!isAdminSignIn(request)) {
+      await auth.protect();
+    }
+    return NextResponse.next();
+  }
+
+  // Non-admin routes: regular Supabase session handling.
+  return supabaseProxy(request);
+}, { signInUrl: "/admin/sign-in" });
+
+// If Clerk isn't configured yet, fall back to Supabase-only so the rest of the
+// app keeps working (admin routes will just redirect to the Supabase /login).
+export const proxy = process.env.CLERK_SECRET_KEY ? clerkProxy : supabaseProxy;
 
 export const config = {
   matcher: [
