@@ -95,7 +95,11 @@ export default function LoginPage() {
             letterSpacing: "-0.03em",
             marginBottom: "8px",
           }}>IronLog</h1>
-          <p style={{ color: "#6b7280", fontSize: "14px" }}>Sign in to continue</p>
+          <p style={{ color: "#6b7280", fontSize: "14px" }}>
+            {step === "email"
+              ? "Sign in with your email — no password needed"
+              : "Check your email for a 6-digit code"}
+          </p>
         </div>
 
         {error && (
@@ -138,11 +142,14 @@ export default function LoginPage() {
               style={inputStyle}
             />
             <button type="submit" disabled={loading || !email.trim()} style={primaryButtonStyle(loading || !email.trim())}>
-              {loading ? "Sending code…" : "Email me a sign-in code"}
+              {loading ? "Sending code…" : "Email me a 6-digit code"}
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerifyCode}>
+            <p style={{ color: "#6b7280", fontSize: "13px", textAlign: "center", marginBottom: "12px", lineHeight: "1.5" }}>
+              Enter the 6-digit code we emailed you. It expires in an hour.
+            </p>
             <input
               type="text"
               inputMode="numeric"
@@ -198,7 +205,7 @@ export default function LoginPage() {
           marginTop: "32px",
           lineHeight: "1.6",
         }}>
-          Passwordless sign-in. No password required.<br />
+          Passwordless — we email you a one-time code.<br />
           Your data is private and stored securely.
         </p>
 
