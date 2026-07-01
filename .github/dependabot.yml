@@ -11,3 +11,18 @@ updates:
         dependency-type: "production"
       development-dependencies:
         dependency-type: "development"
+    ignore:
+      # Prisma 7 is a breaking major: it drops schema-level url/directUrl in
+      # favour of prisma.config.ts. Upgrade deliberately in a dedicated PR, not
+      # via the weekly bump (which also split the CLI/client across two PRs).
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10 removed context.getFilename(); eslint-plugin-react (via
+      # eslint-config-next) still calls it and crashes lint. Hold until the
+      # plugin ships ESLint 10 support.
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
