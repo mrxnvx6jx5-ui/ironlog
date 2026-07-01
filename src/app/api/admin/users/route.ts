@@ -3,27 +3,22 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-type Guard = { error: NextResponse; userId: null } | { error: null; userId: string };
-
-/** Guard: only an allowlisted admin with a valid elevation cookie may proceed. */
-async function requireElevatedAdmin(): Promise<Guard> {
+/** Guard: only an allowlisted, signed-in Clerk admin may proceed. */
+async function requireAdmin(): Promise<NextResponse | null> {
   const status = await getAdminStatus();
   if (!status.user) {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }), userId: null };
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   if (!status.isAllowlisted) {
-    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }), userId: null };
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  if (!status.isElevated) {
-    return { error: NextResponse.json({ error: "Elevation required" }, { status: 403 }), userId: null };
-  }
-  return { error: null, userId: status.user.id };
+  return null;
 }
 
 export async function GET() {
   try {
-    const guard = await requireElevatedAdmin();
-    if (guard.error) return guard.error;
+    const denied = await requireAdmin();
+    if (denied) return denied;
 
     const admin = createAdminClient();
     const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
@@ -63,18 +58,14 @@ const deleteSchema = z.object({ userId: z.string().uuid() });
 
 export async function DELETE(request: Request) {
   try {
-    const guard = await requireElevatedAdmin();
-    if (guard.error) return guard.error;
+    const denied = await requireAdmin();
+    if (denied) return denied;
 
     const parsed = deleteSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid request" }, { status: 422 });
     }
     const { userId } = parsed.data;
-
-    if (userId === guard.userId) {
-      return NextResponse.json({ error: "You cannot delete your own account." }, { status: 400 });
-    }
 
     const admin = createAdminClient();
 
