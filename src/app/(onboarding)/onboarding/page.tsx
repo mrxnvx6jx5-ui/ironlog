@@ -21,6 +21,8 @@ type Form = {
   avoidedExercises: string;
   repRangeStyle: string;
   injuries: string;
+  pastInjuries: string;
+  healthConditions: string;
   constraints: string;
   ageYears: string;
   bodyweightKg: string;
@@ -69,6 +71,8 @@ export default function OnboardingPage() {
     avoidedExercises: "",
     repRangeStyle: "",
     injuries: "",
+    pastInjuries: "",
+    healthConditions: "",
     constraints: "",
     ageYears: "",
     bodyweightKg: "",
@@ -107,6 +111,8 @@ export default function OnboardingPage() {
       avoidedExercises: form.avoidedExercises.trim() || null,
       repRangeStyle: form.repRangeStyle || null,
       injuries: form.injuries.trim() || null,
+      pastInjuries: form.pastInjuries.trim() || null,
+      healthConditions: form.healthConditions.trim() || null,
       constraints: form.constraints.trim() || null,
       ageYears: form.ageYears ? Number(form.ageYears) : null,
       bodyweightKg: form.bodyweightKg ? Number(form.bodyweightKg) : null,
@@ -214,9 +220,17 @@ export default function OnboardingPage() {
 
           {step === 3 && (
             <>
-              <Field label="Injuries or movements to avoid (optional)">
+              <Field label="Current injuries or movements to avoid (optional)">
                 <textarea value={form.injuries} onChange={(e) => set("injuries", e.target.value)}
                   placeholder="e.g. left shoulder impingement — no heavy pressing" style={textarea} />
+              </Field>
+              <Field label="Past injuries or surgeries (optional)">
+                <textarea value={form.pastInjuries} onChange={(e) => set("pastInjuries", e.target.value)}
+                  placeholder="e.g. ACL reconstruction 2021, healed" style={textarea} />
+              </Field>
+              <Field label="Health conditions (optional)">
+                <textarea value={form.healthConditions} onChange={(e) => set("healthConditions", e.target.value)}
+                  placeholder="e.g. asthma, high blood pressure" style={textarea} />
               </Field>
               <Field label="Other constraints (optional)">
                 <textarea value={form.constraints} onChange={(e) => set("constraints", e.target.value)}
@@ -246,7 +260,9 @@ export default function OnboardingPage() {
               <Review label="Rep range" value={form.repRangeStyle ? LABELS[form.repRangeStyle] : "—"} />
               <Review label="Loves" value={form.preferredExercises || "—"} />
               <Review label="Avoids" value={form.avoidedExercises || "—"} />
-              <Review label="Injuries" value={form.injuries || "—"} />
+              <Review label="Current injuries" value={form.injuries || "—"} />
+              <Review label="Past injuries" value={form.pastInjuries || "—"} />
+              <Review label="Health conditions" value={form.healthConditions || "—"} />
               <Review label="Constraints" value={form.constraints || "—"} />
             </div>
           )}

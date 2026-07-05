@@ -38,11 +38,13 @@ model UserPreferences {
   avoidedExercises   String?
   repRangeStyle      String? // low | moderate | high | mixed
 
-  // Constraints & injuries
-  injuries     String?
-  constraints  String?
-  ageYears     Int?
-  bodyweightKg Float?
+  // Health, injuries & constraints
+  injuries         String? // current / present injuries
+  pastInjuries     String? // past injuries or surgeries
+  healthConditions String? // medical conditions relevant to training
+  constraints      String?
+  ageYears         Int?
+  bodyweightKg     Float?
 
   onboardingCompletedAt DateTime?
   createdAt             DateTime  @default(now())

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
@@ -26,8 +26,10 @@ export default function ProgramsPage() {
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const fetchPrograms = useCallback(async () => {
     setLoading(true);
@@ -41,6 +43,10 @@ export default function ProgramsPage() {
   }, [router]);
 
   useEffect(() => { fetchPrograms(); }, [fetchPrograms]);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
+  }, [supabase]);
 
   async function createProgram(e: React.FormEvent) {
     e.preventDefault();
@@ -135,6 +141,11 @@ export default function ProgramsPage() {
     secondary: { background: "#4169E1", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600" as const, padding: "6px 12px", cursor: "pointer" },
   };
 
+  const menuItem: React.CSSProperties = {
+    display: "block", width: "100%", textAlign: "left", background: "transparent",
+    border: "none", padding: "11px 14px", fontSize: "13px", color: "#374151", cursor: "pointer",
+  };
+
   const activePrograms = programs.filter(p => p.isActive);
   const inactivePrograms = programs.filter(p => !p.isActive);
 
@@ -143,9 +154,44 @@ export default function ProgramsPage() {
       {/* Header */}
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600", letterSpacing: "-0.02em", cursor: "pointer" }} onClick={() => { setSelected(null); setError(null); }}>IronLog</h1>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <button onClick={() => router.push("/generate")} style={s.secondary}>AI Coach</button>
-          <button onClick={handleSignOut} style={s.ghost}>Sign out</button>
+          <div style={{ position: "relative" }}>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Profile menu"
+              style={{
+                width: "34px", height: "34px", borderRadius: "50%",
+                background: "#F28500", color: "#fff", border: "none",
+                fontSize: "14px", fontWeight: 600, cursor: "pointer",
+                display: "flex", alignItems: "center", justifyContent: "center",
+              }}
+            >
+              {(userEmail?.[0] ?? "U").toUpperCase()}
+            </button>
+            {menuOpen && (
+              <>
+                <div onClick={() => setMenuOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 10 }} />
+                <div style={{
+                  position: "absolute", right: 0, top: "42px", zIndex: 11,
+                  background: "#fff", border: "1px solid #e5e7eb", borderRadius: "10px",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.08)", minWidth: "200px", overflow: "hidden",
+                }}>
+                  {userEmail && (
+                    <div style={{ padding: "10px 14px", borderBottom: "1px solid #f3f4f6", fontSize: "12px", color: "#6b7280", wordBreak: "break-all" }}>
+                      {userEmail}
+                    </div>
+                  )}
+                  <button onClick={() => { setMenuOpen(false); router.push("/settings/preferences"); }} style={menuItem}>
+                    Training preferences
+                  </button>
+                  <button onClick={handleSignOut} style={{ ...menuItem, color: "#dc2626", borderTop: "1px solid #f3f4f6" }}>
+                    Sign out
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
