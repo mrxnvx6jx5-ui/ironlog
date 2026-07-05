@@ -182,6 +182,12 @@ export default function ProgramsPage() {
                       {userEmail}
                     </div>
                   )}
+                  <button onClick={() => { setMenuOpen(false); router.push("/history"); }} style={menuItem}>
+                    Workout history
+                  </button>
+                  <button onClick={() => { setMenuOpen(false); router.push("/history/pbs"); }} style={menuItem}>
+                    Personal bests
+                  </button>
                   <button onClick={() => { setMenuOpen(false); router.push("/settings/preferences"); }} style={menuItem}>
                     Training preferences
                   </button>
