@@ -14,6 +14,31 @@ export const MUSCLE_GROUPS = [
   "core",
 ] as const;
 
+/** Human-readable labels for the option enums above. */
+export const LABELS: Record<string, string> = {
+  strength: "Strength",
+  hypertrophy: "Muscle / hypertrophy",
+  fat_loss: "Fat loss",
+  general: "General fitness",
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+  full_gym: "Full gym",
+  home: "Home gym",
+  minimal: "Minimal / bodyweight",
+  low: "Low (1–5)",
+  moderate: "Moderate (6–12)",
+  high: "High (12+)",
+  mixed: "Mixed",
+  chest: "Chest",
+  back: "Back",
+  shoulders: "Shoulders",
+  arms: "Arms",
+  legs: "Legs",
+  glutes: "Glutes",
+  core: "Core",
+};
+
 /** Validation for the sign-up wizard / preferences upsert. */
 export const preferencesSchema = z.object({
   // Goals & experience
@@ -28,8 +53,10 @@ export const preferencesSchema = z.object({
   preferredExercises: z.string().max(2000).optional().nullable(),
   avoidedExercises: z.string().max(2000).optional().nullable(),
   repRangeStyle: z.enum(REP_RANGE_STYLES).optional().nullable(),
-  // Constraints & injuries
+  // Health, injuries & constraints
   injuries: z.string().max(2000).optional().nullable(),
+  pastInjuries: z.string().max(2000).optional().nullable(),
+  healthConditions: z.string().max(2000).optional().nullable(),
   constraints: z.string().max(2000).optional().nullable(),
   ageYears: z.number().int().min(13).max(100).optional().nullable(),
   bodyweightKg: z.number().min(20).max(400).optional().nullable(),

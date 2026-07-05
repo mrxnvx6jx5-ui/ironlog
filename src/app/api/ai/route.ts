@@ -78,6 +78,8 @@ export async function POST() {
         avoidedExercises: preferences.avoidedExercises,
         repRangeStyle: preferences.repRangeStyle,
         injuries: preferences.injuries,
+        pastInjuries: preferences.pastInjuries,
+        healthConditions: preferences.healthConditions,
         constraints: preferences.constraints,
         ageYears: preferences.ageYears,
         bodyweightKg: preferences.bodyweightKg,
@@ -109,6 +111,7 @@ Honour the athlete's stated preferences when present (the "preferences" object):
 - experienceLevel sets complexity and volume (beginners: simpler, lower volume)
 - Emphasise focusMuscleGroups; lean on preferredExercises; honour repRangeStyle
 - NEVER include anything listed in injuries or avoidedExercises; substitute safe alternatives
+- Account for pastInjuries (avoid aggravating previously injured areas) and healthConditions (adjust intensity/exercise choice safely)
 - Respect any additional constraints
 If preferences are null, fall back to 3-5 sessions per week and infer from history.
 
