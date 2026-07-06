@@ -17,6 +17,7 @@ model User {
   trainingFeedback TrainingFeedback[]
   generationLogs   GenerationLog[]
   preferences      UserPreferences?
+  scheduledSessions ScheduledSession[]
 }
 
 model UserPreferences {
@@ -77,9 +78,25 @@ model Session {
   order     Int      @default(0)
   createdAt DateTime @default(now())
 
-  program   Program      @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program   Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
   exercises Exercise[]
   logs      WorkoutLog[]
+  scheduled ScheduledSession[]
+}
+
+// A session planned for a specific calendar day. No recurrence — each week is
+// planned explicitly.
+model ScheduledSession {
+  id        String   @id @default(uuid())
+  userId    String
+  sessionId String
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
 }
 
 model Exercise {
