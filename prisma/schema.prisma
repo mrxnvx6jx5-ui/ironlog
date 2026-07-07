@@ -8,8 +8,9 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
+  // id is the Clerk user id ("user_..."); Clerk is the identity provider.
+  id        String   @id
+  email     String?
   createdAt DateTime @default(now())
 
   programs         Program[]
