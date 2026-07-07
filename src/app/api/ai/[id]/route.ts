@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { blockSchedule, nextMonday } from "@/lib/programs/schedule";
 
 export async function POST(
   request: Request,
@@ -45,7 +46,9 @@ export async function POST(
       .insert({
         userId: user.id,
         name: parsed.name,
-        description: parsed.description,
+        description: parsed.progression
+          ? `${parsed.description}\n\nProgression:\n${parsed.progression}`
+          : parsed.description,
         isActive: true,
       })
       .select()
@@ -55,7 +58,8 @@ export async function POST(
       return NextResponse.json({ error: programError.message }, { status: 500 });
     }
 
-    // Create sessions and exercises
+    // Create sessions and exercises, capturing each session's id by order.
+    const sessionIds: string[] = [];
     for (const [sessionIdx, session] of parsed.sessions.entries()) {
       const { data: dbSession } = await supabase
         .from("Session")
@@ -64,6 +68,7 @@ export async function POST(
         .single();
 
       if (dbSession) {
+        sessionIds[sessionIdx] = dbSession.id;
         for (const [exIdx, exercise] of session.exercises.entries()) {
           await supabase.from("Exercise").insert({
             sessionId: dbSession.id,
@@ -76,6 +81,16 @@ export async function POST(
           });
         }
       }
+    }
+
+    // Auto-schedule the block onto the calendar with rest days, repeating each
+    // week for the block duration.
+    const blockWeeks = Math.min(Math.max(Number(parsed.blockWeeks) || 4, 1), 16);
+    const rows = blockSchedule(nextMonday(new Date()), blockWeeks, sessionIds.length)
+      .filter((slot) => sessionIds[slot.sessionIndex])
+      .map((slot) => ({ userId: user.id, sessionId: sessionIds[slot.sessionIndex], date: slot.date }));
+    if (rows.length > 0) {
+      await supabase.from("ScheduledSession").insert(rows);
     }
 
     // Update generation log with accepted status and programId
