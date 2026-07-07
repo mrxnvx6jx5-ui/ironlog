@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -10,17 +10,13 @@ const createProgramSchema = z.object({
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data: programs, error } = await supabase
       .from("Program")
       .select(`*, sessions:Session(*, exercises:Exercise(*))`)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .eq("isArchived", false)
       .order("createdAt", { ascending: false });
 
@@ -38,12 +34,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const body = await request.json();
     const result = createProgramSchema.safeParse(body);
@@ -58,7 +50,7 @@ export async function POST(request: Request) {
     const { data: program, error } = await supabase
       .from("Program")
       .insert({
-        userId: user.id,
+        userId: userId,
         name: result.data.name,
         description: result.data.description ?? null,
         goal: result.data.goal ?? null,

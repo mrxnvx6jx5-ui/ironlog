@@ -1,19 +1,17 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
+import { currentUser } from "@clerk/nextjs/server";
 import { preferencesSchema } from "@/lib/onboarding/schema";
 import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data: preferences } = await supabase
       .from("UserPreferences")
       .select("*")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .maybeSingle();
 
     return NextResponse.json({ preferences: preferences ?? null });
@@ -25,11 +23,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const body = await request.json();
     const result = preferencesSchema.safeParse(body);
@@ -40,17 +35,18 @@ export async function POST(request: Request) {
       );
     }
 
-    // Defensive: guarantee a public.User row exists even if the auth trigger
-    // hasn't run (e.g. local DBs provisioned before the trigger was added).
+    // With Clerk as the identity provider there is no Supabase auth trigger to
+    // create the app-side row, so onboarding is what provisions public.User.
+    const email = (await currentUser())?.primaryEmailAddress?.emailAddress ?? null;
     await supabase
       .from("User")
-      .upsert({ id: user.id, email: user.email }, { onConflict: "id", ignoreDuplicates: true });
+      .upsert({ id: userId, email }, { onConflict: "id", ignoreDuplicates: true });
 
     const { data: preferences, error } = await supabase
       .from("UserPreferences")
       .upsert(
         {
-          userId: user.id,
+          userId: userId,
           ...result.data,
           onboardingCompletedAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),

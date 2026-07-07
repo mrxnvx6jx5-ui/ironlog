@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import type { HistoryWorkout } from "@/lib/history/stats";
 
@@ -28,11 +28,8 @@ type RawWorkout = {
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data, error } = await supabase
       .from("WorkoutLog")
@@ -42,7 +39,7 @@ export async function GET() {
          sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name)),
          feedback:TrainingFeedback(energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes)`
       )
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .order("date", { ascending: false });
 
     if (error) {
@@ -86,19 +83,16 @@ export async function GET() {
 /** Delete all of the user's workout history (logs, sets, and workout feedback). */
 export async function DELETE() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     // Feedback first (its workoutLog FK isn't ON DELETE CASCADE); WorkoutLog
     // deletion then cascades to SetLog.
-    const { error: fbError } = await supabase.from("TrainingFeedback").delete().eq("userId", user.id);
+    const { error: fbError } = await supabase.from("TrainingFeedback").delete().eq("userId", userId);
     if (fbError) {
       return NextResponse.json({ error: fbError.message }, { status: 500 });
     }
-    const { error: logError } = await supabase.from("WorkoutLog").delete().eq("userId", user.id);
+    const { error: logError } = await supabase.from("WorkoutLog").delete().eq("userId", userId);
     if (logError) {
       return NextResponse.json({ error: logError.message }, { status: 500 });
     }

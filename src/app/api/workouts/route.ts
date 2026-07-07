@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -14,11 +14,8 @@ const createExerciseSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, db: supabase } = await authed();
+    if (authError) return authError;
 
     const body = await request.json();
     const result = createExerciseSchema.safeParse(body);

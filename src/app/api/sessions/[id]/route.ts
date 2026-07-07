@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 
 export async function GET(
@@ -7,12 +7,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data: session, error } = await supabase
       .from("Session")

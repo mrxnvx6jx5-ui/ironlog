@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -30,11 +30,8 @@ const generatedProgramSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
     const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
@@ -44,7 +41,7 @@ export async function POST(request: Request) {
     const { data: programs } = await supabase
       .from("Program")
       .select("*, sessions:Session(*, exercises:Exercise(*))")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .order("createdAt", { ascending: false })
       .limit(1);
 
@@ -54,7 +51,7 @@ export async function POST(request: Request) {
     const { data: feedback } = await supabase
       .from("TrainingFeedback")
       .select("*")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .gte("date", fourWeeksAgo.toISOString())
       .order("date", { ascending: false })
       .limit(10);
@@ -62,14 +59,14 @@ export async function POST(request: Request) {
     const { data: recentLogs } = await supabase
       .from("WorkoutLog")
       .select("*, sets:SetLog(*)")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .order("date", { ascending: false })
       .limit(5);
 
     const { data: preferences } = await supabase
       .from("UserPreferences")
       .select("*")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .maybeSingle();
 
     const currentProgram = programs?.[0];
@@ -165,7 +162,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     const { data: generationLog, error: logError } = await supabase
       .from("GenerationLog")
       .insert({
-        userId: user.id,
+        userId: userId,
         modelVersion: MODEL,
         promptContext,
         rawResponse,

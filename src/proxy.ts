@@ -1,91 +1,45 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { createServerClient } from "@supabase/ssr";
-import {
-  NextResponse,
-  type NextRequest,
-  type NextFetchEvent,
-} from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 
-const PUBLIC_ROUTES = ["/login", "/register", "/auth/callback"];
+// Pages anyone can reach without being signed in.
+const isPublicRoute = createRouteMatcher([
+  "/login(.*)",
+  "/admin/sign-in(.*)",
+  "/sentry-example-page(.*)",
+]);
 
-const isAdminRoute = createRouteMatcher(["/admin(.*)", "/api/admin(.*)"]);
-const isAdminApi = createRouteMatcher(["/api/admin(.*)"]);
-const isAdminSignIn = createRouteMatcher(["/admin/sign-in(.*)"]);
+// API routes enforce auth in their own handlers (returning JSON 401 via
+// auth()), so the middleware must never redirect them to a sign-in page.
+const isApiRoute = createRouteMatcher(["/api(.*)"]);
 
-/**
- * Regular app users are authenticated with Supabase. This refreshes their
- * session and gates non-public routes behind a Supabase login.
- */
-async function supabaseProxy(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const isPublicRoute = PUBLIC_ROUTES.some((route) =>
-    request.nextUrl.pathname.startsWith(route)
-  );
-
-  if (!user && !isPublicRoute) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
-  return supabaseResponse;
-}
+// Admin pages send unauthenticated users to the admin sign-in rather than the
+// regular /login screen.
+const isAdminPage = createRouteMatcher(["/admin(.*)"]);
 
 /**
- * Clerk protects the admin area only. Kept as its own middleware so Clerk's
- * processing (including the dev-instance handshake) NEVER runs on the
- * Supabase-authenticated app — otherwise it intercepts routes like
- * /auth/callback and breaks the Supabase OAuth flow.
+ * Clerk is the identity provider for the whole app. Regular users sign in at
+ * /login; admins at /admin/sign-in. Supabase is used only as the data layer
+ * (via the service-role client, scoped by the Clerk user id in each route).
  */
-const clerkAdminProxy = clerkMiddleware(
+const clerkProxy = clerkMiddleware(
   async (auth, request) => {
-    // Admin API enforces the allowlist itself (and needs JSON errors, not a
-    // sign-in redirect); just attach Clerk context and pass through.
-    if (isAdminApi(request)) {
+    if (isApiRoute(request) || isPublicRoute(request)) {
       return NextResponse.next();
     }
-    // Admin pages require a signed-in Clerk user (the sign-in page is public).
-    if (!isAdminSignIn(request)) {
-      await auth.protect();
+    if (isAdminPage(request)) {
+      await auth.protect({
+        unauthenticatedUrl: new URL("/admin/sign-in", request.url).toString(),
+      });
+      return NextResponse.next();
     }
+    await auth.protect();
     return NextResponse.next();
   },
-  { signInUrl: "/admin/sign-in" }
+  { signInUrl: "/login" }
 );
 
 export function proxy(request: NextRequest, event: NextFetchEvent) {
-  // Only the admin area runs through Clerk; everything else is Supabase-only.
-  // If Clerk isn't configured yet, admin falls back to the Supabase /login.
-  if (process.env.CLERK_SECRET_KEY && isAdminRoute(request)) {
-    return clerkAdminProxy(request, event);
-  }
-  return supabaseProxy(request);
+  return clerkProxy(request, event);
 }
 
 export const config = {

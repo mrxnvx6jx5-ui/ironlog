@@ -1,18 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data: logs, error } = await supabase
       .from("GenerationLog")
       .select("id, createdAt, modelVersion, status, programId")
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .order("createdAt", { ascending: false })
       .limit(20);
 

@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { blockSchedule, nextMonday } from "@/lib/programs/schedule";
 
@@ -8,11 +8,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const body = await request.json();
     const action = body.action as "accept" | "reject";
@@ -26,7 +23,7 @@ export async function POST(
       .from("GenerationLog")
       .select("*")
       .eq("id", id)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .single();
 
     if (!gen) {
@@ -44,7 +41,7 @@ export async function POST(
     const { data: program, error: programError } = await supabase
       .from("Program")
       .insert({
-        userId: user.id,
+        userId: userId,
         name: parsed.name,
         description: parsed.progression
           ? `${parsed.description}\n\nProgression:\n${parsed.progression}`
@@ -88,7 +85,7 @@ export async function POST(
     const blockWeeks = Math.min(Math.max(Number(parsed.blockWeeks) || 4, 1), 16);
     const rows = blockSchedule(nextMonday(new Date()), blockWeeks, sessionIds.length)
       .filter((slot) => sessionIds[slot.sessionIndex])
-      .map((slot) => ({ userId: user.id, sessionId: sessionIds[slot.sessionIndex], date: slot.date }));
+      .map((slot) => ({ userId: userId, sessionId: sessionIds[slot.sessionIndex], date: slot.date }));
     if (rows.length > 0) {
       await supabase.from("ScheduledSession").insert(rows);
     }

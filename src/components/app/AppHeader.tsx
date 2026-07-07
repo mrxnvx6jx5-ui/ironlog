@@ -1,23 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useUser, useClerk } from "@clerk/nextjs";
 
 /** App bar with the IronLog wordmark, AI Coach link, and the profile menu. */
 export default function AppHeader() {
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
+  const { user } = useUser();
+  const { signOut } = useClerk();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUserEmail(data.user?.email ?? null));
-  }, [supabase]);
+  const userEmail = user?.primaryEmailAddress?.emailAddress ?? null;
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push("/login");
+    await signOut(() => router.push("/login"));
   }
 
   function go(path: string) {
