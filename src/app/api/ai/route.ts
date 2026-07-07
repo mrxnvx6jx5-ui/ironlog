@@ -3,9 +3,19 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
+const MODEL = "claude-opus-4-8";
+
+const intakeSchema = z.object({
+  blockGoal: z.string().max(200).optional().nullable(),
+  weeks: z.number().int().min(1).max(16).optional().nullable(),
+  focus: z.string().max(500).optional().nullable(),
+});
+
 const generatedProgramSchema = z.object({
   name: z.string(),
   description: z.string(),
+  blockWeeks: z.number().int().min(1).max(16),
+  progression: z.string(),
   sessions: z.array(z.object({
     name: z.string(),
     exercises: z.array(z.object({
@@ -18,13 +28,18 @@ const generatedProgramSchema = z.object({
   })),
 });
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
+    const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
+    const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
+    const blockFocus = intake.success ? intake.data.focus ?? null : null;
 
     const { data: programs } = await supabase
       .from("Program")
@@ -94,66 +109,55 @@ export async function POST() {
       recentWorkouts: recentLogs?.length || 0,
     }, null, 2);
 
-    const systemPrompt = `You are an expert strength and conditioning coach. Generate a personalised training program based on the athlete's current program, recent performance, and feedback data.
+    const systemPrompt = `You are an advanced exercise physiologist and personal trainer designing a periodised training BLOCK (a multi-week mesocycle) for one athlete, based on their preferences, current program, recent logged performance, and feedback.
 
-Programming principles to follow:
-- Progressive overload: increase volume or intensity each week
-- If average soreness > 3.5 or difficulty > 4, reduce volume by 10-15%
-- If average energy < 2.5 or motivation < 2.5, include a deload week
-- If sleep quality < 2.5, prioritise recovery with lower intensity
-- Maintain specificity to the athlete's stated goal
-- Typical structure: 3-6 exercises per session
+TAILOR TO PREFERENCES (the "preferences" object) — non-negotiable:
+- primaryGoal and the requested block goal drive exercise selection, rep ranges and intensity.
+- Generate exactly daysPerWeek sessions; keep each session within sessionLengthMin.
+- Only prescribe exercises possible with their equipment (full_gym | home | minimal).
+- experienceLevel sets complexity and volume (beginners: simpler, lower volume, technique focus).
+- Emphasise focusMuscleGroups and the block focus; lean on preferredExercises; honour repRangeStyle.
+- NEVER include anything in current injuries or avoidedExercises; substitute safe alternatives. Account for pastInjuries (avoid re-aggravating) and healthConditions (adjust intensity/selection safely). Respect any constraints.
+If preferences are null, infer sensibly from history and use 3-5 sessions/week.
 
-Honour the athlete's stated preferences when present (the "preferences" object):
-- primaryGoal drives exercise selection, rep ranges and intensity
-- Generate exactly daysPerWeek sessions; keep each session within sessionLengthMin
-- Only prescribe exercises possible with their equipment (full_gym | home | minimal)
-- experienceLevel sets complexity and volume (beginners: simpler, lower volume)
-- Emphasise focusMuscleGroups; lean on preferredExercises; honour repRangeStyle
-- NEVER include anything listed in injuries or avoidedExercises; substitute safe alternatives
-- Account for pastInjuries (avoid aggravating previously injured areas) and healthConditions (adjust intensity/exercise choice safely)
-- Respect any additional constraints
-If preferences are null, fall back to 3-5 sessions per week and infer from history.
+PERIODISATION: structure the block deliberately (linear for beginners/strength; undulating for intermediate hypertrophy; accumulation→intensification for advanced). Make the final week a deload, or sooner if recent feedback shows soreness > 3.5 / difficulty > 4, or energy/motivation < 2.5.
 
-Respond ONLY with a valid JSON object matching this exact structure, no markdown, no explanation:
-{
-  "name": "Program name",
-  "description": "Brief description of the block and rationale",
-  "sessions": [
-    {
-      "name": "Session name",
-      "exercises": [
-        {
-          "name": "Exercise name",
-          "sets": 3,
-          "reps": "8-10",
-          "loadTarget": 80,
-          "notes": "Optional coaching note"
-        }
-      ]
-    }
-  ]
-}`;
+PROGRESSIVE OVERLOAD: apply correct overload across all blockWeeks and describe it explicitly, week by week, in the "progression" field (e.g. "Wk1 3x8 @RPE7; Wk2 +2.5-5% load; Wk3 add a set; Wk4 deload -40% volume"). Progress via load, reps, sets or density — not everything at once. Use logged loads as the starting point where available.
+
+EXERCISE VARIATION: do NOT reprint the athlete's last block. Rotate a meaningful share of accessories and vary movement patterns/implements versus the current program and recently logged exercises, while keeping the primary compounds the goal requires.
+
+SESSIONS REPEAT WEEKLY: the sessions you return are the weekly template — they repeat each week for the whole block; progression is applied via the week-by-week "progression" plan, not by rewriting sessions per week. The app schedules the sessions onto the calendar with rest days automatically.
+
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), and sessions (array; each item has name (string) and exercises (array of { name, sets (integer), reps (string), optional loadTarget (number), optional notes (string) })). 3-6 exercises per session.`;
+
+    const blockBrief = [
+      `Design a ${blockWeeks}-week training block.`,
+      blockGoal ? `Block goal: ${blockGoal}.` : "",
+      blockFocus ? `Block focus: ${blockFocus}.` : "",
+      `Set blockWeeks to ${blockWeeks}. Vary exercises from the athlete's current program and recently logged workouts.`,
+    ].filter(Boolean).join(" ");
 
     const client = new Anthropic();
     const message = await client.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 2000,
+      model: MODEL,
+      max_tokens: 16000,
+      output_config: { effort: "high" },
       messages: [
         {
           role: "user",
-          content: `Generate a new 4-week training block based on this athlete data:\n\n${promptContext}`,
+          content: `${blockBrief}\n\nAthlete data:\n\n${promptContext}`,
         },
       ],
       system: systemPrompt,
     });
 
-    const rawResponse = message.content[0].type === "text" ? message.content[0].text : "";
+    const rawResponse = message.content.find((b) => b.type === "text")?.text ?? "";
+    // Defensive: strip any accidental ```json fences before parsing.
+    const jsonText = rawResponse.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "").trim();
 
     let parsed;
     try {
-      parsed = JSON.parse(rawResponse);
-      generatedProgramSchema.parse(parsed);
+      parsed = generatedProgramSchema.parse(JSON.parse(jsonText));
     } catch {
       return NextResponse.json({ error: "AI returned invalid program structure" }, { status: 500 });
     }
@@ -162,7 +166,7 @@ Respond ONLY with a valid JSON object matching this exact structure, no markdown
       .from("GenerationLog")
       .insert({
         userId: user.id,
-        modelVersion: "claude-sonnet-4-6",
+        modelVersion: MODEL,
         promptContext,
         rawResponse,
         status: "draft",

@@ -8,7 +8,7 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; description: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; }> }> };
+  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; }> }> };
 };
 
 export default function GeneratePage() {
@@ -19,6 +19,9 @@ export default function GeneratePage() {
   const [logs, setLogs] = useState<GenerationLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [acting, setActing] = useState(false);
+  const [blockGoal, setBlockGoal] = useState("");
+  const [weeks, setWeeks] = useState(4);
+  const [focus, setFocus] = useState("");
 
   useEffect(() => { fetchLogs(); }, []);
 
@@ -30,10 +33,14 @@ export default function GeneratePage() {
 
   async function generate() {
     setGenerating(true); setError(null); setDraft(null);
-    const res = await fetch("/api/ai", { method: "POST" });
+    const res = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ blockGoal: blockGoal.trim() || null, weeks, focus: focus.trim() || null }),
+    });
     if (res.ok) {
       const data = await res.json();
-      setDraft({ id: data.generationId, createdAt: new Date().toISOString(), modelVersion: "claude-sonnet-4-6", status: "draft", programId: null, program: data.program });
+      setDraft({ id: data.generationId, createdAt: new Date().toISOString(), modelVersion: "claude-opus-4-8", status: "draft", programId: null, program: data.program });
     } else {
       try { const d = await res.json(); setError(d.error || "Generation failed"); } catch { setError("Generation failed"); }
     }
@@ -73,9 +80,25 @@ export default function GeneratePage() {
         {!draft ? (
           <>
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: "1.6" }}>
-              The AI coach analyses your recent workouts and feedback to generate a personalised training block.
+              The AI coach designs a periodised training block from your preferences, recent workouts and feedback — then plots it onto your calendar with rest days.
             </p>
             {error && <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" }}>{error}</div>}
+
+            <div style={{ marginBottom: "16px" }}>
+              <label style={labelStyle}>This block&apos;s goal (optional)</label>
+              <input value={blockGoal} onChange={(e) => setBlockGoal(e.target.value)} placeholder="e.g. build strength on squat &amp; bench"
+                style={fieldStyle} />
+            </div>
+            <div style={{ marginBottom: "16px" }}>
+              <label style={labelStyle}>Block length: {weeks} weeks</label>
+              <input type="range" min={4} max={12} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} style={{ width: "100%" }} />
+            </div>
+            <div style={{ marginBottom: "20px" }}>
+              <label style={labelStyle}>Focus (optional)</label>
+              <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="e.g. posterior chain, upper body"
+                style={fieldStyle} />
+            </div>
+
             <button onClick={generate} disabled={generating}
               style={{ width: "100%", padding: "16px", background: generating ? "#f3f4f6" : "#F28500", color: generating ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: generating ? "not-allowed" : "pointer", marginBottom: "32px" }}>
               {generating ? "Generating your program..." : "Generate new training block"}
@@ -102,7 +125,15 @@ export default function GeneratePage() {
           <>
             <div style={{ background: "rgba(242,133,0,0.05)", border: "1px solid rgba(242,133,0,0.2)", borderRadius: "8px", padding: "16px", marginBottom: "20px" }}>
               <h2 style={{ color: "#F28500", fontSize: "16px", fontWeight: "600", marginBottom: "4px" }}>{draft.program?.name}</h2>
+              {draft.program?.blockWeeks ? (
+                <div style={{ color: "#9ca3af", fontSize: "12px", marginBottom: "6px" }}>{draft.program.blockWeeks}-week block · repeats weekly, auto-scheduled with rest days on accept</div>
+              ) : null}
               <p style={{ color: "#6b7280", fontSize: "13px" }}>{draft.program?.description}</p>
+              {draft.program?.progression ? (
+                <p style={{ color: "#374151", fontSize: "12px", marginTop: "10px", whiteSpace: "pre-wrap", lineHeight: "1.5" }}>
+                  <strong>Progression:</strong> {draft.program.progression}
+                </p>
+              ) : null}
             </div>
 
             {draft.program?.sessions.map((session, si) => (
@@ -133,3 +164,6 @@ export default function GeneratePage() {
     </div>
   );
 }
+
+const labelStyle: React.CSSProperties = { display: "block", color: "#6b7280", fontSize: "12px", fontWeight: 600, marginBottom: "6px" };
+const fieldStyle: React.CSSProperties = { width: "100%", padding: "12px 14px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", fontFamily: "inherit" };
