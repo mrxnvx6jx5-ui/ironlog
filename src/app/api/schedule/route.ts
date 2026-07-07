@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -14,16 +14,13 @@ type RawScheduled = {
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { data, error } = await supabase
       .from("ScheduledSession")
       .select(`id, date, sessionId, session:Session(name, program:Program(name, isArchived))`)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .order("date", { ascending: true });
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -50,11 +47,8 @@ const createSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const parsed = createSchema.safeParse(await request.json());
     if (!parsed.success) {
@@ -67,7 +61,7 @@ export async function POST(request: Request) {
       .from("Session")
       .select("id, program:Program!inner(userId)")
       .eq("id", sessionId)
-      .eq("program.userId", user.id)
+      .eq("program.userId", userId)
       .maybeSingle();
     if (!owned) {
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
@@ -75,7 +69,7 @@ export async function POST(request: Request) {
 
     const { data: created, error } = await supabase
       .from("ScheduledSession")
-      .insert({ userId: user.id, sessionId, date })
+      .insert({ userId: userId, sessionId, date })
       .select("id, date, sessionId")
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -91,11 +85,8 @@ const deleteSchema = z.object({ id: z.string().uuid() });
 
 export async function DELETE(request: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const parsed = deleteSchema.safeParse(await request.json());
     if (!parsed.success) {
@@ -106,7 +97,7 @@ export async function DELETE(request: Request) {
       .from("ScheduledSession")
       .delete()
       .eq("id", parsed.data.id)
-      .eq("userId", user.id);
+      .eq("userId", userId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     return NextResponse.json({ deleted: true });

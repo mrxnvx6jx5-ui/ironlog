@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { auth } from "@clerk/nextjs/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({
@@ -6,17 +7,17 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { userId } = await auth();
 
-  if (!user) {
+  if (!userId) {
     redirect("/login");
   }
 
+  const supabase = createAdminClient();
   const { data: preferences } = await supabase
     .from("UserPreferences")
     .select("onboardingCompletedAt")
-    .eq("userId", user.id)
+    .eq("userId", userId)
     .maybeSingle();
 
   if (!preferences?.onboardingCompletedAt) {

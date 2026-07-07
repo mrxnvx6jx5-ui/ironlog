@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -11,11 +11,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { id } = await params;
     const body = await request.json();
@@ -28,7 +25,7 @@ export async function PATCH(
       .from("Program")
       .select("id, isActive, isArchived")
       .eq("id", id)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .single();
 
     if (!existing) {
@@ -60,7 +57,7 @@ export async function PATCH(
       .from("Program")
       .update(updates)
       .eq("id", id)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .select()
       .single();
 
@@ -80,11 +77,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
 
     const { id } = await params;
 
@@ -92,7 +86,7 @@ export async function DELETE(
       .from("Program")
       .select("id")
       .eq("id", id)
-      .eq("userId", user.id)
+      .eq("userId", userId)
       .single();
 
     if (!program) {
@@ -117,7 +111,7 @@ export async function DELETE(
       .from("Program")
       .delete()
       .eq("id", id)
-      .eq("userId", user.id);
+      .eq("userId", userId);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
