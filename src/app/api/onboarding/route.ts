@@ -37,10 +37,15 @@ export async function POST(request: Request) {
 
     // With Clerk as the identity provider there is no Supabase auth trigger to
     // create the app-side row, so onboarding is what provisions public.User.
+    // Surface any failure here — a missing User row breaks the UserPreferences
+    // foreign key below.
     const email = (await currentUser())?.primaryEmailAddress?.emailAddress ?? null;
-    await supabase
+    const { error: userError } = await supabase
       .from("User")
-      .upsert({ id: userId, email }, { onConflict: "id", ignoreDuplicates: true });
+      .upsert({ id: userId, email }, { onConflict: "id" });
+    if (userError) {
+      return NextResponse.json({ error: userError.message }, { status: 500 });
+    }
 
     const { data: preferences, error } = await supabase
       .from("UserPreferences")
