@@ -8,6 +8,7 @@ import {
   EQUIPMENT_OPTIONS,
   REP_RANGE_STYLES,
   MUSCLE_GROUPS,
+  TRAINING_QUALITIES,
   LABELS,
 } from "@/lib/onboarding/schema";
 
@@ -18,6 +19,8 @@ type Form = {
   sessionLengthMin: number;
   equipment: string;
   focusMuscleGroups: string[];
+  trainingQualities: string[];
+  improvementFocus: string;
   preferredExercises: string;
   avoidedExercises: string;
   repRangeStyle: string;
@@ -36,6 +39,8 @@ const EMPTY: Form = {
   sessionLengthMin: 60,
   equipment: "",
   focusMuscleGroups: [],
+  trainingQualities: [],
+  improvementFocus: "",
   preferredExercises: "",
   avoidedExercises: "",
   repRangeStyle: "",
@@ -74,6 +79,8 @@ export default function PreferencesPage() {
             sessionLengthMin: p.sessionLengthMin ?? 60,
             equipment: p.equipment ?? "",
             focusMuscleGroups: p.focusMuscleGroups ?? [],
+            trainingQualities: p.trainingQualities ?? [],
+            improvementFocus: p.improvementFocus ?? "",
             preferredExercises: p.preferredExercises ?? "",
             avoidedExercises: p.avoidedExercises ?? "",
             repRangeStyle: p.repRangeStyle ?? "",
@@ -104,6 +111,16 @@ export default function PreferencesPage() {
     setSaved(false);
   }
 
+  function toggleQuality(q: string) {
+    setForm((f) => ({
+      ...f,
+      trainingQualities: f.trainingQualities.includes(q)
+        ? f.trainingQualities.filter((x) => x !== q)
+        : [...f.trainingQualities, q],
+    }));
+    setSaved(false);
+  }
+
   const canSave =
     !!form.primaryGoal &&
     !!form.experienceLevel &&
@@ -122,6 +139,8 @@ export default function PreferencesPage() {
       sessionLengthMin: form.sessionLengthMin,
       equipment: form.equipment,
       focusMuscleGroups: form.focusMuscleGroups,
+      trainingQualities: form.trainingQualities,
+      improvementFocus: form.improvementFocus.trim() || null,
       preferredExercises: form.preferredExercises.trim() || null,
       avoidedExercises: form.avoidedExercises.trim() || null,
       repRangeStyle: form.repRangeStyle || null,
@@ -182,6 +201,19 @@ export default function PreferencesPage() {
                 </Field>
                 <Field label="Experience level">
                   <Choices options={[...EXPERIENCE_LEVELS]} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
+                </Field>
+                <Field label="Qualities to develop (optional)">
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {TRAINING_QUALITIES.map((q) => (
+                      <button key={q} type="button" onClick={() => toggleQuality(q)} style={chip(form.trainingQualities.includes(q))}>
+                        {LABELS[q]}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <Field label="Anything specific you want to improve? (optional)">
+                  <textarea value={form.improvementFocus} onChange={(e) => set("improvementFocus", e.target.value)}
+                    placeholder="e.g. touch my toes, run 5k without stopping, stronger overhead press" style={textarea} />
                 </Field>
               </>
             )}

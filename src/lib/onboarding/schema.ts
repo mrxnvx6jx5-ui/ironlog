@@ -13,6 +13,14 @@ export const MUSCLE_GROUPS = [
   "glutes",
   "core",
 ] as const;
+export const TRAINING_QUALITIES = [
+  "mobility",
+  "flexibility",
+  "endurance",
+  "power",
+  "balance",
+  "conditioning",
+] as const;
 
 /** Human-readable labels for the option enums above. */
 export const LABELS: Record<string, string> = {
@@ -37,6 +45,12 @@ export const LABELS: Record<string, string> = {
   legs: "Legs",
   glutes: "Glutes",
   core: "Core",
+  mobility: "Mobility",
+  flexibility: "Flexibility",
+  endurance: "Endurance",
+  power: "Power / explosiveness",
+  balance: "Balance / stability",
+  conditioning: "Conditioning",
 };
 
 /** Validation for the sign-up wizard / preferences upsert. */
@@ -50,6 +64,8 @@ export const preferencesSchema = z.object({
   equipment: z.enum(EQUIPMENT_OPTIONS),
   // Focus & exercise preferences
   focusMuscleGroups: z.array(z.enum(MUSCLE_GROUPS)).max(MUSCLE_GROUPS.length).default([]),
+  trainingQualities: z.array(z.enum(TRAINING_QUALITIES)).max(TRAINING_QUALITIES.length).default([]),
+  improvementFocus: z.string().max(2000).optional().nullable(),
   preferredExercises: z.string().max(2000).optional().nullable(),
   avoidedExercises: z.string().max(2000).optional().nullable(),
   repRangeStyle: z.enum(REP_RANGE_STYLES).optional().nullable(),

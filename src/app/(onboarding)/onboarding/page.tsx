@@ -8,6 +8,7 @@ import {
   EQUIPMENT_OPTIONS,
   REP_RANGE_STYLES,
   MUSCLE_GROUPS,
+  TRAINING_QUALITIES,
 } from "@/lib/onboarding/schema";
 
 type Form = {
@@ -17,6 +18,8 @@ type Form = {
   sessionLengthMin: number;
   equipment: string;
   focusMuscleGroups: string[];
+  trainingQualities: string[];
+  improvementFocus: string;
   preferredExercises: string;
   avoidedExercises: string;
   repRangeStyle: string;
@@ -50,6 +53,12 @@ const LABELS: Record<string, string> = {
   legs: "Legs",
   glutes: "Glutes",
   core: "Core",
+  mobility: "Mobility",
+  flexibility: "Flexibility",
+  endurance: "Endurance",
+  power: "Power / explosiveness",
+  balance: "Balance / stability",
+  conditioning: "Conditioning",
 };
 
 const STEPS = ["Goals", "Schedule", "Focus", "Constraints", "Review"];
@@ -67,6 +76,8 @@ export default function OnboardingPage() {
     sessionLengthMin: 60,
     equipment: "",
     focusMuscleGroups: [],
+    trainingQualities: [],
+    improvementFocus: "",
     preferredExercises: "",
     avoidedExercises: "",
     repRangeStyle: "",
@@ -91,6 +102,15 @@ export default function OnboardingPage() {
     }));
   }
 
+  function toggleQuality(q: string) {
+    setForm((f) => ({
+      ...f,
+      trainingQualities: f.trainingQualities.includes(q)
+        ? f.trainingQualities.filter((x) => x !== q)
+        : [...f.trainingQualities, q],
+    }));
+  }
+
   function canAdvance(): boolean {
     if (step === 0) return !!form.primaryGoal && !!form.experienceLevel;
     if (step === 1) return form.daysPerWeek >= 1 && form.sessionLengthMin >= 15 && !!form.equipment;
@@ -107,6 +127,8 @@ export default function OnboardingPage() {
       sessionLengthMin: form.sessionLengthMin,
       equipment: form.equipment,
       focusMuscleGroups: form.focusMuscleGroups,
+      trainingQualities: form.trainingQualities,
+      improvementFocus: form.improvementFocus.trim() || null,
       preferredExercises: form.preferredExercises.trim() || null,
       avoidedExercises: form.avoidedExercises.trim() || null,
       repRangeStyle: form.repRangeStyle || null,
@@ -172,6 +194,20 @@ export default function OnboardingPage() {
               </Field>
               <Field label="How would you describe your experience?">
                 <Choices options={[...EXPERIENCE_LEVELS]} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
+              </Field>
+              <Field label="Qualities to develop (optional)">
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  {TRAINING_QUALITIES.map((q) => (
+                    <button key={q} type="button" onClick={() => toggleQuality(q)}
+                      style={chip(form.trainingQualities.includes(q))}>
+                      {LABELS[q]}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Anything specific you want to improve? (optional)">
+                <textarea value={form.improvementFocus} onChange={(e) => set("improvementFocus", e.target.value)}
+                  placeholder="e.g. touch my toes, run 5k without stopping, stronger overhead press" style={textarea} />
               </Field>
             </>
           )}
@@ -257,6 +293,8 @@ export default function OnboardingPage() {
               <Review label="Session length" value={`${form.sessionLengthMin} min`} />
               <Review label="Equipment" value={LABELS[form.equipment]} />
               <Review label="Focus" value={form.focusMuscleGroups.map((m) => LABELS[m]).join(", ") || "—"} />
+              <Review label="Qualities" value={form.trainingQualities.map((q) => LABELS[q]).join(", ") || "—"} />
+              <Review label="Improve" value={form.improvementFocus || "—"} />
               <Review label="Rep range" value={form.repRangeStyle ? LABELS[form.repRangeStyle] : "—"} />
               <Review label="Loves" value={form.preferredExercises || "—"} />
               <Review label="Avoids" value={form.avoidedExercises || "—"} />
