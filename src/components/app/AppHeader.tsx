@@ -30,7 +30,7 @@ export default function AppHeader() {
         IronLog
       </h1>
       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-        <button onClick={() => router.push("/generate")} style={secondary}>AI Coach</button>
+        <button onClick={() => router.push("/generate")} style={secondary}>New Program</button>
         <div style={{ position: "relative" }}>
           <button
             onClick={() => setMenuOpen((o) => !o)}

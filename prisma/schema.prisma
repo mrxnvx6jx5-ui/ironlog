@@ -36,6 +36,8 @@ model UserPreferences {
 
   // Focus & exercise preferences
   focusMuscleGroups  String[] @default([])
+  trainingQualities  String[] @default([]) // mobility | flexibility | endurance | power | balance | conditioning
+  improvementFocus   String? // free-text: what the user most wants to improve
   preferredExercises String?
   avoidedExercises   String?
   repRangeStyle      String? // low | moderate | high | mixed

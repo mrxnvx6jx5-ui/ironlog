@@ -6,7 +6,8 @@ import AppHeader from "@/components/app/AppHeader";
 
 type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null };
 type PickSession = { id: string; name: string; programName: string };
-type ProgramApi = { name: string; isArchived: boolean; sessions: { id: string; name: string }[] };
+type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
+type SessionTarget = { id: string; name: string };
 
 const DAYNAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -29,6 +30,8 @@ export default function CalendarPage() {
   const router = useRouter();
   const [scheduled, setScheduled] = useState<Scheduled[]>([]);
   const [sessions, setSessions] = useState<PickSession[]>([]);
+  const [sessionTarget, setSessionTarget] = useState<SessionTarget | null>(null);
+  const [hasProgram, setHasProgram] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +39,8 @@ export default function CalendarPage() {
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeek(new Date()));
   const [addingDate, setAddingDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [creatingSession, setCreatingSession] = useState(false);
+  const [newSessionName, setNewSessionName] = useState("");
 
   const load = useCallback(async () => {
     const [schedRes, progRes] = await Promise.all([fetch("/api/schedule"), fetch("/api/programs")]);
@@ -43,10 +48,14 @@ export default function CalendarPage() {
     const schedData = await schedRes.json().catch(() => ({}));
     const progData = await progRes.json().catch(() => []);
     setScheduled(schedData.scheduled ?? []);
-    const picks: PickSession[] = (Array.isArray(progData) ? progData : [])
-      .filter((p: ProgramApi) => !p.isArchived)
+    const live: ProgramApi[] = (Array.isArray(progData) ? progData : []).filter((p: ProgramApi) => !p.isArchived);
+    const picks: PickSession[] = live
       .flatMap((p: ProgramApi) => (p.sessions ?? []).map((s) => ({ id: s.id, name: s.name, programName: p.name })));
     setSessions(picks);
+    setHasProgram(live.length > 0);
+    // New sessions are created in the active program (or the only live one).
+    const target = live.find((p) => p.isActive) ?? (live.length === 1 ? live[0] : null);
+    setSessionTarget(target ? { id: target.id, name: target.name } : null);
     setLoading(false);
   }, [router]);
 
@@ -89,14 +98,48 @@ export default function CalendarPage() {
     await load();
   }
 
-  async function removeSession(id: string) {
+  // Move a scheduled session to an adjacent day, clamped inside the shown week.
+  async function moveSession(s: Scheduled, delta: -1 | 1) {
+    const cur = new Date(s.date + "T00:00:00");
+    const target = addDays(cur, delta);
+    const minKey = dateKey(weekStart);
+    const maxKey = dateKey(addDays(weekStart, 6));
+    const targetKey = dateKey(target);
+    if (targetKey < minKey || targetKey > maxKey) return;
+
     setBusy(true);
+    setError(null);
     const res = await fetch("/api/schedule", {
-      method: "DELETE", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: s.id, date: targetKey }),
     });
     setBusy(false);
-    if (res.ok) setScheduled((prev) => prev.filter((s) => s.id !== id));
+    if (res.ok) {
+      setScheduled((prev) => prev.map((x) => (x.id === s.id ? { ...x, date: targetKey } : x)));
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setError(d.error || "Could not move session.");
+    }
+  }
+
+  async function createSession(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sessionTarget || !newSessionName.trim()) return;
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/sessions", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ programId: sessionTarget.id, name: newSessionName.trim() }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setError(d.error || "Could not create session.");
+      return;
+    }
+    setNewSessionName("");
+    setCreatingSession(false);
+    await load();
   }
 
   const weekLabel = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
@@ -113,7 +156,7 @@ export default function CalendarPage() {
 
         {loading ? (
           <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
-        ) : sessions.length === 0 ? (
+        ) : !hasProgram ? (
           <div style={card}>
             <p style={{ color: "#374151", fontSize: "14px", marginBottom: "12px" }}>You don&apos;t have any programs yet. Create one to start planning your week.</p>
             <button onClick={() => router.push("/programs/manage")} style={primary}>Manage programs</button>
@@ -147,6 +190,30 @@ export default function CalendarPage() {
               <button onClick={() => setWeekStart(addDays(thisWeekStart, 7))} style={isNextWeek ? primarySm : ghost}>Next week</button>
             </div>
 
+            {/* Create a new session in the active program */}
+            <div style={{ marginBottom: "16px" }}>
+              {creatingSession ? (
+                <form onSubmit={createSession} style={{ ...card, marginBottom: 0 }}>
+                  <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "8px" }}>
+                    New session{sessionTarget ? ` in ${sessionTarget.name}` : ""}
+                  </div>
+                  <input value={newSessionName} onChange={(e) => setNewSessionName(e.target.value)}
+                    placeholder="e.g. Day 1 – Push" autoFocus
+                    style={{ width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", marginBottom: "8px", fontFamily: "inherit" }} />
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button type="submit" disabled={busy || !newSessionName.trim()} style={primarySm}>{busy ? "Creating…" : "Create session"}</button>
+                    <button type="button" onClick={() => { setCreatingSession(false); setNewSessionName(""); }} style={ghost}>Cancel</button>
+                  </div>
+                </form>
+              ) : (
+                <button onClick={() => setCreatingSession(true)} disabled={!sessionTarget}
+                  title={sessionTarget ? "" : "Set an active program first"}
+                  style={{ ...ghost, opacity: sessionTarget ? 1 : 0.5, cursor: sessionTarget ? "pointer" : "not-allowed" }}>
+                  + New session{sessionTarget ? "" : " (set an active program)"}
+                </button>
+              )}
+            </div>
+
             {/* Week grid */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "8px" }}>
               {days.map((d, i) => {
@@ -168,7 +235,10 @@ export default function CalendarPage() {
                           <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
                           {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
                         </button>
-                        <button onClick={() => removeSession(s.id)} disabled={busy} title="Remove" style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "16px", lineHeight: 1 }}>×</button>
+                        <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                          <button onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" style={reorderBtn(busy || i === 0)}>↑</button>
+                          <button onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" style={reorderBtn(busy || i === 6)}>↓</button>
+                        </div>
                       </div>
                     ))}
 
@@ -200,4 +270,7 @@ const ghost: React.CSSProperties = { background: "transparent", border: "1px sol
 const primary: React.CSSProperties = { background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600, padding: "8px 16px", cursor: "pointer" };
 const primarySm: React.CSSProperties = { ...primary, padding: "6px 12px", fontSize: "12px" };
 const chip: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "999px", padding: "8px 12px", fontSize: "12px", color: "#374151", cursor: "pointer" };
+function reorderBtn(disabled: boolean): React.CSSProperties {
+  return { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: disabled ? "#d1d5db" : "#6b7280", width: "26px", height: "26px", fontSize: "13px", lineHeight: 1, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 };
+}
 const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };

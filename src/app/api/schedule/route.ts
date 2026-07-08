@@ -81,6 +81,40 @@ export async function POST(request: Request) {
   }
 }
 
+const patchSchema = z.object({
+  id: z.string().uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD"),
+});
+
+/** Move a scheduled session to another day (calendar reorder). */
+export async function PATCH(request: Request) {
+  try {
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
+
+    const parsed = patchSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 422 });
+    }
+    const { id, date } = parsed.data;
+
+    const { data, error } = await supabase
+      .from("ScheduledSession")
+      .update({ date })
+      .eq("id", id)
+      .eq("userId", userId)
+      .select("id, date, sessionId")
+      .maybeSingle();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error("PATCH /api/schedule error:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
 const deleteSchema = z.object({ id: z.string().uuid() });
 
 export async function DELETE(request: Request) {

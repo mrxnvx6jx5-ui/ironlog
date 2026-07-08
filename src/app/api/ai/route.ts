@@ -86,6 +86,8 @@ export async function POST(request: Request) {
         sessionLengthMin: preferences.sessionLengthMin,
         equipment: preferences.equipment,
         focusMuscleGroups: preferences.focusMuscleGroups,
+        trainingQualities: preferences.trainingQualities,
+        improvementFocus: preferences.improvementFocus,
         preferredExercises: preferences.preferredExercises,
         avoidedExercises: preferences.avoidedExercises,
         repRangeStyle: preferences.repRangeStyle,
@@ -114,6 +116,7 @@ TAILOR TO PREFERENCES (the "preferences" object) — non-negotiable:
 - Only prescribe exercises possible with their equipment (full_gym | home | minimal).
 - experienceLevel sets complexity and volume (beginners: simpler, lower volume, technique focus).
 - Emphasise focusMuscleGroups and the block focus; lean on preferredExercises; honour repRangeStyle.
+- Develop the qualities in trainingQualities (e.g. mobility, flexibility, endurance, power, balance, conditioning) by programming appropriate work alongside the primary goal. If improvementFocus is set, treat it as a priority the block should visibly address.
 - NEVER include anything in current injuries or avoidedExercises; substitute safe alternatives. Account for pastInjuries (avoid re-aggravating) and healthConditions (adjust intensity/selection safely). Respect any constraints.
 If preferences are null, infer sensibly from history and use 3-5 sessions/week.
 

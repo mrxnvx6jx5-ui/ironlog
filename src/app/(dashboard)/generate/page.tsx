@@ -73,7 +73,7 @@ export default function GeneratePage() {
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
         <button onClick={() => router.push("/programs")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
-        <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600" }}>AI Coach</h1>
+        <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600" }}>New Program</h1>
       </div>
 
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
