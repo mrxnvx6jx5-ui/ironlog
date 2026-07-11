@@ -50,14 +50,18 @@ export default function GeneratePage() {
   async function act(action: "accept" | "reject") {
     if (!draft) return;
     setActing(true);
+    // Send the user's LOCAL today so the block is scheduled from the right
+    // Monday in their timezone (the server otherwise sees UTC).
+    const now = new Date();
+    const startDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const res = await fetch("/api/ai/" + draft.id, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, startDate }),
     });
     if (res.ok) {
       setDraft(null);
       await fetchLogs();
-      if (action === "accept") router.push("/programs");
+      if (action === "accept") router.push("/today");
     }
     setActing(false);
   }

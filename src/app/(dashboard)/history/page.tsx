@@ -87,7 +87,10 @@ export default function HistoryPage() {
     const header = ["date", "session", "exercise", "set", "reps", "load", "rpe"];
     const rows = [header.join(",")];
     for (const w of [...workouts].reverse()) {
-      const d = new Date(w.date).toISOString();
+      // Local timestamp (YYYY-MM-DD HH:mm), not UTC, to match what the user sees.
+      const dt = new Date(w.date);
+      const p = (n: number) => String(n).padStart(2, "0");
+      const d = `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
       for (const s of w.sets) {
         rows.push([d, w.sessionName ?? "", s.exerciseName, s.setNumber, s.reps, s.load, s.rpe ?? ""].map(csvCell).join(","));
       }
