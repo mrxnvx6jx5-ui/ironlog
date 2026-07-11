@@ -127,10 +127,13 @@ model Exercise {
   // The library entry this exercise came from. Nullable only for legacy rows;
   // all new rows (user- or AI-created) must set it — enforced in the API layer.
   libraryExerciseId String?
-  sets              Int
+  role              String  @default("accessory") // warmup | core | accessory
+  sets              Int // working (main) sets
+  warmupSets        Int     @default(0) // ramp-up sets before the working sets
   reps              String
   loadTarget        Float?
   restSeconds       Int? // rest between sets, in seconds
+  supersetGroup     String? // exercises sharing a label are performed as a superset/circuit
   notes             String?
   order             Int     @default(0)
 

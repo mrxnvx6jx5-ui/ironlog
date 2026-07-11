@@ -92,10 +92,13 @@ export async function POST(
             sessionId: dbSession.id,
             libraryExerciseId: exercise.libraryExerciseId,
             name: libName.get(exercise.libraryExerciseId) as string,
+            role: exercise.role || "accessory",
             sets: exercise.sets,
+            warmupSets: exercise.warmupSets || 0,
             reps: exercise.reps,
             loadTarget: exercise.loadTarget || null,
             restSeconds: exercise.restSeconds || null,
+            supersetGroup: exercise.supersetGroup || null,
             notes: exercise.notes || null,
             order: exIdx,
           });

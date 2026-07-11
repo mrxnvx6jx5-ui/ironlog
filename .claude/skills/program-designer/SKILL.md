@@ -51,6 +51,18 @@ Do **not** reprint the athlete's last block. Rotate a meaningful share of access
 - Lay the sessions across the week with **appropriate rest days** between them (e.g. 3/wk → Mon/Wed/Fri; 4/wk → Mon/Tue/Thu/Fri), avoiding back-to-back sessions that hit the same muscles hard.
 - Plot every session for every week of the block onto the calendar (in IronLog this is the `ScheduledSession` table, written on program acceptance).
 
-## 8. Output contract (app)
+## 8. Exercise library — closed vocabulary (ABSOLUTE)
 
-The app expects a JSON block: `name`, `description` (block rationale), `blockWeeks` (int), `progression` (the week-by-week overload plan as text), and `sessions[]` each with `name` and `exercises[]` (`name`, `sets`, `reps`, optional `loadTarget`, optional `notes`). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
+Exercises are a **closed vocabulary**: you may ONLY select from the active `LibraryExercise` catalogue that is injected into the generation prompt. Reference each exercise by its exact `libraryExerciseId` — never invent, rename, free-text, or substitute an exercise that isn't in the list. If nothing fits an intended stimulus, pick the closest available one and record the shortfall in the top-level `gaps[]` array (admins review these as suggested library additions). This is enforced at three layers (prompt → schema id-validation → accept resolves id→library or fails), so off-list output is rejected outright.
+
+## 9. Session structure (mandatory)
+
+Return each session's `exercises[]` in the exact order to be performed:
+1. **Warm-up** — exactly **3 warm-up exercises** (`role: "warmup"`) relevant to that session's focus/primary movement (mobility, activation, light-pattern work). Low sets (1–2), little/no load.
+2. **Core lift** — immediately after the warm-ups, the session's primary/core compound (`role: "core"`), carrying **ramp-up warm-up sets** (`warmupSets`: 2–4) before its working `sets`.
+3. **Accessories** — 2–4 accessory exercises (`role: "accessory"`, `warmupSets: 0`).
+4. **Supersets/circuits** (optional) — pair/group accessories by giving 2+ adjacent exercises the same `supersetGroup` label ("A", "B", …). 2 = superset, 3+ = circuit. Never superset the warm-ups or the core lift.
+
+## 10. Output contract (app)
+
+The app expects a JSON block: `name`, `description` (block rationale), `blockWeeks` (int), `progression` (week-by-week overload plan as text), `gaps` (string[], [] if none), and `sessions[]` each with `name` and `exercises[]`. Each exercise: `libraryExerciseId` (exact id from the injected library), `role` ("warmup"|"core"|"accessory"), `sets` (working sets), `warmupSets` (ramp-up sets; 2–4 for the core lift, else 0), `reps`, optional `loadTarget`, `restSeconds`, optional `supersetGroup`, optional `notes`. Session exercises are created by resolving `libraryExerciseId`→`LibraryExercise` (the name is copied from the library). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
