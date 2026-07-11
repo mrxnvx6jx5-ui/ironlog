@@ -59,6 +59,8 @@ export default function AppHeader() {
                 <button onClick={() => go("/today")} style={menuItem}>Today</button>
                 <button onClick={() => go("/programs")} style={menuItem}>Calendar</button>
                 <button onClick={() => go("/programs/manage")} style={menuItem}>Manage programs</button>
+                <button onClick={() => go("/freestyle")} style={menuItem}>Freestyle session</button>
+                <button onClick={() => go("/timer")} style={menuItem}>Round timer</button>
                 <button onClick={() => go("/history")} style={menuItem}>Workout history</button>
                 <button onClick={() => go("/history/pbs")} style={menuItem}>Personal bests</button>
                 <button onClick={() => go("/settings/preferences")} style={menuItem}>Training preferences</button>

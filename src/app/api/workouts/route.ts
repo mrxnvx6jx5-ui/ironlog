@@ -11,6 +11,7 @@ const createExerciseSchema = z.object({
   reps: z.string().min(1),
   loadTarget: z.number().optional(),
   restSeconds: z.number().int().min(0).max(3600).optional(),
+  supersetGroup: z.string().max(8).optional().nullable(),
   notes: z.string().optional(),
   order: z.number().int().default(0),
 });
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
         reps: result.data.reps,
         loadTarget: result.data.loadTarget ?? null,
         restSeconds: result.data.restSeconds ?? null,
+        supersetGroup: result.data.supersetGroup ?? null,
         notes: result.data.notes ?? null,
         order: result.data.order,
       })

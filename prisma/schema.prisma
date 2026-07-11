@@ -19,6 +19,7 @@ model User {
   generationLogs   GenerationLog[]
   preferences      UserPreferences?
   scheduledSessions ScheduledSession[]
+  freestyleSessions Session[]
 }
 
 model UserPreferences {
@@ -75,14 +76,19 @@ model Program {
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  programId String
-  name      String
-  dayOfWeek Int?
-  order     Int      @default(0)
-  createdAt DateTime @default(now())
+  id          String   @id @default(uuid())
+  // A session belongs to a program, OR is a standalone freestyle session owned
+  // directly by a user (programId null, userId set, isFreestyle true).
+  programId   String?
+  userId      String?
+  isFreestyle Boolean  @default(false)
+  name        String
+  dayOfWeek   Int?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
 
-  program   Program            @relation(fields: [programId], references: [id], onDelete: Cascade)
+  program   Program?           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises Exercise[]
   logs      WorkoutLog[]
   scheduled ScheduledSession[]

@@ -103,12 +103,38 @@ function playFileOrFallback(src: string, fallback: () => void): void {
   }
 }
 
+/** A distinct descending three-tone marking the end of a round. */
+function synthRoundEnd(): void {
+  const c = getCtx();
+  if (!c) return;
+  const t = c.currentTime;
+  [523, 392, 262].forEach((f, i) => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "triangle";
+    o.frequency.value = f;
+    o.connect(g);
+    g.connect(c.destination);
+    const start = t + i * 0.2;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+    o.start(start);
+    o.stop(start + 0.6);
+  });
+}
+
 /** Short beep marking the start of a rest period. */
 export function playRestStart(): void {
   playFileOrFallback("/rest-start.mp3", () => beep(880, 0.15));
 }
 
-/** Boxing-ring bell marking the end of a rest period. */
+/** Boxing-ring bell — used for the start and stop of a work period, and end of rest. */
 export function playRestEnd(): void {
   playFileOrFallback("/bell.mp3", () => synthBell());
+}
+
+/** End-of-round signal (interval timer). Distinct from the work bell. */
+export function playRoundEnd(): void {
+  playFileOrFallback("/round-end.mp3", () => synthRoundEnd());
 }
