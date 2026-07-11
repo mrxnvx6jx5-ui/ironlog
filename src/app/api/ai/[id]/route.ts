@@ -35,8 +35,29 @@ export async function POST(
       return NextResponse.json({ status: "rejected" });
     }
 
-    // Accept — create the program from the raw response
+    // Accept — create the program from the stored (enriched) draft.
     const parsed = JSON.parse(gen.rawResponse);
+
+    // Layer 3: every exercise must resolve to an ACTIVE library entry. The name
+    // is copied from the library (authoritative) — we never insert a raw name.
+    const allExercises: { libraryExerciseId?: string }[] = parsed.sessions.flatMap(
+      (s: { exercises: unknown[] }) => s.exercises
+    );
+    const neededIds = Array.from(
+      new Set(allExercises.map((e) => e.libraryExerciseId).filter((x): x is string => Boolean(x)))
+    );
+    const { data: libRows } = await supabase
+      .from("LibraryExercise")
+      .select("id, name")
+      .in("id", neededIds.length ? neededIds : ["__none__"])
+      .eq("isActive", true);
+    const libName = new Map((libRows ?? []).map((r) => [r.id as string, r.name as string]));
+    if (allExercises.some((e) => !e.libraryExerciseId || !libName.has(e.libraryExerciseId))) {
+      return NextResponse.json(
+        { error: "This draft references an exercise that is no longer in the active library. Nothing was created." },
+        { status: 409 }
+      );
+    }
 
     const { data: program, error: programError } = await supabase
       .from("Program")
@@ -69,7 +90,8 @@ export async function POST(
         for (const [exIdx, exercise] of session.exercises.entries()) {
           await supabase.from("Exercise").insert({
             sessionId: dbSession.id,
-            name: exercise.name,
+            libraryExerciseId: exercise.libraryExerciseId,
+            name: libName.get(exercise.libraryExerciseId) as string,
             sets: exercise.sets,
             reps: exercise.reps,
             loadTarget: exercise.loadTarget || null,

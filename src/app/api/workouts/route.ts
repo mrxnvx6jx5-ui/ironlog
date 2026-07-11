@@ -2,9 +2,11 @@ import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+// Library-only: an exercise is added by referencing an active LibraryExercise,
+// never by free-text name.
 const createExerciseSchema = z.object({
   sessionId: z.string().uuid(),
-  name: z.string().min(1).max(100),
+  libraryExerciseId: z.string().uuid(),
   sets: z.number().int().min(1),
   reps: z.string().min(1),
   loadTarget: z.number().optional(),
@@ -24,11 +26,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid input", details: result.error.flatten() }, { status: 422 });
     }
 
+    // Resolve the library entry; its name is authoritative. Fail if it isn't a
+    // current, active library exercise.
+    const { data: lib } = await supabase
+      .from("LibraryExercise")
+      .select("id, name")
+      .eq("id", result.data.libraryExerciseId)
+      .eq("isActive", true)
+      .maybeSingle();
+    if (!lib) {
+      return NextResponse.json({ error: "That exercise is not in the active library." }, { status: 422 });
+    }
+
     const { data: exercise, error } = await supabase
       .from("Exercise")
       .insert({
         sessionId: result.data.sessionId,
-        name: result.data.name,
+        libraryExerciseId: lib.id,
+        name: lib.name,
         sets: result.data.sets,
         reps: result.data.reps,
         loadTarget: result.data.loadTarget ?? null,

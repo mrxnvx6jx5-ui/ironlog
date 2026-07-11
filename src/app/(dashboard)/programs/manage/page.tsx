@@ -7,6 +7,7 @@ import AppHeader from "@/components/app/AppHeader";
 type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
 type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
+type LibraryOption = { id: string; name: string; muscleGroup: string | null; equipment: string | null };
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -18,11 +19,12 @@ export default function ProgramsPage() {
   const [programName, setProgramName] = useState("");
   const [programGoal, setProgramGoal] = useState("");
   const [sessionName, setSessionName] = useState("");
-  const [exName, setExName] = useState("");
+  const [exLibId, setExLibId] = useState("");
   const [exSets, setExSets] = useState("3");
   const [exReps, setExReps] = useState("8-10");
   const [exLoad, setExLoad] = useState("");
   const [exRest, setExRest] = useState("90");
+  const [library, setLibrary] = useState<LibraryOption[]>([]);
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +43,13 @@ export default function ProgramsPage() {
   }, [router]);
 
   useEffect(() => { fetchPrograms(); }, [fetchPrograms]);
+
+  useEffect(() => {
+    fetch("/api/library")
+      .then((r) => (r.ok ? r.json() : { exercises: [] }))
+      .then((d) => setLibrary(d.exercises ?? []))
+      .catch(() => {});
+  }, []);
 
   async function createProgram(e: React.FormEvent) {
     e.preventDefault();
@@ -79,18 +88,19 @@ export default function ProgramsPage() {
 
   async function createExercise(e: React.FormEvent, sessionId: string) {
     e.preventDefault();
+    if (!exLibId) { setError("Choose an exercise from the library."); return; }
     setSaving(true); setError(null);
     const res = await fetch("/api/workouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        sessionId, name: exName.trim(), sets: parseInt(exSets), reps: exReps.trim(),
+        sessionId, libraryExerciseId: exLibId, sets: parseInt(exSets), reps: exReps.trim(),
         loadTarget: exLoad ? parseFloat(exLoad) : undefined,
         restSeconds: exRest ? parseInt(exRest) : undefined,
       }),
     });
     if (res.ok) {
-      setExName(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setExRest("90"); setShowExerciseForm(null);
+      setExLibId(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setExRest("90"); setShowExerciseForm(null);
       await fetchPrograms();
     } else {
       const d = await res.json(); setError(d.error || "Failed to add exercise");
@@ -248,7 +258,12 @@ export default function ProgramsPage() {
                 )}
                 {showExerciseForm === session.id ? (
                   <form onSubmit={e => createExercise(e, session.id)} style={{ marginTop: "10px" }}>
-                    <input value={exName} onChange={e => setExName(e.target.value)} placeholder="Exercise name *" required style={s.input} />
+                    <select value={exLibId} onChange={e => setExLibId(e.target.value)} required style={s.input}>
+                      <option value="" disabled>Select an exercise from the library…</option>
+                      {library.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.muscleGroup ? ` — ${l.muscleGroup}` : ""}</option>
+                      ))}
+                    </select>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
                       <div><label style={s.label}>Sets</label><input value={exSets} onChange={e => setExSets(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                       <div><label style={s.label}>Reps</label><input value={exReps} onChange={e => setExReps(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>

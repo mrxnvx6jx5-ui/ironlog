@@ -62,7 +62,10 @@ export default function AdminConsole() {
       <div style={{ maxWidth: "920px", margin: "0 auto", padding: "40px 24px 80px" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "4px" }}>
           <h1 style={{ fontSize: "24px", fontWeight: 600, color: "#111827" }}>Admin console</h1>
-          <span style={{ fontSize: "13px", color: "#6b7280" }}>{users.length} user{users.length === 1 ? "" : "s"}</span>
+          <div style={{ display: "flex", gap: "12px", alignItems: "baseline" }}>
+            <a href="/admin/library" style={{ fontSize: "13px", color: "#F28500" }}>Exercise library →</a>
+            <span style={{ fontSize: "13px", color: "#6b7280" }}>{users.length} user{users.length === 1 ? "" : "s"}</span>
+          </div>
         </div>
         <p style={{ color: "#6b7280", fontSize: "14px", marginBottom: "24px" }}>
           Manage registered athletes. Deletions remove the account and all training data.
