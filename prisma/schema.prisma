@@ -106,13 +106,15 @@ model ScheduledSession {
 // The closed vocabulary of exercises. AI generation and user session-building
 // may ONLY select from active rows here — see /api/ai and /api/workouts.
 model LibraryExercise {
-  id          String   @id @default(uuid())
-  name        String   @unique
-  category    String? // compound | accessory | isolation | conditioning | mobility
-  muscleGroup String? // chest | back | shoulders | ... | full_body
-  equipment   String? // barbell | dumbbell | machine | cable | bodyweight | kettlebell | bands
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(uuid())
+  name         String   @unique
+  category     String // resistance | cardio | plyometric | mobility | conditioning | olympic
+  muscleGroup  String // chest | back | shoulders | ... | full_body
+  equipment    String? // barbell | dumbbell | machine | cable | bodyweight | kettlebell | bands
+  instructions String // key points on how to perform (mandatory)
+  videoUrl     String? // link to an instruction video (optional)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
 
   exercises Exercise[]
 }

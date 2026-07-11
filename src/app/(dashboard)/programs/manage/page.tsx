@@ -7,7 +7,7 @@ import AppHeader from "@/components/app/AppHeader";
 type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
 type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
-type LibraryOption = { id: string; name: string; muscleGroup: string | null; equipment: string | null };
+type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null; equipment: string | null };
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -25,6 +25,9 @@ export default function ProgramsPage() {
   const [exLoad, setExLoad] = useState("");
   const [exRest, setExRest] = useState("90");
   const [library, setLibrary] = useState<LibraryOption[]>([]);
+  const [exSearch, setExSearch] = useState("");
+  const [exMuscle, setExMuscle] = useState("");
+  const [exCat, setExCat] = useState("");
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +103,8 @@ export default function ProgramsPage() {
       }),
     });
     if (res.ok) {
-      setExLibId(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setExRest("90"); setShowExerciseForm(null);
+      setExLibId(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setExRest("90");
+      setExSearch(""); setExMuscle(""); setExCat(""); setShowExerciseForm(null);
       await fetchPrograms();
     } else {
       const d = await res.json(); setError(d.error || "Failed to add exercise");
@@ -143,6 +147,16 @@ export default function ProgramsPage() {
 
   const activePrograms = programs.filter(p => p.isActive);
   const inactivePrograms = programs.filter(p => !p.isActive);
+
+  // Searchable exercise picker derived data.
+  const libMuscles = Array.from(new Set(library.map(l => l.muscleGroup).filter(Boolean) as string[])).sort();
+  const libCats = Array.from(new Set(library.map(l => l.category).filter(Boolean) as string[])).sort();
+  const filteredLib = library.filter(l =>
+    (!exSearch || l.name.toLowerCase().includes(exSearch.toLowerCase())) &&
+    (!exMuscle || l.muscleGroup === exMuscle) &&
+    (!exCat || l.category === exCat)
+  );
+  const selectedLib = library.find(l => l.id === exLibId) ?? null;
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
@@ -258,12 +272,34 @@ export default function ProgramsPage() {
                 )}
                 {showExerciseForm === session.id ? (
                   <form onSubmit={e => createExercise(e, session.id)} style={{ marginTop: "10px" }}>
-                    <select value={exLibId} onChange={e => setExLibId(e.target.value)} required style={s.input}>
-                      <option value="" disabled>Select an exercise from the library…</option>
-                      {library.map((l) => (
-                        <option key={l.id} value={l.id}>{l.name}{l.muscleGroup ? ` — ${l.muscleGroup}` : ""}</option>
-                      ))}
-                    </select>
+                    {selectedLib ? (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "6px", padding: "8px 10px", marginBottom: "8px" }}>
+                        <span style={{ fontSize: "13px", color: "#9a3412" }}>{selectedLib.name}</span>
+                        <button type="button" onClick={() => setExLibId("")} style={{ ...s.ghost, fontSize: "11px" }}>Change</button>
+                      </div>
+                    ) : (
+                      <div style={{ marginBottom: "8px" }}>
+                        <input value={exSearch} onChange={e => setExSearch(e.target.value)} placeholder="Search exercises…" style={s.input} />
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
+                          <select value={exMuscle} onChange={e => setExMuscle(e.target.value)} style={{ ...s.input, marginBottom: 0 }}>
+                            <option value="">All muscles</option>{libMuscles.map(m => <option key={m} value={m}>{m}</option>)}
+                          </select>
+                          <select value={exCat} onChange={e => setExCat(e.target.value)} style={{ ...s.input, marginBottom: 0 }}>
+                            <option value="">All categories</option>{libCats.map(c => <option key={c} value={c}>{c}</option>)}
+                          </select>
+                        </div>
+                        <div style={{ maxHeight: "180px", overflowY: "auto", border: "1px solid #e5e7eb", borderRadius: "6px" }}>
+                          {filteredLib.slice(0, 50).map(l => (
+                            <button key={l.id} type="button" onClick={() => { setExLibId(l.id); setError(null); }}
+                              style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderBottom: "1px solid #f3f4f6", padding: "8px 10px", fontSize: "13px", color: "#374151", cursor: "pointer" }}>
+                              {l.name} <span style={{ color: "#9ca3af" }}>· {l.muscleGroup}{l.category ? ` · ${l.category}` : ""}</span>
+                            </button>
+                          ))}
+                          {filteredLib.length === 0 && <div style={{ padding: "10px", color: "#9ca3af", fontSize: "12px" }}>No matches.</div>}
+                          {filteredLib.length > 50 && <div style={{ padding: "8px 10px", color: "#9ca3af", fontSize: "11px" }}>Showing first 50 — refine your search.</div>}
+                        </div>
+                      </div>
+                    )}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
                       <div><label style={s.label}>Sets</label><input value={exSets} onChange={e => setExSets(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                       <div><label style={s.label}>Reps</label><input value={exReps} onChange={e => setExReps(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>

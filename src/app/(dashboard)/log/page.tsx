@@ -3,7 +3,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 
-type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; };
+type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; library: { instructions: string | null; videoUrl: string | null } | null; };
 type Session = { id: string; name: string; exercises: Exercise[]; };
 type SetEntry = { reps: string; load: string; done: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
@@ -37,6 +37,8 @@ function LogWorkoutInner() {
 
   // Active rest countdown.
   const [rest, setRest] = useState<Rest | null>(null);
+  // Which exercise's "how to" panel is expanded.
+  const [infoOpen, setInfoOpen] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -201,8 +203,12 @@ function LogWorkoutInner() {
           <>
             {session?.exercises.map(ex => (
               <div key={ex.id} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", gap: "8px" }}>
-                  <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500" }}>{ex.name}</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                    <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500" }}>{ex.name}</h3>
+                    <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform"
+                      style={{ background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "20px", height: "20px", fontSize: "11px", color: "#6b7280", cursor: "pointer", flexShrink: 0, lineHeight: 1, padding: 0 }}>ⓘ</button>
+                  </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
                     <span style={{ color: "#9ca3af", fontSize: "11px" }}>REST</span>
                     <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} style={stepBtn}>−</button>
@@ -210,6 +216,27 @@ function LogWorkoutInner() {
                     <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} style={stepBtn}>+</button>
                   </div>
                 </div>
+
+                {infoOpen === ex.id && (
+                  <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "12px", marginBottom: "12px" }}>
+                    <div style={{ fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "6px" }}>How to perform</div>
+                    <p style={{ fontSize: "13px", color: "#374151", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>
+                      {ex.library?.instructions || "No instructions recorded for this exercise."}
+                    </p>
+                    <div style={{ marginTop: "10px" }}>
+                      {ex.library?.videoUrl ? (
+                        <a href={ex.library.videoUrl} target="_blank" rel="noreferrer"
+                          style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "6px", padding: "8px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}>
+                          ▶ Watch instruction video
+                        </a>
+                      ) : (
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "#f3f4f6", border: "1px dashed #d1d5db", borderRadius: "6px", padding: "10px 12px", fontSize: "12px", color: "#9ca3af" }}>
+                          🎥 No video available for this exercise
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px", gap: "6px", marginBottom: "6px" }}>
                   <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>SET</div>
                   <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>REPS</div>
