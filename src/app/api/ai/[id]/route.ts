@@ -109,7 +109,13 @@ export async function POST(
     // Auto-schedule the block onto the calendar with rest days, repeating each
     // week for the block duration.
     const blockWeeks = Math.min(Math.max(Number(parsed.blockWeeks) || 4, 1), 16);
-    const rows = blockSchedule(nextMonday(new Date()), blockWeeks, sessionIds.length)
+    // Start from the user's LOCAL today (sent by the client) so the first Monday
+    // is computed in their timezone, not the server's UTC day.
+    const startFrom =
+      typeof body.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)
+        ? (() => { const [y, m, d] = body.startDate.split("-").map(Number); return new Date(y, m - 1, d); })()
+        : new Date();
+    const rows = blockSchedule(nextMonday(startFrom), blockWeeks, sessionIds.length)
       .filter((slot) => sessionIds[slot.sessionIndex])
       .map((slot) => ({ userId: userId, sessionId: sessionIds[slot.sessionIndex], date: slot.date }));
     if (rows.length > 0) {
