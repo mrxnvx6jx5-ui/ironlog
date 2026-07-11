@@ -32,7 +32,8 @@ model UserPreferences {
   // Schedule & equipment
   daysPerWeek      Int
   sessionLengthMin Int
-  equipment        String // full_gym | home | minimal
+  equipment        String   // full_gym | home | minimal
+  homeEquipment    String[] @default([]) // selected when equipment = home
 
   // Focus & exercise preferences
   focusMuscleGroups  String[] @default([])

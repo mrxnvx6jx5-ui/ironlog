@@ -140,13 +140,13 @@ export default function HistoryPage() {
         ) : (
           <>
             {/* Calendar */}
-            <div style={card}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+            <div style={{ ...card, maxWidth: "340px", margin: "0 auto 10px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
                 <button onClick={() => shiftMonth(-1)} style={ghost}>←</button>
-                <strong style={{ fontSize: "15px", color: "#111827" }}>{MONTHS[view.m]} {view.y}</strong>
+                <strong style={{ fontSize: "14px", color: "#111827" }}>{MONTHS[view.m]} {view.y}</strong>
                 <button onClick={() => shiftMonth(1)} style={ghost}>→</button>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "6px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "4px" }}>
                 {WEEKDAYS.map((d) => (
                   <div key={d} style={{ textAlign: "center", fontSize: "10px", color: "#9ca3af", fontWeight: 600 }}>{d}</div>
                 ))}

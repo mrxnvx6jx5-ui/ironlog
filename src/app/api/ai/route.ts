@@ -86,6 +86,7 @@ export async function POST(request: Request) {
         daysPerWeek: preferences.daysPerWeek,
         sessionLengthMin: preferences.sessionLengthMin,
         equipment: preferences.equipment,
+        homeEquipment: preferences.homeEquipment,
         focusMuscleGroups: preferences.focusMuscleGroups,
         trainingQualities: preferences.trainingQualities,
         improvementFocus: preferences.improvementFocus,
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
 TAILOR TO PREFERENCES (the "preferences" object) — non-negotiable:
 - primaryGoal and the requested block goal drive exercise selection, rep ranges and intensity.
 - Generate exactly daysPerWeek sessions; keep each session within sessionLengthMin.
-- Only prescribe exercises possible with their equipment (full_gym | home | minimal).
+- Only prescribe exercises possible with their equipment (full_gym | home | minimal). If equipment is "home", restrict selection to what's in homeEquipment (an array of available items); if it's empty, assume bodyweight only.
 - experienceLevel sets complexity and volume (beginners: simpler, lower volume, technique focus).
 - Emphasise focusMuscleGroups and the block focus; lean on preferredExercises; honour repRangeStyle.
 - Develop the qualities in trainingQualities (e.g. mobility, flexibility, endurance, power, balance, conditioning) by programming appropriate work alongside the primary goal. If improvementFocus is set, treat it as a priority the block should visibly address.
