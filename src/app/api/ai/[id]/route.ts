@@ -73,6 +73,7 @@ export async function POST(
             sets: exercise.sets,
             reps: exercise.reps,
             loadTarget: exercise.loadTarget || null,
+            restSeconds: exercise.restSeconds || null,
             notes: exercise.notes || null,
             order: exIdx,
           });

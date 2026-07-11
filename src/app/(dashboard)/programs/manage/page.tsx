@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 
-type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; order: number; };
+type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
 type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
 
@@ -22,6 +22,7 @@ export default function ProgramsPage() {
   const [exSets, setExSets] = useState("3");
   const [exReps, setExReps] = useState("8-10");
   const [exLoad, setExLoad] = useState("");
+  const [exRest, setExRest] = useState("90");
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,10 +86,11 @@ export default function ProgramsPage() {
       body: JSON.stringify({
         sessionId, name: exName.trim(), sets: parseInt(exSets), reps: exReps.trim(),
         loadTarget: exLoad ? parseFloat(exLoad) : undefined,
+        restSeconds: exRest ? parseInt(exRest) : undefined,
       }),
     });
     if (res.ok) {
-      setExName(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setShowExerciseForm(null);
+      setExName(""); setExSets("3"); setExReps("8-10"); setExLoad(""); setExRest("90"); setShowExerciseForm(null);
       await fetchPrograms();
     } else {
       const d = await res.json(); setError(d.error || "Failed to add exercise");
@@ -233,7 +235,7 @@ export default function ProgramsPage() {
                 ) : session.exercises.map(ex => (
                   <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #f0f0f0" }}>
                     <span style={{ color: "#374151", fontSize: "13px" }}>{ex.name}</span>
-                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
+                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}{ex.restSeconds ? ` · ${ex.restSeconds}s rest` : ""}</span>
                   </div>
                 ))}
                 {session.exercises.length > 0 && (
@@ -247,10 +249,11 @@ export default function ProgramsPage() {
                 {showExerciseForm === session.id ? (
                   <form onSubmit={e => createExercise(e, session.id)} style={{ marginTop: "10px" }}>
                     <input value={exName} onChange={e => setExName(e.target.value)} placeholder="Exercise name *" required style={s.input} />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
                       <div><label style={s.label}>Sets</label><input value={exSets} onChange={e => setExSets(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                       <div><label style={s.label}>Reps</label><input value={exReps} onChange={e => setExReps(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
                       <div><label style={s.label}>Load (kg)</label><input value={exLoad} onChange={e => setExLoad(e.target.value)} style={{ ...s.input, marginBottom: 0 }} /></div>
+                      <div><label style={s.label}>Rest (s)</label><input value={exRest} onChange={e => setExRest(e.target.value)} inputMode="numeric" style={{ ...s.input, marginBottom: 0 }} /></div>
                     </div>
                     {error && <p style={{ color: "#dc2626", fontSize: "12px", margin: "6px 0" }}>{error}</p>}
                     <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
