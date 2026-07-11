@@ -11,15 +11,17 @@ const intakeSchema = z.object({
   focus: z.string().max(500).optional().nullable(),
 });
 
+// Layer 2: the model returns library id references, never free-text names.
 const generatedProgramSchema = z.object({
   name: z.string(),
   description: z.string(),
   blockWeeks: z.number().int().min(1).max(16),
   progression: z.string(),
+  gaps: z.array(z.string()).optional(),
   sessions: z.array(z.object({
     name: z.string(),
     exercises: z.array(z.object({
-      name: z.string(),
+      libraryExerciseId: z.string(),
       sets: z.number(),
       reps: z.string(),
       loadTarget: z.number().optional(),
@@ -33,6 +35,21 @@ export async function POST(request: Request) {
   try {
     const { error: authError, userId, db: supabase } = await authed();
     if (authError) return authError;
+
+    // Layer 1: the active library is the ONLY permitted exercise set.
+    const { data: library } = await supabase
+      .from("LibraryExercise")
+      .select("id, name, category, muscleGroup, equipment")
+      .eq("isActive", true)
+      .order("name", { ascending: true });
+    if (!library || library.length === 0) {
+      return NextResponse.json({ error: "The exercise library is empty — an admin must add exercises before a program can be generated." }, { status: 409 });
+    }
+    const libraryById = new Map(library.map((e) => [e.id as string, e]));
+    const validIds = new Set(libraryById.keys());
+    const catalogue = library
+      .map((e) => `${e.id} | ${e.name} [${e.muscleGroup ?? "-"} / ${e.equipment ?? "-"}]`)
+      .join("\n");
 
     const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
     const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
@@ -130,7 +147,13 @@ EXERCISE VARIATION: do NOT reprint the athlete's last block. Rotate a meaningful
 
 SESSIONS REPEAT WEEKLY: the sessions you return are the weekly template — they repeat each week for the whole block; progression is applied via the week-by-week "progression" plan, not by rewriting sessions per week. The app schedules the sessions onto the calendar with rest days automatically.
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), and sessions (array; each item has name (string) and exercises (array of { name, sets (integer), reps (string), optional loadTarget (number), restSeconds (integer, rest between sets — e.g. 180 for heavy compounds, 60-90 for accessories/conditioning), optional notes (string) })). Always include restSeconds. 3-6 exercises per session.`;
+EXERCISE LIBRARY — CLOSED VOCABULARY (ABSOLUTE, NON-NEGOTIABLE):
+You may ONLY select exercises from the LIBRARY listed below. Reference each chosen exercise by its exact "libraryExerciseId" (the id before the "|"). You must NOT invent new exercises, rename existing ones, output free-text exercise names, or substitute similar-sounding variants. If no library exercise fits an intended stimulus, pick the CLOSEST available one AND add a short description of what was missing to the top-level "gaps" array (e.g. "no leg abduction machine"). Never fabricate an id. Any id you use MUST appear in the list below.
+
+LIBRARY (format: libraryExerciseId | name [muscle / equipment]):
+${catalogue}
+
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item has name (string) and exercises (array of { libraryExerciseId (an exact id from the LIBRARY above), sets (integer), reps (string), optional loadTarget (number), restSeconds (integer, rest between sets — e.g. 180 for heavy compounds, 60-90 for accessories/conditioning), optional notes (string) })). Always include restSeconds. 3-6 exercises per session.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,
@@ -164,14 +187,51 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       return NextResponse.json({ error: "AI returned invalid program structure" }, { status: 500 });
     }
 
+    const gaps = parsed.gaps ?? [];
+
+    // Layer 2: reject the whole generation if any exercise references an id
+    // outside the active library (mirrors "never trust raw LLM output").
+    const invalid = parsed.sessions
+      .flatMap((s) => s.exercises)
+      .filter((e) => !validIds.has(e.libraryExerciseId));
+    if (invalid.length > 0) {
+      await supabase.from("GenerationLog").insert({
+        userId: userId, modelVersion: MODEL, promptContext, rawResponse, status: "rejected", gaps,
+      });
+      return NextResponse.json({ error: "The AI referenced an exercise outside the library; generation was rejected. Please try again." }, { status: 422 });
+    }
+
+    // Enrich each exercise with its authoritative library name for the preview
+    // and for the accept step (which recreates rows from this stored JSON).
+    const enriched = {
+      name: parsed.name,
+      description: parsed.description,
+      blockWeeks: parsed.blockWeeks,
+      progression: parsed.progression,
+      gaps,
+      sessions: parsed.sessions.map((s) => ({
+        name: s.name,
+        exercises: s.exercises.map((e) => ({
+          libraryExerciseId: e.libraryExerciseId,
+          name: libraryById.get(e.libraryExerciseId)!.name as string,
+          sets: e.sets,
+          reps: e.reps,
+          loadTarget: e.loadTarget,
+          restSeconds: e.restSeconds,
+          notes: e.notes,
+        })),
+      })),
+    };
+
     const { data: generationLog, error: logError } = await supabase
       .from("GenerationLog")
       .insert({
         userId: userId,
         modelVersion: MODEL,
         promptContext,
-        rawResponse,
+        rawResponse: JSON.stringify(enriched),
         status: "draft",
+        gaps,
       })
       .select()
       .single();
@@ -182,7 +242,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
 
     return NextResponse.json({
       generationId: generationLog.id,
-      program: parsed,
+      program: enriched,
     }, { status: 201 });
 
   } catch (error: unknown) {

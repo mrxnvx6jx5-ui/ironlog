@@ -103,19 +103,38 @@ model ScheduledSession {
   @@index([userId, date])
 }
 
-model Exercise {
-  id          String  @id @default(uuid())
-  sessionId   String
-  name        String
-  sets        Int
-  reps        String
-  loadTarget  Float?
-  restSeconds Int? // rest between sets, in seconds
-  notes       String?
-  order       Int     @default(0)
+// The closed vocabulary of exercises. AI generation and user session-building
+// may ONLY select from active rows here — see /api/ai and /api/workouts.
+model LibraryExercise {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  category    String? // compound | accessory | isolation | conditioning | mobility
+  muscleGroup String? // chest | back | shoulders | ... | full_body
+  equipment   String? // barbell | dumbbell | machine | cable | bodyweight | kettlebell | bands
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
 
-  session Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  logs    SetLog[]
+  exercises Exercise[]
+}
+
+model Exercise {
+  id                String  @id @default(uuid())
+  sessionId         String
+  // Denormalised copy of the library name at creation time (for display/history).
+  name              String
+  // The library entry this exercise came from. Nullable only for legacy rows;
+  // all new rows (user- or AI-created) must set it — enforced in the API layer.
+  libraryExerciseId String?
+  sets              Int
+  reps              String
+  loadTarget        Float?
+  restSeconds       Int? // rest between sets, in seconds
+  notes             String?
+  order             Int     @default(0)
+
+  session         Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  libraryExercise LibraryExercise? @relation(fields: [libraryExerciseId], references: [id])
+  logs            SetLog[]
 }
 
 model WorkoutLog {
@@ -170,6 +189,9 @@ model GenerationLog {
   rawResponse   String
   status        String
   programId     String?
+  // Stimuli the AI wanted but couldn't find in the library — surfaced to admins
+  // as suggested catalogue additions.
+  gaps          String[] @default([])
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
