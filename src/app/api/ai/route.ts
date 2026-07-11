@@ -23,6 +23,7 @@ const generatedProgramSchema = z.object({
       sets: z.number(),
       reps: z.string(),
       loadTarget: z.number().optional(),
+      restSeconds: z.number().optional(),
       notes: z.string().optional(),
     })),
   })),
@@ -128,7 +129,7 @@ EXERCISE VARIATION: do NOT reprint the athlete's last block. Rotate a meaningful
 
 SESSIONS REPEAT WEEKLY: the sessions you return are the weekly template — they repeat each week for the whole block; progression is applied via the week-by-week "progression" plan, not by rewriting sessions per week. The app schedules the sessions onto the calendar with rest days automatically.
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), and sessions (array; each item has name (string) and exercises (array of { name, sets (integer), reps (string), optional loadTarget (number), optional notes (string) })). 3-6 exercises per session.`;
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), and sessions (array; each item has name (string) and exercises (array of { name, sets (integer), reps (string), optional loadTarget (number), restSeconds (integer, rest between sets — e.g. 180 for heavy compounds, 60-90 for accessories/conditioning), optional notes (string) })). Always include restSeconds. 3-6 exercises per session.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,

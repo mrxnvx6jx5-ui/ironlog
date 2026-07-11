@@ -8,7 +8,7 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; }> }> };
+  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; restSeconds?: number; }> }> };
 };
 
 export default function GeneratePage() {
@@ -142,7 +142,7 @@ export default function GeneratePage() {
                 {session.exercises.map((ex, ei) => (
                   <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #f0f0f0" }}>
                     <span style={{ color: "#374151", fontSize: "13px" }}>{ex.name}</span>
-                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} x {ex.reps}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}</span>
+                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} x {ex.reps}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
                   </div>
                 ))}
               </div>

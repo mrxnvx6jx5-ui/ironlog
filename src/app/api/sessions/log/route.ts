@@ -5,6 +5,7 @@ import { z } from "zod";
 const logSchema = z.object({
   sessionId: z.string().uuid(),
   notes: z.string().optional(),
+  durationSeconds: z.number().int().min(0).max(86400).optional(),
   sets: z.array(z.object({
     exerciseId: z.string().uuid(),
     setNumber: z.number().int().min(1),
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     }
     const { data: workoutLog, error: logError } = await supabase
       .from("WorkoutLog")
-      .insert({ sessionId: result.data.sessionId, userId: userId, notes: result.data.notes ?? null })
+      .insert({ sessionId: result.data.sessionId, userId: userId, notes: result.data.notes ?? null, durationSeconds: result.data.durationSeconds ?? null })
       .select()
       .single();
     if (logError) return NextResponse.json({ error: logError.message }, { status: 500 });

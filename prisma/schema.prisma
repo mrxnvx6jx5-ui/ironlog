@@ -103,25 +103,27 @@ model ScheduledSession {
 }
 
 model Exercise {
-  id         String  @id @default(uuid())
-  sessionId  String
-  name       String
-  sets       Int
-  reps       String
-  loadTarget Float?
-  notes      String?
-  order      Int     @default(0)
+  id          String  @id @default(uuid())
+  sessionId   String
+  name        String
+  sets        Int
+  reps        String
+  loadTarget  Float?
+  restSeconds Int? // rest between sets, in seconds
+  notes       String?
+  order       Int     @default(0)
 
   session Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   logs    SetLog[]
 }
 
 model WorkoutLog {
-  id        String   @id @default(uuid())
-  sessionId String
-  userId    String
-  date      DateTime @default(now())
-  notes     String?
+  id              String   @id @default(uuid())
+  sessionId       String
+  userId          String
+  date            DateTime @default(now())
+  durationSeconds Int? // total logged session time
+  notes           String?
 
   session          Session            @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   user             User               @relation(fields: [userId], references: [id])

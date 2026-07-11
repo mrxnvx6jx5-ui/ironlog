@@ -1,11 +1,21 @@
 "use client";
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 
-type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; };
+type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; };
 type Session = { id: string; name: string; exercises: Exercise[]; };
 type SetEntry = { reps: string; load: string; done: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
+type Rest = { exId: string; remaining: number; total: number };
+
+const DEFAULT_REST = 90;
+
+function formatTime(totalSec: number): string {
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
 function LogWorkoutInner() {
   const params = useSearchParams();
@@ -14,33 +24,92 @@ function LogWorkoutInner() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [sets, setSets] = useState<Record<string, SetEntry[]>>({});
+  const [restByExercise, setRestByExercise] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [workoutLogId, setWorkoutLogId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>({ energy: 3, sleep: 3, soreness: 3, motivation: 3, difficulty: 3, notes: "" });
 
+  // Session duration timer.
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  // Active rest countdown.
+  const [rest, setRest] = useState<Rest | null>(null);
+
   useEffect(() => {
-    if (!sessionId) { router.push("/programs"); return; }
+    if (!sessionId) { router.push("/today"); return; }
     fetch("/api/sessions/" + sessionId)
-      .then(res => { if (!res.ok) { router.push("/programs"); return null; } return res.json(); })
+      .then(res => { if (!res.ok) { router.push("/today"); return null; } return res.json(); })
       .then(data => {
         if (!data) return;
         setSession(data);
         const init: Record<string, SetEntry[]> = {};
+        const restInit: Record<string, number> = {};
         data.exercises.forEach((ex: Exercise) => {
           init[ex.id] = Array.from({ length: ex.sets }, () => ({ reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "", done: false }));
+          restInit[ex.id] = ex.restSeconds ?? DEFAULT_REST;
         });
         setSets(init);
+        setRestByExercise(restInit);
+        setStartedAt(Date.now());
         setLoading(false);
       });
   }, [sessionId, router]);
 
+  // Tick the session duration clock while logging (not during feedback).
+  useEffect(() => {
+    if (startedAt == null || showFeedback) return;
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [startedAt, showFeedback]);
+
+  // Rest countdown. Rings the bell when it reaches zero.
+  const restActive = rest !== null;
+  useEffect(() => {
+    if (!restActive) return;
+    const id = setInterval(() => {
+      setRest((r) => {
+        if (!r) return r;
+        const next = r.remaining - 1;
+        if (next <= 0) {
+          playRestEnd();
+          return null;
+        }
+        return { ...r, remaining: next };
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [restActive]);
+
   function updateSet(exId: string, i: number, field: "reps" | "load", val: string) {
     setSets(prev => ({ ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, [field]: val } : s) }));
   }
+
   function toggleSet(exId: string, i: number) {
-    setSets(prev => ({ ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, done: !s.done } : s) }));
+    setSets(prev => {
+      const wasDone = prev[exId][i].done;
+      const nextDone = !wasDone;
+      // Ticking a set off completing it starts the rest timer.
+      if (nextDone) {
+        primeAudio();
+        const total = restByExercise[exId] ?? DEFAULT_REST;
+        if (total > 0) {
+          playRestStart();
+          setRest({ exId, remaining: total, total });
+        }
+      }
+      return { ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, done: nextDone } : s) };
+    });
+  }
+
+  function setExerciseRest(exId: string, seconds: number) {
+    setRestByExercise(prev => ({ ...prev, [exId]: Math.max(0, seconds) }));
+  }
+
+  function adjustRest(delta: number) {
+    setRest(r => (r ? { ...r, remaining: Math.max(0, r.remaining + delta) } : r));
   }
 
   async function finishWorkout() {
@@ -51,12 +120,14 @@ function LogWorkoutInner() {
         exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0,
       }))
     );
+    const durationSeconds = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : undefined;
     const res = await fetch("/api/sessions/log", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId: session.id, sets: allSets }),
+      body: JSON.stringify({ sessionId: session.id, sets: allSets, durationSeconds }),
     });
     if (res.ok) {
       const log = await res.json();
+      setRest(null);
       setWorkoutLogId(log.id);
       setShowFeedback(true);
       setSaving(false);
@@ -72,7 +143,7 @@ function LogWorkoutInner() {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ workoutLogId, energyLevel: feedback.energy, sleepQuality: feedback.sleep, soreness: feedback.soreness, motivation: feedback.motivation, perceivedDifficulty: feedback.difficulty, notes: feedback.notes || undefined }),
     });
-    router.push("/programs");
+    router.push("/today");
   }
 
   if (loading) return <div style={{ minHeight: "100vh", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "#9ca3af" }}>Loading...</p></div>;
@@ -87,11 +158,18 @@ function LogWorkoutInner() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <button onClick={() => router.push("/programs")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
-        <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
+      <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+          <button onClick={() => router.push("/today")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
+          <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
+        </div>
+        {!showFeedback && (
+          <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: "#6b7280", fontSize: "14px", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
+            <span style={{ fontSize: "12px" }}>⏱</span>{formatTime(elapsed)}
+          </div>
+        )}
       </div>
-      <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
+      <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? "110px" : "20px" }}>
         {showFeedback ? (
           <>
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "24px" }}>Your feedback trains the AI coach.</p>
@@ -117,13 +195,21 @@ function LogWorkoutInner() {
             <button onClick={submitFeedback} disabled={saving} style={{ width: "100%", padding: "16px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: "pointer", marginBottom: "12px" }}>
               {saving ? "Saving..." : "Save feedback"}
             </button>
-            <button onClick={() => router.push("/programs")} style={{ width: "100%", padding: "12px", background: "transparent", color: "#9ca3af", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "14px", cursor: "pointer" }}>Skip</button>
+            <button onClick={() => router.push("/today")} style={{ width: "100%", padding: "12px", background: "transparent", color: "#9ca3af", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "14px", cursor: "pointer" }}>Skip</button>
           </>
         ) : (
           <>
             {session?.exercises.map(ex => (
               <div key={ex.id} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
-                <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500", marginBottom: "12px" }}>{ex.name}</h3>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", gap: "8px" }}>
+                  <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500" }}>{ex.name}</h3>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
+                    <span style={{ color: "#9ca3af", fontSize: "11px" }}>REST</span>
+                    <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} style={stepBtn}>−</button>
+                    <span style={{ color: "#374151", fontSize: "13px", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatTime(restByExercise[ex.id] ?? DEFAULT_REST)}</span>
+                    <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} style={stepBtn}>+</button>
+                  </div>
+                </div>
                 <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px", gap: "6px", marginBottom: "6px" }}>
                   <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>SET</div>
                   <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>REPS</div>
@@ -147,9 +233,29 @@ function LogWorkoutInner() {
           </>
         )}
       </div>
+
+      {/* Rest timer banner */}
+      {rest && !showFeedback && (
+        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#111827", color: "#fff", padding: "14px 20px", boxShadow: "0 -8px 24px rgba(0,0,0,0.15)", zIndex: 20 }}>
+          <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <div>
+              <div style={{ fontSize: "11px", color: "#9ca3af", letterSpacing: "0.06em" }}>REST</div>
+              <div style={{ fontSize: "26px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatTime(rest.remaining)}</div>
+            </div>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button onClick={() => adjustRest(-15)} style={restBtn}>−15s</button>
+              <button onClick={() => adjustRest(15)} style={restBtn}>+15s</button>
+              <button onClick={() => setRest(null)} style={{ ...restBtn, background: "#F28500", border: "1px solid #F28500" }}>Skip</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+const stepBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", width: "24px", height: "24px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0 };
+const restBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: 600, padding: "10px 14px", cursor: "pointer" };
 
 export default function LogWorkoutPage() {
   return <Suspense><LogWorkoutInner /></Suspense>;

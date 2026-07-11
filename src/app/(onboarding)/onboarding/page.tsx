@@ -153,7 +153,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    router.push("/programs");
+    router.push("/today");
   }
 
   return (

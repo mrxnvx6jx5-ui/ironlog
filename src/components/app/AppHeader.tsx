@@ -25,7 +25,7 @@ export default function AppHeader() {
     <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
       <h1
         style={{ color: "#F28500", fontSize: "18px", fontWeight: 600, letterSpacing: "-0.02em", cursor: "pointer", margin: 0 }}
-        onClick={() => router.push("/programs")}
+        onClick={() => router.push("/today")}
       >
         IronLog
       </h1>
@@ -56,6 +56,7 @@ export default function AppHeader() {
                     {userEmail}
                   </div>
                 )}
+                <button onClick={() => go("/today")} style={menuItem}>Today</button>
                 <button onClick={() => go("/programs")} style={menuItem}>Calendar</button>
                 <button onClick={() => go("/programs/manage")} style={menuItem}>Manage programs</button>
                 <button onClick={() => go("/history")} style={menuItem}>Workout history</button>

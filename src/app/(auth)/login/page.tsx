@@ -40,7 +40,7 @@ export default function LoginPage() {
 
       <SignIn
         routing="hash"
-        fallbackRedirectUrl="/programs"
+        fallbackRedirectUrl="/today"
         appearance={{
           variables: {
             colorPrimary: "#F28500",
