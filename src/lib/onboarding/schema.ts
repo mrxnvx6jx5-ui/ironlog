@@ -21,6 +21,21 @@ export const TRAINING_QUALITIES = [
   "balance",
   "conditioning",
 ] as const;
+// Common home-gym equipment, offered when equipment === "home".
+export const HOME_EQUIPMENT = [
+  "dumbbells",
+  "barbell",
+  "kettlebells",
+  "resistance_bands",
+  "pull_up_bar",
+  "adjustable_bench",
+  "squat_rack",
+  "cable_machine",
+  "dip_station",
+  "medicine_ball",
+  "jump_rope",
+  "foam_roller",
+] as const;
 
 /** Human-readable labels for the option enums above. */
 export const LABELS: Record<string, string> = {
@@ -51,6 +66,18 @@ export const LABELS: Record<string, string> = {
   power: "Power / explosiveness",
   balance: "Balance / stability",
   conditioning: "Conditioning",
+  dumbbells: "Dumbbells",
+  barbell: "Barbell + plates",
+  kettlebells: "Kettlebells",
+  resistance_bands: "Resistance bands",
+  pull_up_bar: "Pull-up bar",
+  adjustable_bench: "Adjustable bench",
+  squat_rack: "Squat rack",
+  cable_machine: "Cable machine",
+  dip_station: "Dip station",
+  medicine_ball: "Medicine ball",
+  jump_rope: "Jump rope",
+  foam_roller: "Foam roller",
 };
 
 /** Validation for the sign-up wizard / preferences upsert. */
@@ -62,6 +89,7 @@ export const preferencesSchema = z.object({
   daysPerWeek: z.number().int().min(1).max(7),
   sessionLengthMin: z.number().int().min(15).max(240),
   equipment: z.enum(EQUIPMENT_OPTIONS),
+  homeEquipment: z.array(z.enum(HOME_EQUIPMENT)).max(HOME_EQUIPMENT.length).default([]),
   // Focus & exercise preferences
   focusMuscleGroups: z.array(z.enum(MUSCLE_GROUPS)).max(MUSCLE_GROUPS.length).default([]),
   trainingQualities: z.array(z.enum(TRAINING_QUALITIES)).max(TRAINING_QUALITIES.length).default([]),

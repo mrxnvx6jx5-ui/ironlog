@@ -9,6 +9,7 @@ import {
   REP_RANGE_STYLES,
   MUSCLE_GROUPS,
   TRAINING_QUALITIES,
+  HOME_EQUIPMENT,
   LABELS,
 } from "@/lib/onboarding/schema";
 
@@ -18,6 +19,7 @@ type Form = {
   daysPerWeek: number;
   sessionLengthMin: number;
   equipment: string;
+  homeEquipment: string[];
   focusMuscleGroups: string[];
   trainingQualities: string[];
   improvementFocus: string;
@@ -38,6 +40,7 @@ const EMPTY: Form = {
   daysPerWeek: 3,
   sessionLengthMin: 60,
   equipment: "",
+  homeEquipment: [],
   focusMuscleGroups: [],
   trainingQualities: [],
   improvementFocus: "",
@@ -78,6 +81,7 @@ export default function PreferencesPage() {
             daysPerWeek: p.daysPerWeek ?? 3,
             sessionLengthMin: p.sessionLengthMin ?? 60,
             equipment: p.equipment ?? "",
+            homeEquipment: p.homeEquipment ?? [],
             focusMuscleGroups: p.focusMuscleGroups ?? [],
             trainingQualities: p.trainingQualities ?? [],
             improvementFocus: p.improvementFocus ?? "",
@@ -121,6 +125,16 @@ export default function PreferencesPage() {
     setSaved(false);
   }
 
+  function toggleHomeEquipment(e: string) {
+    setForm((f) => ({
+      ...f,
+      homeEquipment: f.homeEquipment.includes(e)
+        ? f.homeEquipment.filter((x) => x !== e)
+        : [...f.homeEquipment, e],
+    }));
+    setSaved(false);
+  }
+
   const canSave =
     !!form.primaryGoal &&
     !!form.experienceLevel &&
@@ -138,6 +152,7 @@ export default function PreferencesPage() {
       daysPerWeek: form.daysPerWeek,
       sessionLengthMin: form.sessionLengthMin,
       equipment: form.equipment,
+      homeEquipment: form.equipment === "home" ? form.homeEquipment : [],
       focusMuscleGroups: form.focusMuscleGroups,
       trainingQualities: form.trainingQualities,
       improvementFocus: form.improvementFocus.trim() || null,
@@ -231,6 +246,17 @@ export default function PreferencesPage() {
                 <Field label="Equipment available">
                   <Choices options={[...EQUIPMENT_OPTIONS]} value={form.equipment} onPick={(v) => set("equipment", v)} />
                 </Field>
+                {form.equipment === "home" && (
+                  <Field label="What's in your home gym? (select all that apply)">
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                      {HOME_EQUIPMENT.map((e) => (
+                        <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} style={chip(form.homeEquipment.includes(e))}>
+                          {LABELS[e]}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                )}
               </>
             )}
 

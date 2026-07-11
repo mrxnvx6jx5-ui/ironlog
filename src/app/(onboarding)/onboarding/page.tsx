@@ -9,6 +9,7 @@ import {
   REP_RANGE_STYLES,
   MUSCLE_GROUPS,
   TRAINING_QUALITIES,
+  HOME_EQUIPMENT,
 } from "@/lib/onboarding/schema";
 
 type Form = {
@@ -17,6 +18,7 @@ type Form = {
   daysPerWeek: number;
   sessionLengthMin: number;
   equipment: string;
+  homeEquipment: string[];
   focusMuscleGroups: string[];
   trainingQualities: string[];
   improvementFocus: string;
@@ -75,6 +77,7 @@ export default function OnboardingPage() {
     daysPerWeek: 3,
     sessionLengthMin: 60,
     equipment: "",
+    homeEquipment: [],
     focusMuscleGroups: [],
     trainingQualities: [],
     improvementFocus: "",
@@ -111,6 +114,15 @@ export default function OnboardingPage() {
     }));
   }
 
+  function toggleHomeEquipment(e: string) {
+    setForm((f) => ({
+      ...f,
+      homeEquipment: f.homeEquipment.includes(e)
+        ? f.homeEquipment.filter((x) => x !== e)
+        : [...f.homeEquipment, e],
+    }));
+  }
+
   function canAdvance(): boolean {
     if (step === 0) return !!form.primaryGoal && !!form.experienceLevel;
     if (step === 1) return form.daysPerWeek >= 1 && form.sessionLengthMin >= 15 && !!form.equipment;
@@ -126,6 +138,7 @@ export default function OnboardingPage() {
       daysPerWeek: form.daysPerWeek,
       sessionLengthMin: form.sessionLengthMin,
       equipment: form.equipment,
+      homeEquipment: form.equipment === "home" ? form.homeEquipment : [],
       focusMuscleGroups: form.focusMuscleGroups,
       trainingQualities: form.trainingQualities,
       improvementFocus: form.improvementFocus.trim() || null,
@@ -225,6 +238,17 @@ export default function OnboardingPage() {
               <Field label="What equipment do you have?">
                 <Choices options={[...EQUIPMENT_OPTIONS]} value={form.equipment} onPick={(v) => set("equipment", v)} />
               </Field>
+              {form.equipment === "home" && (
+                <Field label="What's in your home gym? (select all that apply)">
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {HOME_EQUIPMENT.map((e) => (
+                      <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} style={chip(form.homeEquipment.includes(e))}>
+                        {LABELS[e]}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+              )}
             </>
           )}
 
@@ -292,6 +316,9 @@ export default function OnboardingPage() {
               <Review label="Days / week" value={String(form.daysPerWeek)} />
               <Review label="Session length" value={`${form.sessionLengthMin} min`} />
               <Review label="Equipment" value={LABELS[form.equipment]} />
+              {form.equipment === "home" && (
+                <Review label="Home equipment" value={form.homeEquipment.map((e) => LABELS[e]).join(", ") || "—"} />
+              )}
               <Review label="Focus" value={form.focusMuscleGroups.map((m) => LABELS[m]).join(", ") || "—"} />
               <Review label="Qualities" value={form.trainingQualities.map((q) => LABELS[q]).join(", ") || "—"} />
               <Review label="Improve" value={form.improvementFocus || "—"} />
