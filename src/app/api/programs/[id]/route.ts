@@ -65,6 +65,15 @@ export async function PATCH(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // Archiving or completing a program pulls its sessions off the calendar.
+    if (result.data.action === "archive" || result.data.action === "complete") {
+      const { data: sess } = await supabase.from("Session").select("id").eq("programId", id);
+      const ids = (sess ?? []).map((s) => s.id);
+      if (ids.length > 0) {
+        await supabase.from("ScheduledSession").delete().eq("userId", userId).in("sessionId", ids);
+      }
+    }
+
     return NextResponse.json(program);
   } catch (error) {
     console.error("PATCH /api/programs/[id] error:", error);

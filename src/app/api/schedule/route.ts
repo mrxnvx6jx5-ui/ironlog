@@ -8,7 +8,7 @@ type RawScheduled = {
   sessionId: string;
   session: {
     name: string;
-    program: { name: string; isArchived: boolean } | null;
+    program: { name: string; isArchived: boolean; completedAt: string | null } | null;
   } | null;
 };
 
@@ -19,19 +19,23 @@ export async function GET() {
 
     const { data, error } = await supabase
       .from("ScheduledSession")
-      .select(`id, date, sessionId, session:Session(name, program:Program(name, isArchived))`)
+      .select(`id, date, sessionId, session:Session(name, program:Program(name, isArchived, completedAt))`)
       .eq("userId", userId)
       .order("date", { ascending: true });
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-    const scheduled = ((data ?? []) as unknown as RawScheduled[]).map((r) => ({
-      id: r.id,
-      date: r.date, // YYYY-MM-DD
-      sessionId: r.sessionId,
-      sessionName: r.session?.name ?? "Session",
-      programName: r.session?.program?.name ?? null,
-    }));
+    // Only show sessions from live programs — archived/completed programs drop
+    // off the calendar.
+    const scheduled = ((data ?? []) as unknown as RawScheduled[])
+      .filter((r) => r.session?.program && !r.session.program.isArchived && !r.session.program.completedAt)
+      .map((r) => ({
+        id: r.id,
+        date: r.date, // YYYY-MM-DD
+        sessionId: r.sessionId,
+        sessionName: r.session?.name ?? "Session",
+        programName: r.session?.program?.name ?? null,
+      }));
 
     return NextResponse.json({ scheduled });
   } catch (error) {
