@@ -140,6 +140,8 @@ function LogWorkoutInner() {
   // AMRAP/interval sections: completed-round counter + per-exercise reps/load.
   const [roundsBySection, setRoundsBySection] = useState<Record<string, number>>({});
   const [roundEx, setRoundEx] = useState<Record<string, { reps: string; load: string }>>({});
+  // AMRAP/interval sections mark complete when their timer finishes (or manually).
+  const [sectionDone, setSectionDone] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -253,9 +255,10 @@ function LogWorkoutInner() {
 
   const isRoundsType = (t?: string) => t === "amrap" || t === "interval";
 
-  // Working (non-warm-up) sets not yet ticked done. Rounds sections don't count.
+  // Working (non-warm-up) sets not yet ticked done. Rounds sections are "done"
+  // when their timer finished or the user marked them complete.
   function remainingInSection(sec: Section): number {
-    if (isRoundsType(sec.type)) return 0;
+    if (isRoundsType(sec.type)) return sectionDone[sec.key] ? 0 : 1;
     return sec.exercises.reduce((a, ex) => a + (sets[ex.id] || []).filter((s) => !s.warmup && !s.done).length, 0);
   }
   function remainingSets(): number {
@@ -415,13 +418,22 @@ function LogWorkoutInner() {
       <div style={{ border: "1px solid #16a34a", borderRadius: "10px", padding: "12px", marginBottom: "12px", background: "rgba(22,163,74,0.04)" }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "10px" }}>{header}</div>
         {s.type === "amrap" && (s.timeCapSeconds ?? 0) > 0 && (
-          <AmrapTimer seconds={s.timeCapSeconds ?? 0} />
+          <AmrapTimer seconds={s.timeCapSeconds ?? 0} onComplete={() => setSectionDone((p) => ({ ...p, [s.key]: true }))} />
         )}
         {s.type === "interval" && (
           <div style={{ marginBottom: "10px" }}>
-            <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: s.setsPerRound ?? 1, rounds: s.rounds ?? 5, roundRest: s.roundRestSeconds ?? 0 }} />
+            <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: s.setsPerRound ?? 1, rounds: s.rounds ?? 5, roundRest: s.roundRestSeconds ?? 0 }}
+              onComplete={() => setSectionDone((p) => ({ ...p, [s.key]: true }))} />
           </div>
         )}
+        {/* Completion — auto-set when the timer finishes; tap to override. */}
+        <button onClick={() => setSectionDone((p) => ({ ...p, [s.key]: !p[s.key] }))}
+          style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
+            border: "1px solid " + (sectionDone[s.key] ? "#16a34a" : "#d1d5db"),
+            background: sectionDone[s.key] ? "#16a34a" : "transparent",
+            color: sectionDone[s.key] ? "#fff" : "#6b7280" }}>
+          {sectionDone[s.key] ? "✓ Section complete — tap to undo" : "Mark section complete"}
+        </button>
         {/* Rounds-completed counter is only for AMRAP (interval runs a fixed number of rounds). */}
         {s.type === "amrap" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px 14px", marginBottom: "10px" }}>
@@ -613,10 +625,11 @@ function LogWorkoutInner() {
                 {sections.map((s, i) => {
                   const rem = remainingInSection(s);
                   const active = i === currentTab;
+                  const status = rem === 0 ? "✓" : isRoundsType(s.type) ? "•" : `· ${rem}`;
                   return (
                     <button key={s.key} onClick={() => selectTab(i)}
                       style={{ flexShrink: 0, padding: "8px 12px", borderRadius: "999px", border: "1px solid", borderColor: active ? "#F28500" : "#e5e7eb", background: active ? "#F28500" : "#fff", color: active ? "#fff" : "#374151", fontSize: "12px", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>
-                      {s.label} {rem === 0 ? "✓" : `· ${rem}`}
+                      {s.label} {status}
                     </button>
                   );
                 })}
@@ -659,7 +672,9 @@ function LogWorkoutInner() {
           <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
             <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Move on to {sections[pendingTab].label}?</h2>
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
-              You still have {remainingInSection(sections[currentTab])} set{remainingInSection(sections[currentTab]) === 1 ? "" : "s"} to log in {sections[currentTab].label}.
+              {isRoundsType(sections[currentTab].type)
+                ? `${sections[currentTab].label} isn't marked complete yet.`
+                : `You still have ${remainingInSection(sections[currentTab])} set${remainingInSection(sections[currentTab]) === 1 ? "" : "s"} to log in ${sections[currentTab].label}.`}
             </p>
             <div style={{ display: "flex", gap: "8px" }}>
               <button onClick={() => setPendingTab(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>

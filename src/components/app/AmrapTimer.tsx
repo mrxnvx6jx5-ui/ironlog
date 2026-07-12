@@ -12,7 +12,7 @@ function fmt(s: number): string {
  * AMRAP countdown from a fixed time cap, with its own start/pause/reset —
  * independent of the session duration timer. Chimes at zero.
  */
-export default function AmrapTimer({ seconds }: { seconds: number }) {
+export default function AmrapTimer({ seconds, onComplete }: { seconds: number; onComplete?: () => void }) {
   const cap = Math.max(0, seconds);
   const [remaining, setRemaining] = useState(cap);
   const [running, setRunning] = useState(false);
@@ -26,13 +26,14 @@ export default function AmrapTimer({ seconds }: { seconds: number }) {
         if (r <= 1) {
           playRoundEnd();
           setRunning(false);
+          onComplete?.(); // time's up → mark the section complete
           return 0;
         }
         return r - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, onComplete]);
 
   const done = remaining === 0;
   return (
