@@ -69,6 +69,12 @@ function LogWorkoutInner() {
   // Which exercise's "how to" panel is expanded.
   const [infoOpen, setInfoOpen] = useState<string | null>(null);
 
+  // Start splash + 5s countdown; completion summary; stop confirmation.
+  const [started, setStarted] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number } | null>(null);
+
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
     fetch("/api/sessions/" + sessionId)
@@ -86,7 +92,6 @@ function LogWorkoutInner() {
         });
         setSets(init);
         setRestByExercise(restInit);
-        setStartedAt(Date.now());
         setLoading(false);
       });
   }, [sessionId, router]);
@@ -97,6 +102,26 @@ function LogWorkoutInner() {
     const id = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
     return () => clearInterval(id);
   }, [startedAt, showFeedback]);
+
+  // 5-second start countdown: beep each second, bell on "GO", then start the clock.
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) {
+      playRestEnd();
+      setStarted(true);
+      setStartedAt(Date.now());
+      setCountdown(null);
+      return;
+    }
+    playRestStart();
+    const id = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [countdown]);
+
+  function startSession() {
+    primeAudio();
+    setCountdown(5);
+  }
 
   // Rest countdown. Rings the bell when it reaches zero.
   const restActive = rest !== null;
@@ -145,16 +170,30 @@ function LogWorkoutInner() {
     setRest(r => (r ? { ...r, remaining: Math.max(0, r.remaining + delta) } : r));
   }
 
-  async function finishWorkout() {
+  // Working (non-warm-up) sets not yet ticked done.
+  function remainingSets(): number {
+    if (!session) return 0;
+    return session.exercises.reduce((a, ex) => a + (sets[ex.id] || []).filter(s => !s.warmup && !s.done).length, 0);
+  }
+
+  function attemptFinish() {
+    if (remainingSets() > 0) { setConfirmStop(true); return; }
+    doFinish();
+  }
+
+  async function doFinish() {
     if (!session) return;
+    setConfirmStop(false);
     setSaving(true); setError(null);
     // Only working (non-warm-up) sets are logged to history.
+    const completed = session.exercises.flatMap(ex => (sets[ex.id] || []).filter(s => s.done && !s.warmup));
     const allSets = session.exercises.flatMap(ex =>
       (sets[ex.id] || []).filter(s => s.done && !s.warmup).map((s, idx) => ({
         exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0,
       }))
     );
-    const durationSeconds = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : undefined;
+    const durationSeconds = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+    const volume = completed.reduce((a, s) => a + (parseInt(s.reps) || 0) * (parseFloat(s.load) || 0), 0);
     const res = await fetch("/api/sessions/log", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: session.id, sets: allSets, durationSeconds }),
@@ -162,8 +201,9 @@ function LogWorkoutInner() {
     if (res.ok) {
       const log = await res.json();
       setRest(null);
+      setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds });
       setWorkoutLogId(log.id);
-      setShowFeedback(true);
+      setShowFeedback(true); // stops the session timer (effect depends on showFeedback)
       setSaving(false);
     } else {
       try { const d = await res.json(); setError(d.error || "Failed to save"); } catch { setError("Failed to save"); }
@@ -259,15 +299,43 @@ function LogWorkoutInner() {
           <button onClick={() => router.push("/today")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
           <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
         </div>
-        {!showFeedback && (
+        {started && !showFeedback && (
           <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: "#6b7280", fontSize: "14px", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
             <span style={{ fontSize: "12px" }}>⏱</span>{formatTime(elapsed)}
           </div>
         )}
       </div>
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? "110px" : "20px" }}>
-        {showFeedback ? (
+        {!started ? (
+          <div style={{ textAlign: "center", padding: "48px 0" }}>
+            {countdown === null ? (
+              <>
+                <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em" }}>Ready to train</div>
+                <h2 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", margin: "8px 0 2px" }}>{session?.name}</h2>
+                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "32px" }}>{session?.exercises.length ?? 0} exercise{(session?.exercises.length ?? 0) === 1 ? "" : "s"}</p>
+                <button onClick={startSession} style={{ padding: "16px 44px", background: "#F28500", color: "#fff", border: "none", borderRadius: "10px", fontSize: "17px", fontWeight: 700, cursor: "pointer" }}>Start session</button>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "16px" }}>Get ready…</div>
+                <div style={{ fontSize: "110px", fontWeight: 800, color: "#F28500", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
+              </>
+            )}
+          </div>
+        ) : showFeedback ? (
           <>
+            {summary && (
+              <div style={{ textAlign: "center", background: "rgba(242,133,0,0.06)", border: "1px solid rgba(242,133,0,0.25)", borderRadius: "12px", padding: "22px", marginBottom: "20px" }}>
+                <div style={{ fontSize: "34px" }}>🎉</div>
+                <h2 style={{ fontSize: "20px", fontWeight: 700, color: "#111827", margin: "4px 0 2px" }}>Session complete!</h2>
+                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "16px" }}>Great work — that&apos;s another one in the bank.</p>
+                <div style={{ display: "flex", justifyContent: "center", gap: "24px" }}>
+                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.volume.toLocaleString()} kg</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Total lifted</div></div>
+                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.sets}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Sets</div></div>
+                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{formatTime(summary.duration)}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Time</div></div>
+                </div>
+              </div>
+            )}
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "24px" }}>Your feedback trains the AI coach.</p>
             {ratingKeys.map(({ key, label }) => (
               <div key={key} style={{ marginBottom: "20px" }}>
@@ -318,12 +386,28 @@ function LogWorkoutInner() {
               return <div key={grp.key}>{cards}</div>;
             })}
             {error && <p style={{ color: "#dc2626", fontSize: "13px", marginBottom: "12px" }}>{error}</p>}
-            <button onClick={finishWorkout} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
+            <button onClick={attemptFinish} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
               {saving ? "Saving..." : "Finish workout"}
             </button>
           </>
         )}
       </div>
+
+      {/* Confirm finishing with sets remaining */}
+      {confirmStop && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 40, padding: "20px" }}>
+          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
+            <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Finish with sets remaining?</h2>
+            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+              You still have {remainingSets()} set{remainingSets() === 1 ? "" : "s"} not logged. Finishing now stops the session and saves only what you completed.
+            </p>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button onClick={() => setConfirmStop(false)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
+              <button onClick={doFinish} disabled={saving} style={{ flex: 1, padding: "12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Finish anyway</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Rest timer banner */}
       {rest && !showFeedback && (
