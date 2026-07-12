@@ -3,6 +3,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
+import { estimateEnergyKJ } from "@/lib/energy";
 
 type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
 type Section = { key: string; label: string; exercises: Exercise[] };
@@ -89,7 +90,8 @@ function LogWorkoutInner() {
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
-  const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number } | null>(null);
+  const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number; energyKJ: number } | null>(null);
+  const [profile, setProfile] = useState<{ sex: string | null; bodyweightKg: number | null } | null>(null);
   // Section tabs (does not affect timers). pendingTab holds a forward-jump awaiting confirmation.
   const [activeTab, setActiveTab] = useState(0);
   const [pendingTab, setPendingTab] = useState<number | null>(null);
@@ -114,6 +116,14 @@ function LogWorkoutInner() {
         setLoading(false);
       });
   }, [sessionId, router]);
+
+  // Profile (sex + bodyweight) for the energy estimate on completion.
+  useEffect(() => {
+    fetch("/api/onboarding")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.preferences) setProfile({ sex: d.preferences.sex ?? null, bodyweightKg: d.preferences.bodyweightKg ?? null }); })
+      .catch(() => {});
+  }, []);
 
   // Tick the session duration clock while logging (not during feedback).
   useEffect(() => {
@@ -218,7 +228,8 @@ function LogWorkoutInner() {
     if (res.ok) {
       const log = await res.json();
       setRest(null);
-      setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds });
+      const energyKJ = estimateEnergyKJ({ sex: profile?.sex, bodyweightKg: profile?.bodyweightKg, durationSeconds });
+      setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ });
       setWorkoutLogId(log.id);
       setShowFeedback(true); // stops the session timer (effect depends on showFeedback)
       setSaving(false);
@@ -388,11 +399,13 @@ function LogWorkoutInner() {
                 <div style={{ fontSize: "34px" }}>🎉</div>
                 <h2 style={{ fontSize: "20px", fontWeight: 700, color: "#111827", margin: "4px 0 2px" }}>Session complete!</h2>
                 <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "16px" }}>Great work — that&apos;s another one in the bank.</p>
-                <div style={{ display: "flex", justifyContent: "center", gap: "24px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px" }}>
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.volume.toLocaleString()} kg</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Total lifted</div></div>
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.sets}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Sets</div></div>
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{formatTime(summary.duration)}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Time</div></div>
+                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.energyKJ.toLocaleString()} kJ</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Energy</div></div>
                 </div>
+                <p style={{ fontSize: "10px", color: "#c2662d", marginTop: "10px" }}>Energy is an estimate from your profile — Apple Health metrics will be used when connected.</p>
               </div>
             )}
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "24px" }}>Your feedback trains the AI coach.</p>
@@ -447,9 +460,15 @@ function LogWorkoutInner() {
             )}
             {sections[currentTab] && renderSection(sections[currentTab])}
             {error && <p style={{ color: "#dc2626", fontSize: "13px", marginBottom: "12px" }}>{error}</p>}
-            <button onClick={attemptFinish} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
-              {saving ? "Saving..." : "Finish workout"}
-            </button>
+            {currentTab < sections.length - 1 ? (
+              <button onClick={() => selectTab(currentTab + 1)} style={{ width: "100%", padding: "16px", background: "#4169E1", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: 600, cursor: "pointer" }}>
+                Next section →
+              </button>
+            ) : (
+              <button onClick={attemptFinish} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
+                {saving ? "Saving..." : "End workout"}
+              </button>
+            )}
           </>
         )}
       </div>

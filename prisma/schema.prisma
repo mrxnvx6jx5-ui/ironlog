@@ -49,6 +49,7 @@ model UserPreferences {
   pastInjuries     String? // past injuries or surgeries
   healthConditions String? // medical conditions relevant to training
   constraints      String?
+  sex              String? // male | female | other — used for energy estimates
   ageYears         Int?
   bodyweightKg     Float?
 
