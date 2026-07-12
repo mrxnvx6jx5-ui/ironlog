@@ -5,9 +5,10 @@ import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 
-type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
-type Section = { key: string; label: string; exercises: Exercise[] };
-type Session = { id: string; name: string; exercises: Exercise[]; };
+type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
+type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; rounds: number | null; order: number };
+type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
+type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -45,6 +46,25 @@ function buildSections(exs: Exercise[]): Section[] {
     else if (s.key === "accessory" && !hasCore) s.label = out.length === 1 ? "Workout" : "Exercises";
   }
   return out;
+}
+
+// Prefer explicit (freestyle/program) sections; fall back to derived grouping.
+function sectionsFromSession(session: Session): Section[] {
+  if (session.sections && session.sections.length > 0) {
+    const byId = new Map<string, Exercise[]>();
+    for (const ex of session.exercises) {
+      const k = ex.sectionId ?? "__none";
+      const arr = byId.get(k) ?? [];
+      arr.push(ex);
+      byId.set(k, arr);
+    }
+    return [...session.sections].sort((a, b) => a.order - b.order).map((s) => ({
+      key: s.id, label: s.name, type: s.type,
+      timeCapSeconds: s.timeCapSeconds, workSeconds: s.workSeconds, restSeconds: s.restSeconds, rounds: s.rounds,
+      exercises: (byId.get(s.id) ?? []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    }));
+  }
+  return buildSections(session.exercises);
 }
 
 function roleBadge(role: string | null): { text: string; color: string } | null {
@@ -115,6 +135,9 @@ function LogWorkoutInner() {
   // Section tabs (does not affect timers). pendingTab holds a forward-jump awaiting confirmation.
   const [activeTab, setActiveTab] = useState(0);
   const [pendingTab, setPendingTab] = useState<number | null>(null);
+  // AMRAP/interval sections: completed-round counter + per-exercise reps/load.
+  const [roundsBySection, setRoundsBySection] = useState<Record<string, number>>({});
+  const [roundEx, setRoundEx] = useState<Record<string, { reps: string; load: string }>>({});
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -125,14 +148,17 @@ function LogWorkoutInner() {
         setSession(data);
         const init: Record<string, SetEntry[]> = {};
         const restInit: Record<string, number> = {};
+        const roundExInit: Record<string, { reps: string; load: string }> = {};
         data.exercises.forEach((ex: Exercise) => {
           const warm: SetEntry[] = Array.from({ length: ex.warmupSets ?? 0 }, () => ({ reps: ex.reps.split("-")[0], load: "", done: false, warmup: true }));
           const main: SetEntry[] = Array.from({ length: ex.sets }, () => ({ reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "", done: false, warmup: false }));
           init[ex.id] = [...warm, ...main];
           restInit[ex.id] = ex.restSeconds ?? DEFAULT_REST;
+          roundExInit[ex.id] = { reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "" };
         });
         setSets(init);
         setRestByExercise(restInit);
+        setRoundEx(roundExInit);
         setLoading(false);
       });
   }, [sessionId, router]);
@@ -223,10 +249,16 @@ function LogWorkoutInner() {
     setRest(r => (r ? { ...r, remaining: Math.max(0, r.remaining + delta) } : r));
   }
 
-  // Working (non-warm-up) sets not yet ticked done.
+  const isRoundsType = (t?: string) => t === "amrap" || t === "interval";
+
+  // Working (non-warm-up) sets not yet ticked done. Rounds sections don't count.
+  function remainingInSection(sec: Section): number {
+    if (isRoundsType(sec.type)) return 0;
+    return sec.exercises.reduce((a, ex) => a + (sets[ex.id] || []).filter((s) => !s.warmup && !s.done).length, 0);
+  }
   function remainingSets(): number {
     if (!session) return 0;
-    return session.exercises.reduce((a, ex) => a + (sets[ex.id] || []).filter(s => !s.warmup && !s.done).length, 0);
+    return sectionsFromSession(session).reduce((a, sec) => a + remainingInSection(sec), 0);
   }
 
   function attemptFinish() {
@@ -238,15 +270,25 @@ function LogWorkoutInner() {
     if (!session) return;
     setConfirmStop(false);
     setSaving(true); setError(null);
-    // Only working (non-warm-up) sets are logged to history.
-    const completed = session.exercises.flatMap(ex => (sets[ex.id] || []).filter(s => s.done && !s.warmup));
-    const allSets = session.exercises.flatMap(ex =>
-      (sets[ex.id] || []).filter(s => s.done && !s.warmup).map((s, idx) => ({
-        exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0,
-      }))
-    );
+    // Build the logged sets per section: rounds sections expand roundsCompleted ×
+    // exercises; other sections use the ticked working sets.
+    const allSets: { exerciseId: string; setNumber: number; reps: number; load: number }[] = [];
+    for (const sec of sectionsFromSession(session)) {
+      if (isRoundsType(sec.type)) {
+        const r = roundsBySection[sec.key] ?? 0;
+        for (const ex of sec.exercises) {
+          const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
+          for (let i = 1; i <= r; i++) allSets.push({ exerciseId: ex.id, setNumber: i, reps: parseInt(inp.reps) || 0, load: parseFloat(inp.load) || 0 });
+        }
+      } else {
+        for (const ex of sec.exercises) {
+          (sets[ex.id] || []).filter((s) => s.done && !s.warmup).forEach((s, idx) =>
+            allSets.push({ exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0 }));
+        }
+      }
+    }
     const durationSeconds = liveDurationSeconds();
-    const volume = completed.reduce((a, s) => a + (parseInt(s.reps) || 0) * (parseFloat(s.load) || 0), 0);
+    const volume = allSets.reduce((a, s) => a + s.reps * s.load, 0);
     const res = await fetch("/api/sessions/log", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: session.id, sets: allSets, durationSeconds }),
@@ -350,25 +392,67 @@ function LogWorkoutInner() {
     { key: "difficulty", label: "Perceived difficulty" },
   ];
 
-  const sections = buildSections(session?.exercises ?? []);
+  const sections = session ? sectionsFromSession(session) : [];
   const currentTab = Math.min(activeTab, Math.max(0, sections.length - 1));
-  const countRemainingIn = (exs: Exercise[]) =>
-    exs.reduce((a, ex) => a + (sets[ex.id] || []).filter((s) => !s.warmup && !s.done).length, 0);
   const selectTab = (i: number) => {
     // Prompt when jumping ahead while the current section still has sets to log.
-    if (i > currentTab && sections[currentTab] && countRemainingIn(sections[currentTab].exercises) > 0) {
+    if (i > currentTab && sections[currentTab] && remainingInSection(sections[currentTab]) > 0) {
       setPendingTab(i);
       return;
     }
     setActiveTab(i);
   };
 
+  function renderRoundsSection(s: Section) {
+    const done = roundsBySection[s.key] ?? 0;
+    const setRounds = (n: number) => setRoundsBySection((p) => ({ ...p, [s.key]: Math.max(0, n) }));
+    const header = s.type === "amrap"
+      ? `AMRAP${s.timeCapSeconds ? ` · ${Math.round(s.timeCapSeconds / 60)} min cap` : ""} — as many rounds as possible`
+      : `Interval · ${s.workSeconds ?? 0}s work / ${s.restSeconds ?? 0}s rest${s.rounds ? ` × ${s.rounds}` : ""}`;
+    return (
+      <div style={{ border: "1px solid #16a34a", borderRadius: "10px", padding: "12px", marginBottom: "12px", background: "rgba(22,163,74,0.04)" }}>
+        <div style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "10px" }}>{header}</div>
+        {s.type === "interval" && (
+          <div style={{ marginBottom: "10px" }}>
+            <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: 1, rounds: s.rounds ?? 5, roundRest: 0 }} />
+          </div>
+        )}
+        {/* Round counter */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px 14px", marginBottom: "10px" }}>
+          <span style={{ fontSize: "13px", color: "#374151", fontWeight: 600 }}>Rounds completed</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <button onClick={() => setRounds(done - 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
+            <span style={{ fontSize: "22px", fontWeight: 700, color: "#16a34a", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
+            <button onClick={() => setRounds(done + 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+          </div>
+        </div>
+        {/* Per-round exercise prescription (editable reps/load) */}
+        {s.exercises.map((ex) => {
+          const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
+          return (
+            <div key={ex.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 0", borderBottom: "1px solid #eef0f2" }}>
+              <span style={{ flex: 1, fontSize: "13px", color: "#111827" }}>{ex.name}
+                <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform" style={{ marginLeft: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", color: "#6b7280", cursor: "pointer", lineHeight: 1, padding: 0 }}>ⓘ</button>
+              </span>
+              <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+              <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+            </div>
+          );
+        })}
+        {s.exercises.map((ex) => infoOpen === ex.id && (
+          <div key={`i${ex.id}`} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px", marginTop: "8px", fontSize: "12px", color: "#374151", lineHeight: 1.6 }}>{ex.library?.instructions || "No instructions."}</div>
+        ))}
+      </div>
+    );
+  }
+
   function renderSection(s: Section) {
-    if (s.key.startsWith("ss-")) {
+    if (isRoundsType(s.type)) return renderRoundsSection(s);
+    if (s.type === "superset" || s.key.startsWith("ss-")) {
       return (
         <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "8px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
           <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 6px 8px" }}>
-            {s.label} · alternate through, minimal rest between
+            {s.label} · superset — alternate through, minimal rest between
           </div>
           {s.exercises.map((ex) => renderExerciseCard(ex))}
         </div>
@@ -413,7 +497,7 @@ function LogWorkoutInner() {
                       {s.exercises.map((ex) => (
                         <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "3px 0", fontSize: "13px" }}>
                           <span style={{ color: "#374151" }}>{ex.name}</span>
-                          <span style={{ color: "#9ca3af", flexShrink: 0 }}>{ex.warmupSets ? `${ex.warmupSets}+` : ""}{ex.sets}×{ex.reps}</span>
+                          <span style={{ color: "#9ca3af", flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}`}</span>
                         </div>
                       ))}
                     </div>
@@ -492,7 +576,7 @@ function LogWorkoutInner() {
             {sections.length > 1 && (
               <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
                 {sections.map((s, i) => {
-                  const rem = countRemainingIn(s.exercises);
+                  const rem = remainingInSection(s);
                   const active = i === currentTab;
                   return (
                     <button key={s.key} onClick={() => selectTab(i)}
@@ -540,7 +624,7 @@ function LogWorkoutInner() {
           <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
             <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Move on to {sections[pendingTab].label}?</h2>
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
-              You still have {countRemainingIn(sections[currentTab].exercises)} set{countRemainingIn(sections[currentTab].exercises) === 1 ? "" : "s"} to log in {sections[currentTab].label}.
+              You still have {remainingInSection(sections[currentTab])} set{remainingInSection(sections[currentTab]) === 1 ? "" : "s"} to log in {sections[currentTab].label}.
             </p>
             <div style={{ display: "flex", gap: "8px" }}>
               <button onClick={() => setPendingTab(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>

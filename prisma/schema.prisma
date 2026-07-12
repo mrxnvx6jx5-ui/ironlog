@@ -91,8 +91,28 @@ model Session {
   program   Program?           @relation(fields: [programId], references: [id], onDelete: Cascade)
   user      User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises Exercise[]
+  sections  WorkoutSection[]
   logs      WorkoutLog[]
   scheduled ScheduledSession[]
+}
+
+// A named, typed block within a session. reps = straight sets; superset =
+// exercises done in sequence; amrap = as-many-rounds-as-possible in a time cap;
+// interval = work/rest round timer. Exercises reference their section.
+model WorkoutSection {
+  id             String   @id @default(uuid())
+  sessionId      String
+  name           String // "Warm-up", "Main set", "Finisher", or custom
+  type           String // reps | superset | amrap | interval
+  timeCapSeconds Int? // amrap: total time cap
+  workSeconds    Int? // interval: work per round
+  restSeconds    Int? // interval: rest between rounds
+  rounds         Int? // interval/amrap: target rounds
+  order          Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  session   Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercises Exercise[]
 }
 
 // A session planned for a specific calendar day. No recurrence — each week is
@@ -129,6 +149,7 @@ model LibraryExercise {
 model Exercise {
   id                String  @id @default(uuid())
   sessionId         String
+  sectionId         String? // the WorkoutSection this exercise belongs to (null = legacy/unsectioned)
   // Denormalised copy of the library name at creation time (for display/history).
   name              String
   // The library entry this exercise came from. Nullable only for legacy rows;
@@ -145,6 +166,7 @@ model Exercise {
   order             Int     @default(0)
 
   session         Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  section         WorkoutSection?  @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   libraryExercise LibraryExercise? @relation(fields: [libraryExerciseId], references: [id])
   logs            SetLog[]
 }
