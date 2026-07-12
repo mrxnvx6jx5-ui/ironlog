@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
@@ -77,9 +77,29 @@ function LogWorkoutInner() {
   const [workoutLogId, setWorkoutLogId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>({ energy: 3, sleep: 3, soreness: 3, motivation: 3, difficulty: 3, notes: "" });
 
-  // Session duration timer.
+  // Session duration timer (pausable for interruptions).
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const pausedMsRef = useRef(0); // total time spent paused
+  const pauseStartRef = useRef<number | null>(null); // when the current pause began
+
+  const liveDurationSeconds = () => {
+    if (startedAt == null) return 0;
+    const pausedNow = pauseStartRef.current ? Date.now() - pauseStartRef.current : 0;
+    return Math.max(0, Math.floor((Date.now() - startedAt - pausedMsRef.current - pausedNow) / 1000));
+  };
+
+  function togglePause() {
+    if (pauseStartRef.current) {
+      pausedMsRef.current += Date.now() - pauseStartRef.current;
+      pauseStartRef.current = null;
+      setPaused(false);
+    } else {
+      pauseStartRef.current = Date.now();
+      setPaused(true);
+    }
+  }
 
   // Active rest countdown.
   const [rest, setRest] = useState<Rest | null>(null);
@@ -125,10 +145,16 @@ function LogWorkoutInner() {
       .catch(() => {});
   }, []);
 
-  // Tick the session duration clock while logging (not during feedback).
+  // Tick the session duration clock while logging (not during feedback). The
+  // pause term is subtracted, so the clock freezes while paused.
   useEffect(() => {
     if (startedAt == null || showFeedback) return;
-    const id = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    const tick = () => {
+      const pausedNow = pauseStartRef.current ? Date.now() - pauseStartRef.current : 0;
+      setElapsed(Math.max(0, Math.floor((Date.now() - startedAt - pausedMsRef.current - pausedNow) / 1000)));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [startedAt, showFeedback]);
 
@@ -153,7 +179,7 @@ function LogWorkoutInner() {
   // Rest countdown. Rings the bell when it reaches zero.
   const restActive = rest !== null;
   useEffect(() => {
-    if (!restActive) return;
+    if (!restActive || paused) return; // pausing the session also pauses rest
     const id = setInterval(() => {
       setRest((r) => {
         if (!r) return r;
@@ -166,7 +192,7 @@ function LogWorkoutInner() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [restActive]);
+  }, [restActive, paused]);
 
   function updateSet(exId: string, i: number, field: "reps" | "load", val: string) {
     setSets(prev => ({ ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, [field]: val } : s) }));
@@ -219,7 +245,7 @@ function LogWorkoutInner() {
         exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0,
       }))
     );
-    const durationSeconds = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+    const durationSeconds = liveDurationSeconds();
     const volume = completed.reduce((a, s) => a + (parseInt(s.reps) || 0) * (parseFloat(s.load) || 0), 0);
     const res = await fetch("/api/sessions/log", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -359,8 +385,14 @@ function LogWorkoutInner() {
           <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
         </div>
         {started && !showFeedback && (
-          <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: "#6b7280", fontSize: "14px", fontVariantNumeric: "tabular-nums", flexShrink: 0 }}>
-            <span style={{ fontSize: "12px" }}>⏱</span>{formatTime(elapsed)}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+            <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: paused ? "#dc2626" : "#6b7280", fontSize: "14px", fontVariantNumeric: "tabular-nums" }}>
+              <span style={{ fontSize: "12px" }}>⏱</span>{formatTime(elapsed)}
+            </div>
+            <button onClick={togglePause} title={paused ? "Resume" : "Pause"}
+              style={{ background: paused ? "#F28500" : "transparent", border: "1px solid", borderColor: paused ? "#F28500" : "#e5e7eb", color: paused ? "#fff" : "#6b7280", borderRadius: "6px", padding: "5px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
+              {paused ? "▶ Resume" : "⏸ Pause"}
+            </button>
           </div>
         )}
       </div>
@@ -442,6 +474,12 @@ function LogWorkoutInner() {
           </>
         ) : (
           <>
+            {paused && (
+              <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "8px", padding: "10px 14px", marginBottom: "12px", color: "#dc2626", fontSize: "13px", fontWeight: 600, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>⏸ Paused — timer stopped</span>
+                <button onClick={togglePause} style={{ background: "#dc2626", color: "#fff", border: "none", borderRadius: "6px", padding: "6px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>Resume</button>
+              </div>
+            )}
             {timerOn && (
               <div style={{ marginBottom: "14px" }}>
                 <button onClick={() => setShowTimer((v) => !v)} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", color: "#4169E1", fontWeight: 600, cursor: "pointer", marginBottom: showTimer ? "10px" : 0 }}>
