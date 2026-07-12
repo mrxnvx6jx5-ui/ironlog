@@ -22,3 +22,35 @@ export function estimateEnergyKJ({ sex, bodyweightKg, durationSeconds, met = 5 }
   const sexFactor = sex === "female" ? 0.9 : sex === "male" ? 1.0 : 0.95;
   return Math.round(kcal * sexFactor * 4.184);
 }
+
+// Rough moderate-effort speeds (km/h) by activity keyword — a placeholder until
+// Apple Health / Apple Watch supplies real distance.
+const PACE_KMH: [RegExp, number][] = [
+  [/sprint/i, 12],
+  [/run|jog/i, 9],
+  [/incline walk|walk|march/i, 5.5],
+  [/treadmill/i, 8],
+  [/cycl|bike|spin|assault|air ?bike/i, 22],
+  [/row|ski ?erg/i, 12],
+  [/elliptical|arc trainer/i, 8],
+  [/stair|step ?mill|climber/i, 4],
+  [/swim/i, 3.2],
+  [/skater|jump rope|jacob/i, 6],
+];
+
+function paceFor(name: string): number | null {
+  for (const [re, kmh] of PACE_KMH) if (re.test(name)) return kmh;
+  return null;
+}
+
+/**
+ * Estimated distance (km, 1 dp) for a cardio session — the average moderate
+ * pace of its recognised cardio exercises over the session duration. Returns 0
+ * when no distance-based activity is recognised.
+ */
+export function estimateDistanceKm(cardioNames: string[], durationSeconds: number): number {
+  const paces = cardioNames.map(paceFor).filter((p): p is number => p != null && p > 0);
+  if (paces.length === 0) return 0;
+  const avg = paces.reduce((a, b) => a + b, 0) / paces.length;
+  return Math.round(avg * (Math.max(0, durationSeconds) / 3600) * 10) / 10;
+}
