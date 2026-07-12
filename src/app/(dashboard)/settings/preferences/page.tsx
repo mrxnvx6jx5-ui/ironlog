@@ -10,6 +10,7 @@ import {
   MUSCLE_GROUPS,
   TRAINING_QUALITIES,
   HOME_EQUIPMENT,
+  SEXES,
   LABELS,
 } from "@/lib/onboarding/schema";
 
@@ -30,6 +31,7 @@ type Form = {
   pastInjuries: string;
   healthConditions: string;
   constraints: string;
+  sex: string;
   ageYears: string;
   bodyweightKg: string;
 };
@@ -51,6 +53,7 @@ const EMPTY: Form = {
   pastInjuries: "",
   healthConditions: "",
   constraints: "",
+  sex: "",
   ageYears: "",
   bodyweightKg: "",
 };
@@ -91,6 +94,7 @@ export default function PreferencesPage() {
             injuries: p.injuries ?? "",
             pastInjuries: p.pastInjuries ?? "",
             healthConditions: p.healthConditions ?? "",
+            sex: p.sex ?? "",
             constraints: p.constraints ?? "",
             ageYears: p.ageYears != null ? String(p.ageYears) : "",
             bodyweightKg: p.bodyweightKg != null ? String(p.bodyweightKg) : "",
@@ -163,6 +167,7 @@ export default function PreferencesPage() {
       pastInjuries: form.pastInjuries.trim() || null,
       healthConditions: form.healthConditions.trim() || null,
       constraints: form.constraints.trim() || null,
+      sex: form.sex || null,
       ageYears: form.ageYears ? Number(form.ageYears) : null,
       bodyweightKg: form.bodyweightKg ? Number(form.bodyweightKg) : null,
     };
@@ -302,6 +307,9 @@ export default function PreferencesPage() {
                 <Field label="Other constraints (optional)">
                   <textarea value={form.constraints} onChange={(e) => set("constraints", e.target.value)}
                     placeholder="e.g. travel often, prefer dumbbell-only on weeks away" style={textarea} />
+                </Field>
+                <Field label="Sex (optional — used for energy estimates)">
+                  <Choices options={[...SEXES]} value={form.sex} onPick={(v) => set("sex", v === form.sex ? "" : v)} />
                 </Field>
                 <div style={{ display: "flex", gap: "12px" }}>
                   <Field label="Age (optional)">

@@ -4,6 +4,7 @@ export const PRIMARY_GOALS = ["strength", "hypertrophy", "fat_loss", "general"] 
 export const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"] as const;
 export const EQUIPMENT_OPTIONS = ["full_gym", "home", "minimal"] as const;
 export const REP_RANGE_STYLES = ["low", "moderate", "high", "mixed"] as const;
+export const SEXES = ["male", "female", "other"] as const;
 export const MUSCLE_GROUPS = [
   "chest",
   "back",
@@ -53,6 +54,9 @@ export const LABELS: Record<string, string> = {
   moderate: "Moderate (6–12)",
   high: "High (12+)",
   mixed: "Mixed",
+  male: "Male",
+  female: "Female",
+  other: "Other / prefer not to say",
   chest: "Chest",
   back: "Back",
   shoulders: "Shoulders",
@@ -102,6 +106,7 @@ export const preferencesSchema = z.object({
   pastInjuries: z.string().max(2000).optional().nullable(),
   healthConditions: z.string().max(2000).optional().nullable(),
   constraints: z.string().max(2000).optional().nullable(),
+  sex: z.enum(SEXES).optional().nullable(),
   ageYears: z.number().int().min(13).max(100).optional().nullable(),
   bodyweightKg: z.number().min(20).max(400).optional().nullable(),
 });

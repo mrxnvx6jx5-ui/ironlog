@@ -10,6 +10,7 @@ import {
   MUSCLE_GROUPS,
   TRAINING_QUALITIES,
   HOME_EQUIPMENT,
+  SEXES,
 } from "@/lib/onboarding/schema";
 
 type Form = {
@@ -29,6 +30,7 @@ type Form = {
   pastInjuries: string;
   healthConditions: string;
   constraints: string;
+  sex: string;
   ageYears: string;
   bodyweightKg: string;
 };
@@ -88,6 +90,7 @@ export default function OnboardingPage() {
     pastInjuries: "",
     healthConditions: "",
     constraints: "",
+    sex: "",
     ageYears: "",
     bodyweightKg: "",
   });
@@ -149,6 +152,7 @@ export default function OnboardingPage() {
       pastInjuries: form.pastInjuries.trim() || null,
       healthConditions: form.healthConditions.trim() || null,
       constraints: form.constraints.trim() || null,
+      sex: form.sex || null,
       ageYears: form.ageYears ? Number(form.ageYears) : null,
       bodyweightKg: form.bodyweightKg ? Number(form.bodyweightKg) : null,
     };
@@ -296,6 +300,9 @@ export default function OnboardingPage() {
                 <textarea value={form.constraints} onChange={(e) => set("constraints", e.target.value)}
                   placeholder="e.g. travel often, prefer dumbbell-only on weeks away" style={textarea} />
               </Field>
+              <Field label="Sex (optional — used for energy estimates)">
+                <Choices options={[...SEXES]} value={form.sex} onPick={(v) => set("sex", v === form.sex ? "" : v)} />
+              </Field>
               <div style={{ display: "flex", gap: "12px" }}>
                 <Field label="Age (optional)">
                   <input type="number" value={form.ageYears} onChange={(e) => set("ageYears", e.target.value)}
@@ -329,6 +336,7 @@ export default function OnboardingPage() {
               <Review label="Past injuries" value={form.pastInjuries || "—"} />
               <Review label="Health conditions" value={form.healthConditions || "—"} />
               <Review label="Constraints" value={form.constraints || "—"} />
+              <Review label="Sex" value={form.sex ? LABELS[form.sex] : "—"} />
             </div>
           )}
         </div>
