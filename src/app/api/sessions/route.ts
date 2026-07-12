@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const createSessionSchema = z.object({
-  programId: z.string().uuid(),
+  programId: z.string().uuid().optional(),
+  freestyle: z.boolean().optional(),
   name: z.string().min(1).max(100),
   dayOfWeek: z.number().int().min(0).max(6).optional(),
   order: z.number().int().default(0),
@@ -20,7 +21,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid input", details: result.error.flatten() }, { status: 422 });
     }
 
-    // Verify program belongs to user
+    // Freestyle session: owned directly by the user, no program.
+    if (result.data.freestyle || !result.data.programId) {
+      const { data: session, error } = await supabase
+        .from("Session")
+        .insert({ userId: userId, isFreestyle: true, name: result.data.name, order: result.data.order })
+        .select()
+        .single();
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json(session, { status: 201 });
+    }
+
+    // Program session: verify the program belongs to the user.
     const { data: program } = await supabase
       .from("Program")
       .select("id")

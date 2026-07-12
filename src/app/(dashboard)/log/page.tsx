@@ -2,6 +2,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
+import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 
 type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null } | null; };
 type Session = { id: string; name: string; exercises: Exercise[]; };
@@ -39,6 +40,16 @@ function LogWorkoutInner() {
   const params = useSearchParams();
   const router = useRouter();
   const sessionId = params.get("sessionId");
+  // Optional round timer passed through from the freestyle builder.
+  const timerOn = params.get("timer") === "1";
+  const timerInitial: Partial<TimerConfig> = {
+    work: Number(params.get("work")) || undefined,
+    rest: Number(params.get("rest")) || undefined,
+    sets: Number(params.get("sets")) || undefined,
+    rounds: Number(params.get("rounds")) || undefined,
+    roundRest: Number(params.get("roundRest")) || undefined,
+  };
+  const [showTimer, setShowTimer] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [sets, setSets] = useState<Record<string, SetEntry[]>>({});
@@ -284,6 +295,14 @@ function LogWorkoutInner() {
           </>
         ) : (
           <>
+            {timerOn && (
+              <div style={{ marginBottom: "14px" }}>
+                <button onClick={() => setShowTimer((v) => !v)} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", color: "#4169E1", fontWeight: 600, cursor: "pointer", marginBottom: showTimer ? "10px" : 0 }}>
+                  {showTimer ? "Hide" : "Show"} round timer ⏱
+                </button>
+                {showTimer && <RoundTimer initial={timerInitial} />}
+              </div>
+            )}
             {buildGroups(session?.exercises ?? []).map((grp) => {
               const cards = grp.exercises.map((ex) => renderExerciseCard(ex));
               if (grp.label && grp.exercises.length > 1) {
