@@ -4,7 +4,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 
-type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null } | null; };
+type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
+type Section = { key: string; label: string; exercises: Exercise[] };
 type Session = { id: string; name: string; exercises: Exercise[]; };
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
@@ -18,16 +19,31 @@ function formatTime(totalSec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-// Group consecutive exercises that share a supersetGroup label into one block.
-function buildGroups(exs: Exercise[]): { key: string; label: string | null; exercises: Exercise[] }[] {
-  const groups: { key: string; label: string | null; exercises: Exercise[] }[] = [];
+// Which section an exercise belongs to (warm-up / main lift / superset / finisher / accessories).
+function sectionInfo(ex: Exercise): { key: string; label: string } {
+  if (ex.role === "warmup") return { key: "warmup", label: "Warm-up" };
+  if (ex.role === "core") return { key: "core", label: "Main lift" };
+  if (ex.supersetGroup) return { key: `ss-${ex.supersetGroup}`, label: `Block ${ex.supersetGroup}` };
+  const cat = ex.library?.category;
+  if (cat === "conditioning" || cat === "plyometric") return { key: "finisher", label: "Finisher" };
+  return { key: "accessory", label: "Accessories" };
+}
+
+// Break a session into ordered sections of consecutive same-key exercises.
+function buildSections(exs: Exercise[]): Section[] {
+  const out: Section[] = [];
   for (const ex of exs) {
-    const g = ex.supersetGroup || null;
-    const last = groups[groups.length - 1];
-    if (g && last && last.label === g) last.exercises.push(ex);
-    else groups.push({ key: ex.id, label: g, exercises: [ex] });
+    const info = sectionInfo(ex);
+    const last = out[out.length - 1];
+    if (last && last.key === info.key) last.exercises.push(ex);
+    else out.push({ ...info, exercises: [ex] });
   }
-  return groups;
+  const hasCore = out.some((s) => s.key === "core");
+  for (const s of out) {
+    if (s.key.startsWith("ss-")) s.label = s.exercises.length >= 3 ? `Circuit ${s.key.slice(3)}` : `Superset ${s.key.slice(3)}`;
+    else if (s.key === "accessory" && !hasCore) s.label = out.length === 1 ? "Workout" : "Exercises";
+  }
+  return out;
 }
 
 function roleBadge(role: string | null): { text: string; color: string } | null {
@@ -74,6 +90,9 @@ function LogWorkoutInner() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
   const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number } | null>(null);
+  // Section tabs (does not affect timers). pendingTab holds a forward-jump awaiting confirmation.
+  const [activeTab, setActiveTab] = useState(0);
+  const [pendingTab, setPendingTab] = useState<number | null>(null);
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -103,23 +122,21 @@ function LogWorkoutInner() {
     return () => clearInterval(id);
   }, [startedAt, showFeedback]);
 
-  // 5-second start countdown: beep each second, bell on "GO", then start the clock.
+  // 5-second start countdown (silent), then start the clock.
   useEffect(() => {
     if (countdown === null) return;
     if (countdown <= 0) {
-      playRestEnd();
       setStarted(true);
       setStartedAt(Date.now());
       setCountdown(null);
       return;
     }
-    playRestStart();
     const id = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
     return () => clearTimeout(id);
   }, [countdown]);
 
   function startSession() {
-    primeAudio();
+    primeAudio(); // silently unlock audio for later rest/timer sounds
     setCountdown(5);
   }
 
@@ -292,6 +309,33 @@ function LogWorkoutInner() {
     { key: "difficulty", label: "Perceived difficulty" },
   ];
 
+  const sections = buildSections(session?.exercises ?? []);
+  const currentTab = Math.min(activeTab, Math.max(0, sections.length - 1));
+  const countRemainingIn = (exs: Exercise[]) =>
+    exs.reduce((a, ex) => a + (sets[ex.id] || []).filter((s) => !s.warmup && !s.done).length, 0);
+  const selectTab = (i: number) => {
+    // Prompt when jumping ahead while the current section still has sets to log.
+    if (i > currentTab && sections[currentTab] && countRemainingIn(sections[currentTab].exercises) > 0) {
+      setPendingTab(i);
+      return;
+    }
+    setActiveTab(i);
+  };
+
+  function renderSection(s: Section) {
+    if (s.key.startsWith("ss-")) {
+      return (
+        <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "8px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
+          <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 6px 8px" }}>
+            {s.label} · alternate through, minimal rest between
+          </div>
+          {s.exercises.map((ex) => renderExerciseCard(ex))}
+        </div>
+      );
+    }
+    return s.exercises.map((ex) => renderExerciseCard(ex));
+  }
+
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
@@ -312,7 +356,22 @@ function LogWorkoutInner() {
               <>
                 <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em" }}>Ready to train</div>
                 <h2 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", margin: "8px 0 2px" }}>{session?.name}</h2>
-                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "32px" }}>{session?.exercises.length ?? 0} exercise{(session?.exercises.length ?? 0) === 1 ? "" : "s"}</p>
+                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px" }}>
+                  {session?.exercises.length ?? 0} exercise{(session?.exercises.length ?? 0) === 1 ? "" : "s"} · {sections.length} section{sections.length === 1 ? "" : "s"}
+                </p>
+                <div style={{ textAlign: "left", marginBottom: "28px" }}>
+                  {sections.map((s) => (
+                    <div key={s.key} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px 14px", marginBottom: "10px" }}>
+                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#F28500", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "6px" }}>{s.label}</div>
+                      {s.exercises.map((ex) => (
+                        <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "3px 0", fontSize: "13px" }}>
+                          <span style={{ color: "#374151" }}>{ex.name}</span>
+                          <span style={{ color: "#9ca3af", flexShrink: 0 }}>{ex.warmupSets ? `${ex.warmupSets}+` : ""}{ex.sets}×{ex.reps}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
                 <button onClick={startSession} style={{ padding: "16px 44px", background: "#F28500", color: "#fff", border: "none", borderRadius: "10px", fontSize: "17px", fontWeight: 700, cursor: "pointer" }}>Start session</button>
               </>
             ) : (
@@ -371,20 +430,22 @@ function LogWorkoutInner() {
                 {showTimer && <RoundTimer initial={timerInitial} />}
               </div>
             )}
-            {buildGroups(session?.exercises ?? []).map((grp) => {
-              const cards = grp.exercises.map((ex) => renderExerciseCard(ex));
-              if (grp.label && grp.exercises.length > 1) {
-                return (
-                  <div key={grp.key} style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "8px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
-                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 6px 8px" }}>
-                      {grp.exercises.length === 2 ? "Superset" : "Circuit"} {grp.label} · alternate through, minimal rest between
-                    </div>
-                    {cards}
-                  </div>
-                );
-              }
-              return <div key={grp.key}>{cards}</div>;
-            })}
+            {/* Section tabs — switching only changes what's shown; timers keep running. */}
+            {sections.length > 1 && (
+              <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
+                {sections.map((s, i) => {
+                  const rem = countRemainingIn(s.exercises);
+                  const active = i === currentTab;
+                  return (
+                    <button key={s.key} onClick={() => selectTab(i)}
+                      style={{ flexShrink: 0, padding: "8px 12px", borderRadius: "999px", border: "1px solid", borderColor: active ? "#F28500" : "#e5e7eb", background: active ? "#F28500" : "#fff", color: active ? "#fff" : "#374151", fontSize: "12px", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>
+                      {s.label} {rem === 0 ? "✓" : `· ${rem}`}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {sections[currentTab] && renderSection(sections[currentTab])}
             {error && <p style={{ color: "#dc2626", fontSize: "13px", marginBottom: "12px" }}>{error}</p>}
             <button onClick={attemptFinish} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
               {saving ? "Saving..." : "Finish workout"}
@@ -404,6 +465,22 @@ function LogWorkoutInner() {
             <div style={{ display: "flex", gap: "8px" }}>
               <button onClick={() => setConfirmStop(false)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
               <button onClick={doFinish} disabled={saving} style={{ flex: 1, padding: "12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Finish anyway</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm jumping ahead with the current section unfinished */}
+      {pendingTab !== null && sections[currentTab] && sections[pendingTab] && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 40, padding: "20px" }}>
+          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
+            <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Move on to {sections[pendingTab].label}?</h2>
+            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+              You still have {countRemainingIn(sections[currentTab].exercises)} set{countRemainingIn(sections[currentTab].exercises) === 1 ? "" : "s"} to log in {sections[currentTab].label}.
+            </p>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button onClick={() => setPendingTab(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
+              <button onClick={() => { setActiveTab(pendingTab); setPendingTab(null); }} style={{ flex: 1, padding: "12px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Move on</button>
             </div>
           </div>
         </div>
