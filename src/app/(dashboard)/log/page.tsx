@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
+import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
@@ -412,6 +413,9 @@ function LogWorkoutInner() {
     return (
       <div style={{ border: "1px solid #16a34a", borderRadius: "10px", padding: "12px", marginBottom: "12px", background: "rgba(22,163,74,0.04)" }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "10px" }}>{header}</div>
+        {s.type === "amrap" && (s.timeCapSeconds ?? 0) > 0 && (
+          <AmrapTimer seconds={s.timeCapSeconds ?? 0} />
+        )}
         {s.type === "interval" && (
           <div style={{ marginBottom: "10px" }}>
             <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: 1, rounds: s.rounds ?? 5, roundRest: 0 }} />
