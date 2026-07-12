@@ -3,7 +3,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
-import { estimateEnergyKJ } from "@/lib/energy";
+import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 
 type Exercise = { id: string; name: string; role: string | null; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
 type Section = { key: string; label: string; exercises: Exercise[] };
@@ -90,7 +90,7 @@ function LogWorkoutInner() {
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
-  const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number; energyKJ: number } | null>(null);
+  const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number; energyKJ: number; distanceKm: number } | null>(null);
   const [profile, setProfile] = useState<{ sex: string | null; bodyweightKg: number | null } | null>(null);
   // Section tabs (does not affect timers). pendingTab holds a forward-jump awaiting confirmation.
   const [activeTab, setActiveTab] = useState(0);
@@ -228,8 +228,12 @@ function LogWorkoutInner() {
     if (res.ok) {
       const log = await res.json();
       setRest(null);
-      const energyKJ = estimateEnergyKJ({ sex: profile?.sex, bodyweightKg: profile?.bodyweightKg, durationSeconds });
-      setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ });
+      // Cardio-dominant session → estimate distance and use a higher MET.
+      const cardioNames = session.exercises.filter((e) => e.library?.category === "cardio").map((e) => e.name);
+      const isCardio = cardioNames.length > 0 && cardioNames.length >= session.exercises.length / 2;
+      const energyKJ = estimateEnergyKJ({ sex: profile?.sex, bodyweightKg: profile?.bodyweightKg, durationSeconds, met: isCardio ? 8 : 5 });
+      const distanceKm = isCardio ? estimateDistanceKm(cardioNames, durationSeconds) : 0;
+      setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ, distanceKm });
       setWorkoutLogId(log.id);
       setShowFeedback(true); // stops the session timer (effect depends on showFeedback)
       setSaving(false);
@@ -404,6 +408,9 @@ function LogWorkoutInner() {
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.sets}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Sets</div></div>
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{formatTime(summary.duration)}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Time</div></div>
                   <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.energyKJ.toLocaleString()} kJ</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Energy</div></div>
+                  {summary.distanceKm > 0 && (
+                    <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>~{summary.distanceKm} km</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Distance</div></div>
+                  )}
                 </div>
                 <p style={{ fontSize: "10px", color: "#c2662d", marginTop: "10px" }}>Energy is an estimate from your profile — Apple Health metrics will be used when connected.</p>
               </div>
