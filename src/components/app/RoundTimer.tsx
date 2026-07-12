@@ -60,7 +60,7 @@ function transitionSound(from: Phase, to: Phase) {
   if (from === "work" && to === "rest") { playRestEnd(); return; } // work stop (bell)
 }
 
-export default function RoundTimer({ initial }: { initial?: Partial<TimerConfig> }) {
+export default function RoundTimer({ initial, onComplete }: { initial?: Partial<TimerConfig>; onComplete?: () => void }) {
   const [cfg, setCfg] = useState<TimerConfig>({ ...DEFAULTS, ...initial });
   const [st, setSt] = useState<State>({ phase: "idle", remaining: 0, set: 1, round: 1 });
   const [running, setRunning] = useState(false);
@@ -78,10 +78,10 @@ export default function RoundTimer({ initial }: { initial?: Partial<TimerConfig>
       const next = nextState(s, cfgRef.current);
       transitionSound(s.phase, next.phase);
       setSt(next);
-      if (next.phase === "done") setRunning(false);
+      if (next.phase === "done") { setRunning(false); onComplete?.(); }
     }, 1000);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, onComplete]);
 
   function start() {
     primeAudio();
