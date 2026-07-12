@@ -7,8 +7,8 @@ import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
-type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; rounds: number | null; order: number };
-type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
+type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
+type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; setsPerRound?: number | null; roundRestSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
 type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
@@ -61,7 +61,8 @@ function sectionsFromSession(session: Session): Section[] {
     }
     return [...session.sections].sort((a, b) => a.order - b.order).map((s) => ({
       key: s.id, label: s.name, type: s.type,
-      timeCapSeconds: s.timeCapSeconds, workSeconds: s.workSeconds, restSeconds: s.restSeconds, rounds: s.rounds,
+      timeCapSeconds: s.timeCapSeconds, workSeconds: s.workSeconds, restSeconds: s.restSeconds,
+      setsPerRound: s.setsPerRound, roundRestSeconds: s.roundRestSeconds, rounds: s.rounds,
       exercises: (byId.get(s.id) ?? []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     }));
   }
@@ -276,7 +277,7 @@ function LogWorkoutInner() {
     const allSets: { exerciseId: string; setNumber: number; reps: number; load: number }[] = [];
     for (const sec of sectionsFromSession(session)) {
       if (isRoundsType(sec.type)) {
-        const r = roundsBySection[sec.key] ?? 0;
+        const r = sec.type === "interval" ? (sec.rounds ?? 0) : (roundsBySection[sec.key] ?? 0);
         for (const ex of sec.exercises) {
           const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
           for (let i = 1; i <= r; i++) allSets.push({ exerciseId: ex.id, setNumber: i, reps: parseInt(inp.reps) || 0, load: parseFloat(inp.load) || 0 });
@@ -409,7 +410,7 @@ function LogWorkoutInner() {
     const setRounds = (n: number) => setRoundsBySection((p) => ({ ...p, [s.key]: Math.max(0, n) }));
     const header = s.type === "amrap"
       ? `AMRAP${s.timeCapSeconds ? ` · ${Math.round(s.timeCapSeconds / 60)} min cap` : ""} — as many rounds as possible`
-      : `Interval · ${s.workSeconds ?? 0}s work / ${s.restSeconds ?? 0}s rest${s.rounds ? ` × ${s.rounds}` : ""}`;
+      : `Interval · ${s.workSeconds ?? 0}s work / ${s.restSeconds ?? 0}s rest · ${s.setsPerRound ?? 1} set${(s.setsPerRound ?? 1) === 1 ? "" : "s"} × ${s.rounds ?? 0} round${(s.rounds ?? 0) === 1 ? "" : "s"}`;
     return (
       <div style={{ border: "1px solid #16a34a", borderRadius: "10px", padding: "12px", marginBottom: "12px", background: "rgba(22,163,74,0.04)" }}>
         <div style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "10px" }}>{header}</div>
@@ -418,18 +419,20 @@ function LogWorkoutInner() {
         )}
         {s.type === "interval" && (
           <div style={{ marginBottom: "10px" }}>
-            <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: 1, rounds: s.rounds ?? 5, roundRest: 0 }} />
+            <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: s.setsPerRound ?? 1, rounds: s.rounds ?? 5, roundRest: s.roundRestSeconds ?? 0 }} />
           </div>
         )}
-        {/* Round counter */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px 14px", marginBottom: "10px" }}>
-          <span style={{ fontSize: "13px", color: "#374151", fontWeight: 600 }}>Rounds completed</span>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <button onClick={() => setRounds(done - 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
-            <span style={{ fontSize: "22px", fontWeight: 700, color: "#16a34a", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
-            <button onClick={() => setRounds(done + 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+        {/* Rounds-completed counter is only for AMRAP (interval runs a fixed number of rounds). */}
+        {s.type === "amrap" && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px 14px", marginBottom: "10px" }}>
+            <span style={{ fontSize: "13px", color: "#374151", fontWeight: 600 }}>Rounds completed</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <button onClick={() => setRounds(done - 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
+              <span style={{ fontSize: "22px", fontWeight: 700, color: "#16a34a", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
+              <button onClick={() => setRounds(done + 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+            </div>
           </div>
-        </div>
+        )}
         {/* Per-round exercise prescription (editable reps/load) */}
         {s.exercises.map((ex) => {
           const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
@@ -450,18 +453,46 @@ function LogWorkoutInner() {
     );
   }
 
+  // Superset: interleave by round — set 1 of every exercise (in order), then set 2, …
+  function renderSupersetRounds(s: Section) {
+    const maxLen = Math.max(0, ...s.exercises.map((ex) => (sets[ex.id] || []).length));
+    return (
+      <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "10px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
+        <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 4px 10px" }}>
+          {s.label} · superset — do one set of each in order, then repeat
+        </div>
+        {Array.from({ length: maxLen }, (_, i) => (
+          <div key={i} style={{ marginBottom: "10px" }}>
+            <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", marginBottom: "4px" }}>Round {i + 1}</div>
+            {s.exercises.map((ex) => {
+              const set = (sets[ex.id] || [])[i];
+              if (!set) return null;
+              return (
+                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "#fff", border: "1px solid #eef0f2", borderRadius: "6px", padding: "6px 8px" }}>
+                  <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {ex.name}
+                    <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform" style={{ marginLeft: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", color: "#6b7280", cursor: "pointer", lineHeight: 1, padding: 0 }}>ⓘ</button>
+                  </span>
+                  <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
+                  <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
+                  <button onClick={() => toggleSet(ex.id, i)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        {s.exercises.map((ex) => infoOpen === ex.id && (
+          <div key={`i${ex.id}`} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px", marginTop: "4px", marginBottom: "8px", fontSize: "12px", color: "#374151", lineHeight: 1.6 }}>
+            <strong>{ex.name}:</strong> {ex.library?.instructions || "No instructions."}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   function renderSection(s: Section) {
     if (isRoundsType(s.type)) return renderRoundsSection(s);
-    if (s.type === "superset" || s.key.startsWith("ss-")) {
-      return (
-        <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "8px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 6px 8px" }}>
-            {s.label} · superset — alternate through, minimal rest between
-          </div>
-          {s.exercises.map((ex) => renderExerciseCard(ex))}
-        </div>
-      );
-    }
+    if (s.type === "superset" || s.key.startsWith("ss-")) return renderSupersetRounds(s);
     return s.exercises.map((ex) => renderExerciseCard(ex));
   }
 
