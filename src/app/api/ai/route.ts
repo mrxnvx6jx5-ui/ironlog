@@ -20,16 +20,22 @@ const generatedProgramSchema = z.object({
   gaps: z.array(z.string()).optional(),
   sessions: z.array(z.object({
     name: z.string(),
-    exercises: z.array(z.object({
-      libraryExerciseId: z.string(),
-      role: z.enum(["warmup", "core", "accessory"]).optional(),
-      sets: z.number(),
-      warmupSets: z.number().int().min(0).max(8).optional(),
-      reps: z.string(),
-      loadTarget: z.number().optional(),
-      restSeconds: z.number().optional(),
-      supersetGroup: z.string().max(8).optional().nullable(),
-      notes: z.string().optional(),
+    sections: z.array(z.object({
+      name: z.string(),
+      type: z.enum(["reps", "superset", "amrap", "interval"]),
+      timeCapSeconds: z.number().int().min(0).max(7200).optional().nullable(),
+      workSeconds: z.number().int().min(0).max(3600).optional().nullable(),
+      restBetweenRoundsSeconds: z.number().int().min(0).max(3600).optional().nullable(),
+      rounds: z.number().int().min(0).max(100).optional().nullable(),
+      exercises: z.array(z.object({
+        libraryExerciseId: z.string(),
+        sets: z.number(),
+        warmupSets: z.number().int().min(0).max(8).optional(),
+        reps: z.string(),
+        loadTarget: z.number().optional(),
+        restSeconds: z.number().optional(),
+        notes: z.string().optional(),
+      })),
     })),
   })),
 });
@@ -150,12 +156,12 @@ EXERCISE VARIATION: do NOT reprint the athlete's last block. Rotate a meaningful
 
 SESSIONS REPEAT WEEKLY: the sessions you return are the weekly template — they repeat each week for the whole block; progression is applied via the week-by-week "progression" plan, not by rewriting sessions per week. The app schedules the sessions onto the calendar with rest days automatically.
 
-SESSION STRUCTURE (mandatory ordering — return exercises in the exact order to be performed):
-1. WARM-UP: start every session with EXACTLY 3 warm-up exercises (role "warmup") relevant to that session's focus/primary movement — e.g. mobility, activation, or light-pattern work for the muscles and joints about to be trained. Warm-up exercises use low sets (1-2) and little/no load; prefer the mobility/plyometric/bodyweight items in the library.
-2. CORE LIFT: immediately AFTER the 3 warm-ups, place the session's primary/core lift (role "core") — the main compound the session is built around.
-3. The core lift MUST include ramp-up warm-up sets before its working sets: set "warmupSets" to 2-4 (progressively heavier ramp-up sets); "sets" is the number of WORKING sets after the ramp-up.
-4. ACCESSORIES: after the core lift, 2-4 accessory exercises (role "accessory", warmupSets 0).
-5. SUPERSETS/CIRCUITS (optional): you MAY pair or group accessories by giving 2+ exercises the same "supersetGroup" label (e.g. "A", "B"). Exercises sharing a label are performed back-to-back and MUST be adjacent and in order in the array. 2 exercises = a superset; 3+ = a circuit. Warm-ups and the core lift are NOT supersetted.
+SESSION STRUCTURE — each session is an ordered list of SECTIONS, each with a name and a type:
+1. WARM-UP: start every session with a section named "Warm-up", type "reps", containing EXACTLY 3 warm-up exercises relevant to the session's focus (mobility/activation/light-pattern work; low sets 1-2, little/no load).
+2. MAIN LIFT: next a section named "Main lift", type "reps", whose FIRST exercise is the session's primary compound and MUST include ramp-up warm-up sets ("warmupSets" 2-4; "sets" = working sets after the ramp-up). It may also hold 1-2 closely-related accessories.
+3. ACCESSORIES: one or more sections for the remaining work. Use type "superset" for a section whose exercises are performed back-to-back (2 = superset, 3+ = circuit); otherwise type "reps".
+4. FINISHER (optional): a conditioning/metabolic section named "Finisher", type "amrap" (set "timeCapSeconds" — do the exercises for as many rounds as possible) or "interval" (set "workSeconds", "restBetweenRoundsSeconds", "rounds").
+Section types: "reps" (straight sets), "superset" (sequence), "amrap" (time cap + rounds), "interval" (work/rest × rounds). For amrap/interval exercises, "sets" should be 1 (one round's prescription).
 
 EXERCISE LIBRARY — CLOSED VOCABULARY (ABSOLUTE, NON-NEGOTIABLE):
 You may ONLY select exercises from the LIBRARY listed below. Reference each chosen exercise by its exact "libraryExerciseId" (the id before the "|"). You must NOT invent new exercises, rename existing ones, output free-text exercise names, or substitute similar-sounding variants. If no library exercise fits an intended stimulus, pick the CLOSEST available one AND add a short description of what was missing to the top-level "gaps" array (e.g. "no leg abduction machine"). Never fabricate an id. Any id you use MUST appear in the list below.
@@ -163,7 +169,7 @@ You may ONLY select exercises from the LIBRARY listed below. Reference each chos
 LIBRARY (format: libraryExerciseId | name [muscle / equipment]):
 ${catalogue}
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer, the block duration), progression (string, the week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item has name (string) and exercises (array of { libraryExerciseId (an exact id from the LIBRARY above), role ("warmup" | "core" | "accessory"), sets (integer, working sets), warmupSets (integer, ramp-up sets — 2-4 for the core lift, 0 otherwise), reps (string), optional loadTarget (number), restSeconds (integer, rest between sets — e.g. 180 for heavy compounds, 60-90 for accessories/conditioning), optional supersetGroup (string label to group a superset/circuit), optional notes (string) })). Always include role and restSeconds. Each session = 3 warm-ups + 1 core lift + 2-4 accessories, in that order.`;
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact id from the LIBRARY), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,
@@ -202,7 +208,8 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     // Layer 2: reject the whole generation if any exercise references an id
     // outside the active library (mirrors "never trust raw LLM output").
     const invalid = parsed.sessions
-      .flatMap((s) => s.exercises)
+      .flatMap((s) => s.sections)
+      .flatMap((sec) => sec.exercises)
       .filter((e) => !validIds.has(e.libraryExerciseId));
     if (invalid.length > 0) {
       await supabase.from("GenerationLog").insert({
@@ -221,17 +228,23 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       gaps,
       sessions: parsed.sessions.map((s) => ({
         name: s.name,
-        exercises: s.exercises.map((e) => ({
-          libraryExerciseId: e.libraryExerciseId,
-          name: libraryById.get(e.libraryExerciseId)!.name as string,
-          role: e.role ?? "accessory",
-          sets: e.sets,
-          warmupSets: e.warmupSets ?? 0,
-          reps: e.reps,
-          loadTarget: e.loadTarget,
-          restSeconds: e.restSeconds,
-          supersetGroup: e.supersetGroup ?? null,
-          notes: e.notes,
+        sections: s.sections.map((sec) => ({
+          name: sec.name,
+          type: sec.type,
+          timeCapSeconds: sec.timeCapSeconds ?? null,
+          workSeconds: sec.workSeconds ?? null,
+          restBetweenRoundsSeconds: sec.restBetweenRoundsSeconds ?? null,
+          rounds: sec.rounds ?? null,
+          exercises: sec.exercises.map((e) => ({
+            libraryExerciseId: e.libraryExerciseId,
+            name: libraryById.get(e.libraryExerciseId)!.name as string,
+            sets: e.sets,
+            warmupSets: e.warmupSets ?? 0,
+            reps: e.reps,
+            loadTarget: e.loadTarget,
+            restSeconds: e.restSeconds,
+            notes: e.notes,
+          })),
         })),
       })),
     };

@@ -41,7 +41,7 @@ export async function POST(
     // Layer 3: every exercise must resolve to an ACTIVE library entry. The name
     // is copied from the library (authoritative) — we never insert a raw name.
     const allExercises: { libraryExerciseId?: string }[] = parsed.sessions.flatMap(
-      (s: { exercises: unknown[] }) => s.exercises
+      (s: { sections: { exercises: unknown[] }[] }) => s.sections.flatMap((sec) => sec.exercises)
     );
     const neededIds = Array.from(
       new Set(allExercises.map((e) => e.libraryExerciseId).filter((x): x is string => Boolean(x)))
@@ -87,21 +87,37 @@ export async function POST(
 
       if (dbSession) {
         sessionIds[sessionIdx] = dbSession.id;
-        for (const [exIdx, exercise] of session.exercises.entries()) {
-          await supabase.from("Exercise").insert({
-            sessionId: dbSession.id,
-            libraryExerciseId: exercise.libraryExerciseId,
-            name: libName.get(exercise.libraryExerciseId) as string,
-            role: exercise.role || "accessory",
-            sets: exercise.sets,
-            warmupSets: exercise.warmupSets || 0,
-            reps: exercise.reps,
-            loadTarget: exercise.loadTarget || null,
-            restSeconds: exercise.restSeconds || null,
-            supersetGroup: exercise.supersetGroup || null,
-            notes: exercise.notes || null,
-            order: exIdx,
-          });
+        let exOrder = 0;
+        for (const [secIdx, sec] of (session.sections ?? []).entries()) {
+          const { data: dbSection } = await supabase
+            .from("WorkoutSection")
+            .insert({
+              sessionId: dbSession.id,
+              name: sec.name,
+              type: sec.type || "reps",
+              timeCapSeconds: sec.timeCapSeconds || null,
+              workSeconds: sec.workSeconds || null,
+              restSeconds: sec.restBetweenRoundsSeconds || null,
+              rounds: sec.rounds || null,
+              order: secIdx,
+            })
+            .select()
+            .single();
+          for (const exercise of sec.exercises) {
+            await supabase.from("Exercise").insert({
+              sessionId: dbSession.id,
+              sectionId: dbSection?.id ?? null,
+              libraryExerciseId: exercise.libraryExerciseId,
+              name: libName.get(exercise.libraryExerciseId) as string,
+              sets: exercise.sets,
+              warmupSets: exercise.warmupSets || 0,
+              reps: exercise.reps,
+              loadTarget: exercise.loadTarget || null,
+              restSeconds: exercise.restSeconds || null,
+              notes: exercise.notes || null,
+              order: exOrder++,
+            });
+          }
         }
       }
     }

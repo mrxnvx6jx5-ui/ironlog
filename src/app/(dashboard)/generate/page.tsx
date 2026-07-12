@@ -8,7 +8,7 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; restSeconds?: number; }> }> };
+  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; restSeconds?: number; }> }> }> };
 };
 
 export default function GeneratePage() {
@@ -143,10 +143,17 @@ export default function GeneratePage() {
             {draft.program?.sessions.map((session, si) => (
               <div key={si} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "10px" }}>
                 <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500", marginBottom: "10px" }}>{session.name}</h3>
-                {session.exercises.map((ex, ei) => (
-                  <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #f0f0f0" }}>
-                    <span style={{ color: "#374151", fontSize: "13px" }}>{ex.name}</span>
-                    <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} x {ex.reps}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+                {session.sections.map((sec, sei) => (
+                  <div key={sei} style={{ marginBottom: "10px" }}>
+                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#F28500", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "4px" }}>
+                      {sec.name}{sec.type && sec.type !== "reps" ? ` · ${sec.type}` : ""}
+                    </div>
+                    {sec.exercises.map((ex, ei) => (
+                      <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid #f0f0f0" }}>
+                        <span style={{ color: "#374151", fontSize: "13px" }}>{ex.name}</span>
+                        <span style={{ color: "#9ca3af", fontSize: "12px" }}>{ex.sets} x {ex.reps}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
