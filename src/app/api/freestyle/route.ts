@@ -16,6 +16,8 @@ const sectionSchema = z.object({
   timeCapSeconds: z.number().int().min(0).max(7200).optional().nullable(),
   workSeconds: z.number().int().min(0).max(3600).optional().nullable(),
   restSeconds: z.number().int().min(0).max(3600).optional().nullable(),
+  setsPerRound: z.number().int().min(0).max(100).optional().nullable(),
+  roundRestSeconds: z.number().int().min(0).max(3600).optional().nullable(),
   rounds: z.number().int().min(0).max(100).optional().nullable(),
   exercises: z.array(exSchema).min(1),
 });
@@ -66,6 +68,8 @@ export async function POST(request: Request) {
           timeCapSeconds: sec.timeCapSeconds ?? null,
           workSeconds: sec.workSeconds ?? null,
           restSeconds: sec.restSeconds ?? null,
+          setsPerRound: sec.setsPerRound ?? null,
+          roundRestSeconds: sec.roundRestSeconds ?? null,
           rounds: sec.rounds ?? null,
           order: i,
         })

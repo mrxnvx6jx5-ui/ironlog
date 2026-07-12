@@ -9,7 +9,7 @@ type PickedEx = { key: string; libraryExerciseId: string; name: string; muscleGr
 type SectionType = "reps" | "superset" | "amrap" | "interval";
 type BuilderSection = {
   id: string; name: string; type: SectionType;
-  timeCapMin: string; work: string; rest: string; rounds: string;
+  timeCapMin: string; work: string; rest: string; setsPerRound: string; roundRest: string; rounds: string;
   exercises: PickedEx[]; pickerOpen: boolean;
 };
 
@@ -39,7 +39,7 @@ export default function FreestylePage() {
     setSections((prev) => [...prev, {
       id: nextId(),
       name: NAME_SUGGESTIONS[prev.length] ?? `Section ${prev.length + 1}`,
-      type: "reps", timeCapMin: "10", work: "40", rest: "20", rounds: "5",
+      type: "reps", timeCapMin: "10", work: "40", rest: "20", setsPerRound: "1", roundRest: "60", rounds: "5",
       exercises: [], pickerOpen: true,
     }]);
   }
@@ -77,6 +77,8 @@ export default function FreestylePage() {
         timeCapSeconds: s.type === "amrap" && s.timeCapMin ? Math.round(parseFloat(s.timeCapMin) * 60) : null,
         workSeconds: s.type === "interval" && s.work ? parseInt(s.work) : null,
         restSeconds: s.type === "interval" && s.rest ? parseInt(s.rest) : null,
+        setsPerRound: s.type === "interval" && s.setsPerRound ? parseInt(s.setsPerRound) : null,
+        roundRestSeconds: s.type === "interval" && s.roundRest ? parseInt(s.roundRest) : null,
         rounds: s.type === "interval" && s.rounds ? parseInt(s.rounds) : null,
         exercises: s.exercises.map((e) => ({
           libraryExerciseId: e.libraryExerciseId,
@@ -136,10 +138,12 @@ export default function FreestylePage() {
               </div>
             )}
             {s.type === "interval" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "8px", marginBottom: "10px" }}>
                 <div><label style={miniLabel}>Work (s)</label><input value={s.work} onChange={(e) => patchSection(s.id, { work: e.target.value })} inputMode="numeric" style={mini} /></div>
                 <div><label style={miniLabel}>Rest (s)</label><input value={s.rest} onChange={(e) => patchSection(s.id, { rest: e.target.value })} inputMode="numeric" style={mini} /></div>
+                <div><label style={miniLabel}>Sets/round</label><input value={s.setsPerRound} onChange={(e) => patchSection(s.id, { setsPerRound: e.target.value })} inputMode="numeric" style={mini} /></div>
                 <div><label style={miniLabel}>Rounds</label><input value={s.rounds} onChange={(e) => patchSection(s.id, { rounds: e.target.value })} inputMode="numeric" style={mini} /></div>
+                <div><label style={miniLabel}>Round rest (s)</label><input value={s.roundRest} onChange={(e) => patchSection(s.id, { roundRest: e.target.value })} inputMode="numeric" style={mini} /></div>
               </div>
             )}
 
