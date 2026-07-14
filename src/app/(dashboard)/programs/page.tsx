@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 
-type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null };
+type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 type PickSession = { id: string; name: string; programName: string };
 type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
 type SessionTarget = { id: string; name: string };
@@ -76,7 +76,7 @@ export default function CalendarPage() {
 
   const upNext = useMemo(() => {
     return [...scheduled]
-      .filter((s) => s.date >= todayKey)
+      .filter((s) => s.date >= todayKey && !s.completed)
       .sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
   }, [scheduled, todayKey]);
 
@@ -230,12 +230,23 @@ export default function CalendarPage() {
                     </div>
 
                     {items.map((s) => (
-                      <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "8px 10px", marginBottom: "6px" }}>
-                        <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0 }}>
-                          <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
-                          {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
-                        </button>
+                      <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "8px 10px", marginBottom: "6px", opacity: s.completed ? 0.72 : 1 }}>
+                        {s.completed ? (
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <span style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", textDecoration: "line-through" }}>{s.sessionName}</span>
+                              <span style={completedBadge}>✓ Done</span>
+                            </div>
+                            {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
+                          </div>
+                        ) : (
+                          <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0 }}>
+                            <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
+                            {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
+                          </button>
+                        )}
                         <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                          {s.completed && <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} title="Redo this session" style={reorderBtn(false)}>↻</button>}
                           <a href={`/api/schedule/${s.id}/ics`} download title="Add to calendar" style={{ ...reorderBtn(false), textDecoration: "none" }}>📅</a>
                           <button onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" style={reorderBtn(busy || i === 0)}>↑</button>
                           <button onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" style={reorderBtn(busy || i === 6)}>↓</button>
@@ -275,3 +286,4 @@ function reorderBtn(disabled: boolean): React.CSSProperties {
   return { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: disabled ? "#d1d5db" : "#6b7280", width: "26px", height: "26px", fontSize: "13px", lineHeight: 1, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 };
 }
 const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
+const completedBadge: React.CSSProperties = { fontSize: "9px", fontWeight: 700, color: "#16a34a", border: "1px solid #16a34a", borderRadius: "4px", padding: "1px 5px", textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap" };

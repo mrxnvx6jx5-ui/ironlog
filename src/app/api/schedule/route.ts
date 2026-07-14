@@ -25,6 +25,17 @@ export async function GET() {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+    // A scheduled session counts as "completed" when a WorkoutLog exists for the
+    // same session on the same calendar day. Keyed by sessionId|YYYY-MM-DD so a
+    // weekly-repeating session only marks the day it was actually done.
+    const { data: logs } = await supabase
+      .from("WorkoutLog")
+      .select("sessionId, date")
+      .eq("userId", userId);
+    const doneKeys = new Set(
+      (logs ?? []).map((l: { sessionId: string; date: string }) => `${l.sessionId}|${String(l.date).slice(0, 10)}`),
+    );
+
     // Only show sessions from live programs — archived/completed programs drop
     // off the calendar.
     const scheduled = ((data ?? []) as unknown as RawScheduled[])
@@ -35,6 +46,7 @@ export async function GET() {
         sessionId: r.sessionId,
         sessionName: r.session?.name ?? "Session",
         programName: r.session?.program?.name ?? null,
+        completed: doneKeys.has(`${r.sessionId}|${r.date}`),
       }));
 
     return NextResponse.json({ scheduled });

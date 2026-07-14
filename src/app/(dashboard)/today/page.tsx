@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 
-type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null };
+type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 
 function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -69,14 +69,23 @@ export default function TodayPage() {
               {todaysSessions.length === 1 ? "You have a session scheduled." : `You have ${todaysSessions.length} sessions scheduled.`}
             </p>
             {todaysSessions.map((s) => (
-              <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", opacity: s.completed ? 0.72 : 1 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "16px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <div style={{ fontSize: "16px", fontWeight: 600, color: s.completed ? "#6b7280" : "#111827", textDecoration: s.completed ? "line-through" : "none" }}>{s.sessionName}</div>
+                    {s.completed && <span style={completedBadge}>✓ Completed</span>}
+                  </div>
                   {s.programName && <div style={{ fontSize: "12px", color: "#9ca3af" }}>{s.programName}</div>}
                 </div>
                 <div style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
-                  <a href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar" style={{ ...ghost, textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>📅 Add to calendar</a>
-                  <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={primary}>Start</button>
+                  {s.completed ? (
+                    <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={ghost}>↻ Redo</button>
+                  ) : (
+                    <>
+                      <a href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar" style={{ ...ghost, textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>📅 Add to calendar</a>
+                      <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={primary}>Start</button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
@@ -109,3 +118,4 @@ export default function TodayPage() {
 const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "16px", marginBottom: "12px" };
 const primary: React.CSSProperties = { background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600, padding: "10px 18px", cursor: "pointer", flexShrink: 0 };
 const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", color: "#6b7280", fontSize: "13px", fontWeight: 600, padding: "10px 16px", cursor: "pointer" };
+const completedBadge: React.CSSProperties = { fontSize: "10px", fontWeight: 700, color: "#16a34a", border: "1px solid #16a34a", borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap" };
