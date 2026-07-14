@@ -236,6 +236,7 @@ export default function CalendarPage() {
                           {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
                         </button>
                         <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                          <a href={`/api/schedule/${s.id}/ics`} download title="Add to calendar" style={{ ...reorderBtn(false), textDecoration: "none" }}>📅</a>
                           <button onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" style={reorderBtn(busy || i === 0)}>↑</button>
                           <button onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" style={reorderBtn(busy || i === 6)}>↓</button>
                         </div>

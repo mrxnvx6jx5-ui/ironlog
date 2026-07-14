@@ -132,6 +132,9 @@ function LogWorkoutInner() {
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
+  // When set, the "complete this session?" splash is shown; the string is where
+  // the user was trying to navigate (used if they choose to leave anyway).
+  const [pendingLeave, setPendingLeave] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ volume: number; sets: number; duration: number; energyKJ: number; distanceKm: number } | null>(null);
   const [profile, setProfile] = useState<{ sex: string | null; bodyweightKg: number | null } | null>(null);
   // Section tabs (does not affect timers). pendingTab holds a forward-jump awaiting confirmation.
@@ -204,6 +207,44 @@ function LogWorkoutInner() {
   function startSession() {
     primeAudio(); // silently unlock audio for later rest/timer sounds
     setCountdown(5);
+  }
+
+  // A session is "in progress" once it's started and before the completion
+  // screen. While in progress we don't let the user silently walk away.
+  const inProgress = started && !showFeedback;
+
+  // Guard against abandoning an in-progress session. In-app navigation (the
+  // Back button) and the browser back gesture surface the "complete this
+  // session?" splash; a tab close / refresh gets the browser's native warning
+  // (we can't render our own UI during an unload).
+  useEffect(() => {
+    if (!inProgress) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    // Push a sentinel entry so the first Back pops back onto this page; we then
+    // re-push it and show the splash instead of actually leaving.
+    window.history.pushState(null, "", window.location.href);
+    const onPopState = () => {
+      window.history.pushState(null, "", window.location.href);
+      setPendingLeave("/today");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [inProgress]);
+
+  // Navigate away, unless a session is underway — then prompt to complete first.
+  function guardedLeave(dest: string) {
+    if (inProgress) { setPendingLeave(dest); return; }
+    router.push(dest);
+  }
+  // Abandon the session without logging anything and go where the user intended.
+  function leaveWithoutSaving() {
+    const dest = pendingLeave ?? "/today";
+    setPendingLeave(null);
+    router.push(dest);
   }
 
   // Rest countdown. Rings the bell when it reaches zero.
@@ -512,7 +553,7 @@ function LogWorkoutInner() {
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
-          <button onClick={() => router.push("/today")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
+          <button onClick={() => guardedLeave("/today")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
           <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
         </div>
         {started && !showFeedback && (
@@ -662,6 +703,25 @@ function LogWorkoutInner() {
               <button onClick={() => setConfirmStop(false)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
               <button onClick={doFinish} disabled={saving} style={{ flex: 1, padding: "12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Finish anyway</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Leaving mid-session — offer to complete instead of losing the session */}
+      {pendingLeave !== null && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "20px" }}
+          onClick={() => setPendingLeave(null)}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "360px", width: "100%", textAlign: "center" }}>
+            <div style={{ fontSize: "34px" }}>🏋️</div>
+            <h2 style={{ fontSize: "17px", fontWeight: 700, color: "#111827", margin: "6px 0 8px" }}>Complete this session?</h2>
+            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+              You&apos;ve started this workout but haven&apos;t finished. Do you want to log and complete it now?
+            </p>
+            <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
+              <button onClick={() => setPendingLeave(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep training</button>
+              <button onClick={() => { setPendingLeave(null); doFinish(); }} disabled={saving} style={{ flex: 1, padding: "12px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>Complete session</button>
+            </div>
+            <button onClick={leaveWithoutSaving} style={{ width: "100%", padding: "10px", background: "transparent", border: "none", color: "#dc2626", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Leave without saving</button>
           </div>
         </div>
       )}

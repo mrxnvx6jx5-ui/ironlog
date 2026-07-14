@@ -31,7 +31,7 @@ export default function LoginPage() {
             margin: 0,
           }}
         >
-          IronLog
+          GymClub.app
         </h1>
         <p style={{ color: "#6b7280", fontSize: "14px", marginTop: "8px" }}>
           Sign in to track your training

@@ -27,7 +27,7 @@ export default function AppHeader() {
         style={{ color: "#F28500", fontSize: "18px", fontWeight: 600, letterSpacing: "-0.02em", cursor: "pointer", margin: 0 }}
         onClick={() => router.push("/today")}
       >
-        IronLog
+        GymClub.app
       </h1>
       <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
         <button onClick={() => router.push("/generate")} style={secondary}>New Program</button>

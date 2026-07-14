@@ -99,7 +99,7 @@ export default function HistoryPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ironlog-workouts-${dayKey(new Date())}.csv`;
+    a.download = `gymclub-workouts-${dayKey(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

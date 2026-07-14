@@ -17,7 +17,7 @@ export default function AdminSignInPage() {
     >
       <div style={{ textAlign: "center" }}>
         <h1 style={{ fontSize: "20px", fontWeight: 600, color: "#111827", marginBottom: "4px" }}>
-          IronLog admin
+          GymClub.app admin
         </h1>
         <p style={{ color: "#6b7280", fontSize: "13px" }}>
           Sign in with an authorised admin account.

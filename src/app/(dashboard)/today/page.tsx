@@ -74,7 +74,10 @@ export default function TodayPage() {
                   <div style={{ fontSize: "16px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
                   {s.programName && <div style={{ fontSize: "12px", color: "#9ca3af" }}>{s.programName}</div>}
                 </div>
-                <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={primary}>Start</button>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
+                  <a href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar" style={{ ...ghost, textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>📅 Add to calendar</a>
+                  <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={primary}>Start</button>
+                </div>
               </div>
             ))}
           </>
