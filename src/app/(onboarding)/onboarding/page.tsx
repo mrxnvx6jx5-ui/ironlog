@@ -11,6 +11,7 @@ import {
   TRAINING_QUALITIES,
   HOME_EQUIPMENT,
   SEXES,
+  LABELS,
 } from "@/lib/onboarding/schema";
 
 type Form = {
@@ -33,36 +34,6 @@ type Form = {
   sex: string;
   ageYears: string;
   bodyweightKg: string;
-};
-
-const LABELS: Record<string, string> = {
-  strength: "Strength",
-  hypertrophy: "Muscle / hypertrophy",
-  fat_loss: "Fat loss",
-  general: "General fitness",
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-  full_gym: "Full gym",
-  home: "Home gym",
-  minimal: "Minimal / bodyweight",
-  low: "Low (1–5)",
-  moderate: "Moderate (6–12)",
-  high: "High (12+)",
-  mixed: "Mixed",
-  chest: "Chest",
-  back: "Back",
-  shoulders: "Shoulders",
-  arms: "Arms",
-  legs: "Legs",
-  glutes: "Glutes",
-  core: "Core",
-  mobility: "Mobility",
-  flexibility: "Flexibility",
-  endurance: "Endurance",
-  power: "Power / explosiveness",
-  balance: "Balance / stability",
-  conditioning: "Conditioning",
 };
 
 const STEPS = ["Goals", "Schedule", "Focus", "Constraints", "Review"];
