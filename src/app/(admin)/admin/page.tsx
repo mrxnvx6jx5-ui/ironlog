@@ -23,9 +23,7 @@ function AdminAccessDenied({ email }: { email: string | null }) {
         <h1 style={{ fontSize: "18px", fontWeight: 700, color: "#111827", margin: "8px 0 6px" }}>No admin access</h1>
         <p style={{ color: "#6b7280", fontSize: "13px", lineHeight: 1.7, marginBottom: "20px" }}>
           You&apos;re signed in as{" "}
-          <span style={{ color: "#111827", fontWeight: 600 }}>{email ?? "this account"}</span>, but this account isn&apos;t an admin. If you should have access, add this email to{" "}
-          <code style={{ background: "#f3f4f6", border: "1px solid #e5e7eb", borderRadius: "4px", padding: "1px 5px", fontSize: "12px", color: "#374151" }}>ADMIN_EMAILS</code>{" "}
-          and redeploy.
+          <span style={{ color: "#111827", fontWeight: 600 }}>{email ?? "this account"}</span>, but this account isn&apos;t an admin.
         </p>
         <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
           <SignOutButton redirectUrl="/admin/sign-in">
