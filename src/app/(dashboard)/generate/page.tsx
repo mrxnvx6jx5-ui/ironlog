@@ -90,7 +90,7 @@ export default function GeneratePage() {
             <p style={{ color: "#6b7280", fontSize: "13px", lineHeight: 1.6, maxWidth: "380px", margin: "0 auto" }}>
               The AI coach is building a periodised block from your preferences, recent workouts and feedback, then plotting it onto your calendar.
               {speed === "detailed"
-                ? " Detailed (Opus) plans are the most thorough and can take up to a minute — hang tight."
+                ? " Detailed (Opus) plans are the most thorough and can take a minute or two — hang tight."
                 : " Quick (Sonnet) plans usually take around 20–30 seconds."}
             </p>
           </div>

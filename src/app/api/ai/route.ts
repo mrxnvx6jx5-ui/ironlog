@@ -11,9 +11,10 @@ const MODELS = {
 } as const;
 type Speed = keyof typeof MODELS;
 
-// Program generation is a long model call; allow up to 60s so it isn't cut off
-// by the default serverless function timeout.
-export const maxDuration = 60;
+// Program generation is a long model call — Opus at high effort can run well
+// past a minute — so give it generous headroom (Vercel caps this to the plan's
+// max). 60s was cutting off the "detailed" (Opus) path.
+export const maxDuration = 300;
 
 const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
