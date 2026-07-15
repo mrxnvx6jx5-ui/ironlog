@@ -5,6 +5,10 @@ import { z } from "zod";
 
 const MODEL = "claude-opus-4-8";
 
+// Program generation is a long model call; allow up to 60s so it isn't cut off
+// by the default serverless function timeout.
+export const maxDuration = 60;
+
 const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
   weeks: z.number().int().min(1).max(16).optional().nullable(),
@@ -45,12 +49,55 @@ export async function POST(request: Request) {
     const { error: authError, userId, db: supabase } = await authed();
     if (authError) return authError;
 
+    const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
+    const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
+    const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
+    const blockFocus = intake.success ? intake.data.focus ?? null : null;
+
+    const fourWeeksAgo = new Date();
+    fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
+
+    // Everything the prompt needs, fetched in parallel — these queries are
+    // independent, so this costs one round-trip's latency instead of five.
     // Layer 1: the active library is the ONLY permitted exercise set.
-    const { data: library } = await supabase
-      .from("LibraryExercise")
-      .select("id, name, category, muscleGroup, equipment")
-      .eq("isActive", true)
-      .order("name", { ascending: true });
+    const [
+      { data: library },
+      { data: programs },
+      { data: feedback },
+      { data: recentLogs },
+      { data: preferences },
+    ] = await Promise.all([
+      supabase
+        .from("LibraryExercise")
+        .select("id, name, category, muscleGroup, equipment")
+        .eq("isActive", true)
+        .order("name", { ascending: true }),
+      supabase
+        .from("Program")
+        .select("*, sessions:Session(*, exercises:Exercise(*))")
+        .eq("userId", userId)
+        .order("createdAt", { ascending: false })
+        .limit(1),
+      supabase
+        .from("TrainingFeedback")
+        .select("*")
+        .eq("userId", userId)
+        .gte("date", fourWeeksAgo.toISOString())
+        .order("date", { ascending: false })
+        .limit(10),
+      supabase
+        .from("WorkoutLog")
+        .select("*, sets:SetLog(*)")
+        .eq("userId", userId)
+        .order("date", { ascending: false })
+        .limit(5),
+      supabase
+        .from("UserPreferences")
+        .select("*")
+        .eq("userId", userId)
+        .maybeSingle(),
+    ]);
+
     if (!library || library.length === 0) {
       return NextResponse.json({ error: "The exercise library is empty — an admin must add exercises before a program can be generated." }, { status: 409 });
     }
@@ -59,42 +106,6 @@ export async function POST(request: Request) {
     const catalogue = library
       .map((e) => `${e.id} | ${e.name} [${e.muscleGroup ?? "-"} / ${e.equipment ?? "-"}]`)
       .join("\n");
-
-    const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
-    const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
-    const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
-    const blockFocus = intake.success ? intake.data.focus ?? null : null;
-
-    const { data: programs } = await supabase
-      .from("Program")
-      .select("*, sessions:Session(*, exercises:Exercise(*))")
-      .eq("userId", userId)
-      .order("createdAt", { ascending: false })
-      .limit(1);
-
-    const fourWeeksAgo = new Date();
-    fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
-
-    const { data: feedback } = await supabase
-      .from("TrainingFeedback")
-      .select("*")
-      .eq("userId", userId)
-      .gte("date", fourWeeksAgo.toISOString())
-      .order("date", { ascending: false })
-      .limit(10);
-
-    const { data: recentLogs } = await supabase
-      .from("WorkoutLog")
-      .select("*, sets:SetLog(*)")
-      .eq("userId", userId)
-      .order("date", { ascending: false })
-      .limit(5);
-
-    const { data: preferences } = await supabase
-      .from("UserPreferences")
-      .select("*")
-      .eq("userId", userId)
-      .maybeSingle();
 
     const currentProgram = programs?.[0];
     const avgFeedback = feedback && feedback.length > 0 ? {

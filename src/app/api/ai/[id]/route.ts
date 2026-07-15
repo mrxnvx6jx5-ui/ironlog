@@ -1,5 +1,6 @@
 import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { blockSchedule, nextMonday } from "@/lib/programs/schedule";
 
 export async function POST(
@@ -76,39 +77,40 @@ export async function POST(
       return NextResponse.json({ error: programError.message }, { status: 500 });
     }
 
-    // Create sessions and exercises, capturing each session's id by order.
+    // Build the whole session/section/exercise tree in memory with
+    // client-generated ids, then bulk-insert each level in a single round-trip
+    // (FK order: sessions → sections → exercises). This replaces ~one insert per
+    // row (which could be 100+ sequential round-trips for a full block).
     const sessionIds: string[] = [];
-    for (const [sessionIdx, session] of parsed.sessions.entries()) {
-      const { data: dbSession } = await supabase
-        .from("Session")
-        .insert({ programId: program.id, name: session.name, order: sessionIdx })
-        .select()
-        .single();
+    const sessionRows: Record<string, unknown>[] = [];
+    const sectionRows: Record<string, unknown>[] = [];
+    const exerciseRows: Record<string, unknown>[] = [];
 
-      if (dbSession) {
-        sessionIds[sessionIdx] = dbSession.id;
+    parsed.sessions.forEach(
+      (session: { name: string; sections?: Array<Record<string, unknown> & { exercises: Array<Record<string, unknown>> }> }, sessionIdx: number) => {
+        const sessionId = randomUUID();
+        sessionIds[sessionIdx] = sessionId;
+        sessionRows.push({ id: sessionId, programId: program.id, name: session.name, order: sessionIdx });
         let exOrder = 0;
-        for (const [secIdx, sec] of (session.sections ?? []).entries()) {
-          const { data: dbSection } = await supabase
-            .from("WorkoutSection")
-            .insert({
-              sessionId: dbSession.id,
-              name: sec.name,
-              type: sec.type || "reps",
-              timeCapSeconds: sec.timeCapSeconds || null,
-              workSeconds: sec.workSeconds || null,
-              restSeconds: sec.restBetweenRoundsSeconds || null,
-              rounds: sec.rounds || null,
-              order: secIdx,
-            })
-            .select()
-            .single();
+        (session.sections ?? []).forEach((sec, secIdx) => {
+          const sectionId = randomUUID();
+          sectionRows.push({
+            id: sectionId,
+            sessionId,
+            name: sec.name,
+            type: sec.type || "reps",
+            timeCapSeconds: sec.timeCapSeconds || null,
+            workSeconds: sec.workSeconds || null,
+            restSeconds: sec.restBetweenRoundsSeconds || null,
+            rounds: sec.rounds || null,
+            order: secIdx,
+          });
           for (const exercise of sec.exercises) {
-            await supabase.from("Exercise").insert({
-              sessionId: dbSession.id,
-              sectionId: dbSection?.id ?? null,
+            exerciseRows.push({
+              sessionId,
+              sectionId,
               libraryExerciseId: exercise.libraryExerciseId,
-              name: libName.get(exercise.libraryExerciseId) as string,
+              name: libName.get(exercise.libraryExerciseId as string) as string,
               sets: exercise.sets,
               warmupSets: exercise.warmupSets || 0,
               reps: exercise.reps,
@@ -118,8 +120,19 @@ export async function POST(
               order: exOrder++,
             });
           }
-        }
-      }
+        });
+      },
+    );
+
+    const { error: sessErr } = await supabase.from("Session").insert(sessionRows);
+    if (sessErr) return NextResponse.json({ error: sessErr.message }, { status: 500 });
+    if (sectionRows.length > 0) {
+      const { error: secErr } = await supabase.from("WorkoutSection").insert(sectionRows);
+      if (secErr) return NextResponse.json({ error: secErr.message }, { status: 500 });
+    }
+    if (exerciseRows.length > 0) {
+      const { error: exErr } = await supabase.from("Exercise").insert(exerciseRows);
+      if (exErr) return NextResponse.json({ error: exErr.message }, { status: 500 });
     }
 
     // Auto-schedule the block onto the calendar with rest days, repeating each
