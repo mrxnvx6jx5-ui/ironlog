@@ -202,6 +202,10 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     const message = await client.messages.create({
       model,
       max_tokens: 16000,
+      // Disable thinking: we want the whole token budget on the JSON program and
+      // to stay under the 60s function limit. (Sonnet runs adaptive thinking by
+      // default when this is omitted, which timed out the "quick" path.)
+      thinking: { type: "disabled" },
       output_config: { effort },
       messages: [
         {
