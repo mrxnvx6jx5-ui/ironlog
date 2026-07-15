@@ -214,8 +214,20 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
           content: `${blockBrief}\n\nAthlete data:\n\n${promptContext}`,
         },
       ],
-      system: systemPrompt,
+      // Cache the large, stable system prefix (methodology instructions + the
+      // exercise-library catalogue, which is deterministic and shared across all
+      // requests). Per-user data lives in `messages` after this breakpoint, so it
+      // doesn't invalidate the cache. Repeat generations on the same model within
+      // the cache window read this prefix at ~0.1x input cost. Cache is
+      // model-scoped, so quick (Sonnet) and detailed (Opus) cache separately.
+      system: [
+        { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+      ],
     });
+
+    // Surface cache activity so it's easy to confirm hits in the logs.
+    const u = message.usage;
+    console.log(`[ai] ${model} tokens in=${u.input_tokens} cacheWrite=${u.cache_creation_input_tokens ?? 0} cacheRead=${u.cache_read_input_tokens ?? 0} out=${u.output_tokens}`);
 
     const rawResponse = message.content.find((b) => b.type === "text")?.text ?? "";
     // Defensive: strip any accidental ```json fences before parsing.
