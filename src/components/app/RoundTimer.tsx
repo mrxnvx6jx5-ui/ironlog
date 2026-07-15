@@ -96,7 +96,6 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   }
 
   const idle = st.phase === "idle" || st.phase === "done";
-  const totalSecs = cfg.rounds * (cfg.sets * cfg.work + Math.max(0, cfg.sets - 1) * cfg.rest) + Math.max(0, cfg.rounds - 1) * cfg.roundRest;
 
   const numField = (label: string, key: keyof TimerConfig, min: number, max: number, step = 5) => (
     <div style={{ flex: "1 1 90px" }}>
@@ -115,7 +114,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
           {PHASE_LABEL[st.phase].toUpperCase()}
         </div>
         <div style={{ fontSize: "52px", fontWeight: 800, fontVariantNumeric: "tabular-nums", color: idle ? "#111827" : "#fff", lineHeight: 1.1 }}>
-          {idle ? fmt(totalSecs) : fmt(st.remaining)}
+          {idle ? "00:00" : fmt(st.remaining)}
         </div>
         <div style={{ fontSize: "13px", color: idle ? "#6b7280" : "rgba(255,255,255,0.9)" }}>
           {idle ? `${cfg.rounds} rounds × ${cfg.sets} sets` : `Round ${st.round}/${cfg.rounds} · Set ${st.set}/${cfg.sets}`}
