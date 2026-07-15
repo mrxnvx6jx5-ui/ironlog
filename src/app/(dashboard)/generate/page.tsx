@@ -22,6 +22,7 @@ export default function GeneratePage() {
   const [blockGoal, setBlockGoal] = useState("");
   const [weeks, setWeeks] = useState(4);
   const [focus, setFocus] = useState("");
+  const [speed, setSpeed] = useState<"quick" | "detailed">("detailed");
 
   useEffect(() => { fetchLogs(); }, []);
 
@@ -36,11 +37,11 @@ export default function GeneratePage() {
     const res = await fetch("/api/ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ blockGoal: blockGoal.trim() || null, weeks, focus: focus.trim() || null }),
+      body: JSON.stringify({ blockGoal: blockGoal.trim() || null, weeks, focus: focus.trim() || null, speed }),
     });
     if (res.ok) {
       const data = await res.json();
-      setDraft({ id: data.generationId, createdAt: new Date().toISOString(), modelVersion: "claude-opus-4-8", status: "draft", programId: null, program: data.program });
+      setDraft({ id: data.generationId, createdAt: new Date().toISOString(), modelVersion: data.model ?? "claude-opus-4-8", status: "draft", programId: null, program: data.program });
     } else {
       try { const d = await res.json(); setError(d.error || "Generation failed"); } catch { setError("Generation failed"); }
     }
@@ -75,13 +76,25 @@ export default function GeneratePage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
         <button onClick={() => router.push("/programs")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
         <h1 style={{ color: "#F28500", fontSize: "18px", fontWeight: "600" }}>New Program</h1>
       </div>
 
       <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
-        {!draft ? (
+        {generating ? (
+          <div style={{ textAlign: "center", padding: "64px 20px" }}>
+            <div style={{ width: "44px", height: "44px", border: "4px solid #f3f4f6", borderTopColor: "#F28500", borderRadius: "50%", margin: "0 auto 20px", animation: "spin 0.8s linear infinite" }} />
+            <h2 style={{ fontSize: "18px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Designing your program…</h2>
+            <p style={{ color: "#6b7280", fontSize: "13px", lineHeight: 1.6, maxWidth: "380px", margin: "0 auto" }}>
+              The AI coach is building a periodised block from your preferences, recent workouts and feedback, then plotting it onto your calendar.
+              {speed === "detailed"
+                ? " Detailed (Opus) plans are the most thorough and can take up to a minute — hang tight."
+                : " Quick (Sonnet) plans usually take around 20–30 seconds."}
+            </p>
+          </div>
+        ) : !draft ? (
           <>
             <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: "1.6" }}>
               The AI coach designs a periodised training block from your preferences, recent workouts and feedback — then plots it onto your calendar with rest days.
@@ -101,6 +114,24 @@ export default function GeneratePage() {
               <label style={labelStyle}>Focus (optional)</label>
               <input value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="e.g. posterior chain, upper body"
                 style={fieldStyle} />
+            </div>
+
+            <div style={{ marginBottom: "20px" }}>
+              <label style={labelStyle}>Generation speed</label>
+              <div style={{ display: "flex", gap: "8px" }}>
+                {([
+                  ["quick", "Quick", "Faster · great quality"],
+                  ["detailed", "Detailed", "Slower · best quality"],
+                ] as const).map(([val, title, sub]) => (
+                  <button key={val} type="button" onClick={() => setSpeed(val)}
+                    style={{ flex: 1, textAlign: "left", padding: "12px 14px", borderRadius: "10px", cursor: "pointer",
+                      border: "1px solid " + (speed === val ? "#F28500" : "#d1d5db"),
+                      background: speed === val ? "rgba(242,133,0,0.06)" : "#fff" }}>
+                    <div style={{ fontSize: "14px", fontWeight: 600, color: speed === val ? "#F28500" : "#111827" }}>{title}</div>
+                    <div style={{ fontSize: "11px", color: "#9ca3af", marginTop: "2px" }}>{sub}</div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button onClick={generate} disabled={generating}

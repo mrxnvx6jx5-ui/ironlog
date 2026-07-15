@@ -3,7 +3,13 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
-const MODEL = "claude-opus-4-8";
+// Speed presets, selectable at program creation. "quick" uses Sonnet (faster
+// turnaround); "detailed" uses Opus (highest-quality periodisation).
+const MODELS = {
+  quick: { model: "claude-sonnet-5", effort: "medium" },
+  detailed: { model: "claude-opus-4-8", effort: "high" },
+} as const;
+type Speed = keyof typeof MODELS;
 
 // Program generation is a long model call; allow up to 60s so it isn't cut off
 // by the default serverless function timeout.
@@ -13,6 +19,7 @@ const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
   weeks: z.number().int().min(1).max(16).optional().nullable(),
   focus: z.string().max(500).optional().nullable(),
+  speed: z.enum(["quick", "detailed"]).optional().nullable(),
 });
 
 // Layer 2: the model returns library id references, never free-text names.
@@ -53,6 +60,8 @@ export async function POST(request: Request) {
     const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
     const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
     const blockFocus = intake.success ? intake.data.focus ?? null : null;
+    const speed: Speed = intake.success && intake.data.speed ? intake.data.speed : "detailed";
+    const { model, effort } = MODELS[speed];
 
     const fourWeeksAgo = new Date();
     fourWeeksAgo.setDate(fourWeeksAgo.getDate() - 28);
@@ -191,9 +200,9 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
 
     const client = new Anthropic();
     const message = await client.messages.create({
-      model: MODEL,
+      model,
       max_tokens: 16000,
-      output_config: { effort: "high" },
+      output_config: { effort },
       messages: [
         {
           role: "user",
@@ -224,7 +233,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       .filter((e) => !validIds.has(e.libraryExerciseId));
     if (invalid.length > 0) {
       await supabase.from("GenerationLog").insert({
-        userId: userId, modelVersion: MODEL, promptContext, rawResponse, status: "rejected", gaps,
+        userId: userId, modelVersion: model, promptContext, rawResponse, status: "rejected", gaps,
       });
       return NextResponse.json({ error: "The AI referenced an exercise outside the library; generation was rejected. Please try again." }, { status: 422 });
     }
@@ -264,7 +273,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       .from("GenerationLog")
       .insert({
         userId: userId,
-        modelVersion: MODEL,
+        modelVersion: model,
         promptContext,
         rawResponse: JSON.stringify(enriched),
         status: "draft",
@@ -279,6 +288,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
 
     return NextResponse.json({
       generationId: generationLog.id,
+      model,
       program: enriched,
     }, { status: 201 });
 
