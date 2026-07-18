@@ -128,6 +128,8 @@ function LogWorkoutInner() {
   const [rest, setRest] = useState<Rest | null>(null);
   // Which exercise's "how to" panel is expanded.
   const [infoOpen, setInfoOpen] = useState<string | null>(null);
+  // Exercise ids whose embedded video has been clicked to play (facade → iframe).
+  const [videoPlaying, setVideoPlaying] = useState<Set<string>>(new Set());
 
   // Start splash + 5s countdown; completion summary; stop confirmation.
   const [started, setStarted] = useState(false);
@@ -501,19 +503,45 @@ function LogWorkoutInner() {
   }
 
   // Prominent, reusable exercise instructions + video, shown on every exercise
-  // layout. Video button is always visible; a 2-line instruction preview sits
-  // under it and expands in place.
+  // layout (single exercises and every member of a superset). A real YouTube
+  // video embeds as a click-to-play object — a thumbnail facade that swaps in
+  // the player iframe only once tapped (cheap when a superset shows several).
+  // Non-embeddable links (e.g. a legacy search URL) fall back to a "Watch
+  // video" link.
   function infoBlock(ex: Exercise) {
     const open = infoOpen === ex.id;
     const instr = ex.library?.instructions;
     const video = ex.library?.videoUrl;
+    const ytId = youTubeId(video);
+    const playing = videoPlaying.has(ex.id);
     if (!instr && !video) {
       return <p style={{ fontSize: "11px", color: "#9ca3af", margin: "0 2px 10px" }}>No instructions recorded for this exercise.</p>;
     }
     return (
       <div style={{ marginBottom: "10px" }}>
+        {video && ytId && (
+          <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", height: 0, borderRadius: "8px", overflow: "hidden", marginBottom: "8px", background: "#000" }}>
+            {playing ? (
+              <iframe
+                src={`https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`}
+                title={`${ex.name} — how to perform`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
+              />
+            ) : (
+              <button
+                onClick={() => setVideoPlaying(prev => new Set(prev).add(ex.id))}
+                title={`Play ${ex.name} video`}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, cursor: "pointer", padding: 0, backgroundImage: `url(https://img.youtube.com/vi/${ytId}/hqdefault.jpg)`, backgroundSize: "cover", backgroundPosition: "center", display: "flex", alignItems: "center", justifyContent: "center" }}
+              >
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "54px", height: "54px", borderRadius: "999px", background: "rgba(242,133,0,0.92)", color: "#fff", fontSize: "22px", boxShadow: "0 2px 10px rgba(0,0,0,0.35)" }}>▶</span>
+              </button>
+            )}
+          </div>
+        )}
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-          {video && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>▶ Watch video</a>}
+          {video && !ytId && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>▶ Watch video</a>}
           {instr && <button onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to ▲" : "ⓘ How to perform ▼"}</button>}
         </div>
         {instr && !open && (
@@ -1036,6 +1064,23 @@ function LogWorkoutInner() {
       )}
     </div>
   );
+}
+
+// Extract a YouTube video id from watch/youtu.be/embed/shorts URLs. Returns null
+// for anything that can't be embedded as a player (e.g. a legacy search link).
+function youTubeId(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") return u.pathname.slice(1).split("/")[0] || null;
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+      if (u.pathname === "/watch") return u.searchParams.get("v");
+      const m = u.pathname.match(/^\/(?:embed|shorts|v)\/([^/?#]+)/);
+      if (m) return m[1];
+    }
+  } catch { /* not a URL */ }
+  return null;
 }
 
 const stepBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", width: "24px", height: "24px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0 };
