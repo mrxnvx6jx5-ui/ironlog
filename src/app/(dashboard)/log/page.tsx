@@ -147,8 +147,6 @@ function LogWorkoutInner() {
   // AMRAP/interval sections mark complete when their timer finishes (or manually).
   const [sectionDone, setSectionDone] = useState<Record<string, boolean>>({});
 
-  // Logging mode: tick each set, or complete a whole exercise in one tap.
-  const [logMode, setLogMode] = useState<"perSet" | "whole">("perSet");
   // Client-side supersets created mid-workout (session-local — not persisted to
   // the program). groupId -> ordered exercise ids performed back-to-back.
   const [supersetGroups, setSupersetGroups] = useState<Record<string, string[]>>({});
@@ -344,8 +342,16 @@ function LogWorkoutInner() {
       const w = (sets[id] || []).filter(s => !s.warmup);
       return w.length > 0 && w.every(s => s.done);
     });
-  function toggleExerciseDone(exId: string) {
-    completeExercises([exId], !allWorkingDone([exId]));
+  // "Log all & next": mark any remaining un-ticked working sets done, then bring
+  // the next exercise/superset block into view. exIds[0] anchors the current
+  // block (see the id={`wb-…`} on each rendered block).
+  function logAllAndNext(exIds: string[]) {
+    completeExercises(exIds, true);
+    if (typeof document === "undefined" || !exIds.length) return;
+    const cur = document.getElementById(`wb-${exIds[0]}`);
+    let next = cur?.nextElementSibling as HTMLElement | null;
+    while (next && !next.hasAttribute("data-workout-block")) next = next.nextElementSibling as HTMLElement | null;
+    (next ?? cur)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Client-side superset grouping (session-local).
@@ -530,7 +536,7 @@ function LogWorkoutInner() {
     const allDone = working.length > 0 && working.every(s => s.done);
     let wi = 0, mi = 0;
     return (
-      <div key={ex.id} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
+      <div key={ex.id} id={`wb-${ex.id}`} data-workout-block style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flexWrap: "wrap" }}>
             {badge && <span style={{ fontSize: "10px", fontWeight: 700, color: badge.color, border: `1px solid ${badge.color}`, borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>{badge.text}</span>}
@@ -561,9 +567,7 @@ function LogWorkoutInner() {
               <div style={{ color: numColor, fontSize: "13px", textAlign: "center", fontWeight: "500" }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
               <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
               <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-              {logMode === "perSet"
-                ? <button onClick={() => toggleSet(ex.id, idx)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
-                : <div style={{ width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", color: set.done ? "#F28500" : "#d1d5db", fontSize: "14px" }}>{set.done ? "✓" : "·"}</div>}
+              <button onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
             </div>
           );
         })}
@@ -571,11 +575,9 @@ function LogWorkoutInner() {
         <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
           <button onClick={() => addRound([ex.id])} style={addBtn}>＋ Add set</button>
           {!groupIdOf(ex.id) && <button onClick={() => openPicker(ex.id)} style={addBtn}>⇄ Superset</button>}
-          {logMode === "whole" && (
-            <button onClick={() => toggleExerciseDone(ex.id)} style={completeBtn(allDone)}>
-              {allDone ? "✓ Completed — tap to undo" : "✓ Complete exercise"}
-            </button>
-          )}
+          <button onClick={() => logAllAndNext([ex.id])} style={completeBtn(allDone)}>
+            {allDone ? "Next exercise ↓" : "✓ Log all & next"}
+          </button>
         </div>
       </div>
     );
@@ -663,7 +665,7 @@ function LogWorkoutInner() {
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
     return (
-      <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "10px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
+      <div id={`wb-${exIds[0]}`} data-workout-block style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "10px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 4px 8px" }}>
           <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             {clientGroupId ? "Superset" : s.label} · one set of each in order, then repeat
@@ -693,9 +695,7 @@ function LogWorkoutInner() {
                   <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
                   <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
                   <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-                  {logMode === "perSet"
-                    ? <button onClick={() => toggleSet(ex.id, i)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
-                    : <div style={{ width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", color: set.done ? "#F28500" : "#d1d5db", fontSize: "14px" }}>{set.done ? "✓" : "·"}</div>}
+                  <button onClick={() => toggleSet(ex.id, i)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
                 </div>
               );
             })}
@@ -705,11 +705,9 @@ function LogWorkoutInner() {
         <div style={{ display: "flex", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
           <button onClick={() => addRound(exIds)} style={addBtn}>＋ Add round</button>
           <button onClick={() => openPicker(exIds[0])} style={addBtn}>＋ Add exercise</button>
-          {logMode === "whole" && (
-            <button onClick={() => completeExercises(exIds, !done)} style={completeBtn(done)}>
-              {done ? "✓ Completed — tap to undo" : "✓ Complete superset"}
-            </button>
-          )}
+          <button onClick={() => logAllAndNext(exIds)} style={completeBtn(done)}>
+            {done ? "Next exercise ↓" : "✓ Log all & next"}
+          </button>
         </div>
       </div>
     );
@@ -801,6 +799,9 @@ function LogWorkoutInner() {
               <>
                 <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "16px" }}>Get ready…</div>
                 <div style={{ fontSize: "110px", fontWeight: 800, color: "#F28500", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
+                <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "20px", maxWidth: "320px", lineHeight: 1.5 }}>
+                  ⌚ Start your watch or wearable now to track your heart rate and activity for this session.
+                </p>
               </>
             )}
           </div>
@@ -864,21 +865,6 @@ function LogWorkoutInner() {
                 {showTimer && <RoundTimer initial={timerInitial} />}
               </div>
             )}
-            {/* Logging mode — tick each set, or complete a whole exercise at once. */}
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
-              <span style={{ fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em" }}>Logging</span>
-              <div style={{ display: "flex", gap: "4px", background: "#f3f4f6", borderRadius: "999px", padding: "3px" }}>
-                {(["perSet", "whole"] as const).map((m) => (
-                  <button key={m} onClick={() => setLogMode(m)}
-                    style={{ padding: "5px 12px", borderRadius: "999px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: 600,
-                      background: logMode === m ? "#fff" : "transparent", color: logMode === m ? "#111827" : "#6b7280",
-                      boxShadow: logMode === m ? "0 1px 2px rgba(0,0,0,0.08)" : "none" }}>
-                    {m === "perSet" ? "Per set" : "Whole exercise"}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* Section tabs — switching only changes what's shown; timers keep running. */}
             {sections.length > 1 && (
               <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
