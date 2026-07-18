@@ -88,3 +88,58 @@ export async function POST(
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
+
+/**
+ * Remove an exercise from a session (e.g. one added mid-workout). Ownership-
+ * scoped, and refuses to delete anything with logged sets so workout history is
+ * never destroyed. Pass the exercise id as ?exerciseId=…
+ */
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id: sessionId } = await params;
+    const { error: authError, userId, db: supabase } = await authed();
+    if (authError) return authError;
+
+    const exerciseId = new URL(request.url).searchParams.get("exerciseId");
+    if (!exerciseId) return NextResponse.json({ error: "exerciseId is required" }, { status: 422 });
+
+    const { data: sess } = await supabase
+      .from("Session")
+      .select("id, userId, program:Program(userId)")
+      .eq("id", sessionId)
+      .maybeSingle();
+    const sessionRow = sess as unknown as { userId: string | null; program: { userId: string } | null } | null;
+    const ownerId = sessionRow?.userId ?? sessionRow?.program?.userId ?? null;
+    if (!sessionRow || ownerId !== userId) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+
+    const { data: ex } = await supabase
+      .from("Exercise")
+      .select("id")
+      .eq("id", exerciseId)
+      .eq("sessionId", sessionId)
+      .maybeSingle();
+    if (!ex) return NextResponse.json({ error: "Exercise not found in this session" }, { status: 404 });
+
+    // Never destroy logged history.
+    const { count } = await supabase
+      .from("SetLog")
+      .select("id", { count: "exact", head: true })
+      .eq("exerciseId", exerciseId);
+    if ((count ?? 0) > 0) {
+      return NextResponse.json({ error: "This exercise has logged sets and can't be removed." }, { status: 409 });
+    }
+
+    const { error } = await supabase.from("Exercise").delete().eq("id", exerciseId).eq("sessionId", sessionId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("DELETE /api/sessions/[id]/exercises error:", err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
