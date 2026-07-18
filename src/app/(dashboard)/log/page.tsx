@@ -350,6 +350,9 @@ function LogWorkoutInner() {
     for (const [gid, ids] of Object.entries(supersetGroups)) if (ids.includes(exId)) return gid;
     return null;
   }
+  // Group two exercises into a superset. Merges into an existing group if either
+  // is already grouped, so you can keep adding partners (3+, a circuit). The
+  // group's first id is the anchor — it decides where the block renders.
   function makeSuperset(aId: string, bId: string) {
     setSupersetGroups(prev => {
       const found = Object.entries(prev).find(([, ids]) => ids.includes(aId) || ids.includes(bId));
@@ -359,7 +362,7 @@ function LogWorkoutInner() {
       }
       return { ...prev, [`g${groupSeq.current++}`]: [aId, bId] };
     });
-    setPickerFor(null);
+    // Keep the picker open so more exercises can be added to the superset.
   }
   function ungroup(gid: string) {
     setSupersetGroups(prev => { const n = { ...prev }; delete n[gid]; return n; });
@@ -688,18 +691,30 @@ function LogWorkoutInner() {
     if (s.type === "superset" || s.key.startsWith("ss-")) return renderSupersetRounds(s);
     // Straight-sets section — render single exercises, collapsing any that the
     // athlete grouped into a client-side superset mid-workout into one block.
+    // Anchor-based so a group always renders as ONE block (pulling in members
+    // from anywhere in the session) and members never silently disappear: the
+    // block appears at the group's first (anchor) exercise; other members are
+    // hidden wherever else they'd render.
+    const exById = new Map((session?.exercises ?? []).map((e) => [e.id, e]));
     const out: React.ReactNode[] = [];
     const seen = new Set<string>();
     for (const ex of s.exercises) {
       if (seen.has(ex.id)) continue;
       const gid = groupIdOf(ex.id);
       if (gid) {
-        const groupExs = (supersetGroups[gid] || [])
-          .map((id) => s.exercises.find((e) => e.id === id))
-          .filter((e): e is Exercise => !!e);
-        if (groupExs.length >= 2) {
+        const memberIds = supersetGroups[gid] || [];
+        const anchorId = memberIds[0];
+        if (ex.id === anchorId) {
+          const groupExs = memberIds.map((id) => exById.get(id)).filter((e): e is Exercise => !!e);
           groupExs.forEach((e) => seen.add(e.id));
-          out.push(<div key={gid}>{renderSupersetRounds({ key: gid, label: "Superset", type: "superset", exercises: groupExs }, gid)}</div>);
+          if (groupExs.length >= 2) {
+            out.push(<div key={gid}>{renderSupersetRounds({ key: gid, label: "Superset", type: "superset", exercises: groupExs }, gid)}</div>);
+            continue;
+          }
+          // Degenerate group (one member left) — fall through to a single card.
+        } else {
+          // Non-anchor member: rendered inside the anchor's block. Hide here.
+          seen.add(ex.id);
           continue;
         }
       }
@@ -921,18 +936,27 @@ function LogWorkoutInner() {
 
       {/* Superset picker — pair with another exercise in the workout, or add one from the library */}
       {pickerFor !== null && session && (() => {
-        const target = session.exercises.find((e) => e.id === pickerFor);
-        const candidates = session.exercises.filter(
-          (e) => e.id !== pickerFor && e.sectionId === (target?.sectionId ?? null) && !groupIdOf(e.id),
-        );
+        // Candidates come from the CURRENT tab's section so a superset always
+        // stays within one tab (prevents grouped exercises drifting to another
+        // section and vanishing). Members already in the group are shown so the
+        // athlete can keep adding more.
+        const sectionExs = sections[currentTab]?.exercises ?? [];
+        const gid = groupIdOf(pickerFor);
+        const memberNames = (gid ? (supersetGroups[gid] || []) : [pickerFor])
+          .map((id) => session.exercises.find((e) => e.id === id)?.name)
+          .filter((n): n is string => !!n);
+        const candidates = sectionExs.filter((e) => e.id !== pickerFor && !groupIdOf(e.id));
         const q = librarySearch.trim().toLowerCase();
         const libResults = (library ?? []).filter((l) => !q || l.name.toLowerCase().includes(q)).slice(0, 40);
         return (
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setPickerFor(null)}>
             <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: "16px 16px 0 0", padding: "18px 18px 24px", maxWidth: "640px", width: "100%", maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827" }}>Superset {target ? `with ${target.name}` : ""}</h2>
-                <button onClick={() => setPickerFor(null)} style={{ background: "transparent", border: "none", fontSize: "20px", color: "#9ca3af", cursor: "pointer", lineHeight: 1 }}>×</button>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px", gap: "8px" }}>
+                <div style={{ minWidth: 0 }}>
+                  <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827" }}>Build a superset</h2>
+                  <p style={{ fontSize: "12px", color: "#6b7280", marginTop: "2px" }}>{memberNames.join(" + ")}{memberNames.length < 2 ? " · add one or more below" : " · add more, or tap Done"}</p>
+                </div>
+                <button onClick={() => setPickerFor(null)} style={{ background: "transparent", border: "none", fontSize: "20px", color: "#9ca3af", cursor: "pointer", lineHeight: 1, flexShrink: 0 }}>×</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
                 {(["session", "library"] as const).map((m) => (
@@ -971,6 +995,9 @@ function LogWorkoutInner() {
                   </>
                 )}
               </div>
+              <button onClick={() => setPickerFor(null)} style={{ marginTop: "12px", padding: "12px", borderRadius: "8px", border: "none", background: "#F28500", color: "#fff", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+                {memberNames.length >= 2 ? "Done" : "Close"}
+              </button>
             </div>
           </div>
         );
