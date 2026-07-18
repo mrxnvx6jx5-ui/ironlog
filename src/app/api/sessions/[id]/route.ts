@@ -20,6 +20,11 @@ export async function GET(
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
+    // Drop ephemeral (mid-workout-added) exercises — they log today but don't
+    // belong to the session template, so they never recur.
+    const s = session as { exercises?: Array<{ ephemeral?: boolean }> };
+    if (Array.isArray(s.exercises)) s.exercises = s.exercises.filter((e) => !e.ephemeral);
+
     return NextResponse.json(session);
   } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

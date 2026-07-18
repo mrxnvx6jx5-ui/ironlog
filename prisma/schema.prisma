@@ -166,6 +166,10 @@ model Exercise {
   supersetGroup     String? // exercises sharing a label are performed as a superset/circuit
   notes             String?
   order             Int     @default(0)
+  // Added mid-workout (e.g. a library exercise pulled in for a superset). The
+  // row exists so its sets can be logged and appear in history, but it is
+  // excluded from the session template, so it never recurs.
+  ephemeral         Boolean @default(false)
 
   session         Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   section         WorkoutSection?  @relation(fields: [sectionId], references: [id], onDelete: SetNull)

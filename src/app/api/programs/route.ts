@@ -25,6 +25,13 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // Ephemeral (mid-workout-added) exercises aren't part of the template.
+    for (const p of (programs ?? []) as Array<{ sessions?: Array<{ exercises?: Array<{ ephemeral?: boolean }> }> }>) {
+      for (const sess of p.sessions ?? []) {
+        if (Array.isArray(sess.exercises)) sess.exercises = sess.exercises.filter((e) => !e.ephemeral);
+      }
+    }
+
     return NextResponse.json(programs);
   } catch (error) {
     console.error("GET /api/programs error:", error);

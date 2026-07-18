@@ -77,6 +77,9 @@ export async function POST(
         loadTarget: parsed.data.loadTarget ?? null,
         restSeconds: parsed.data.restSeconds ?? null,
         order: nextOrder,
+        // Mid-workout addition — excluded from the session template so it logs
+        // today but doesn't recur (see GET filters).
+        ephemeral: true,
       })
       .select("*, library:LibraryExercise(instructions, videoUrl, category)")
       .single();
