@@ -159,6 +159,9 @@ function LogWorkoutInner() {
   const [library, setLibrary] = useState<LibraryPick[] | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
   const [busyAdd, setBusyAdd] = useState(false);
+  // Exercises pulled in from the library this session — the only ones that show
+  // a remove control (program exercises can't be deleted mid-workout).
+  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -394,7 +397,29 @@ function LogWorkoutInner() {
     setSession(prev => (prev ? { ...prev, exercises: [...prev.exercises, created] } : prev));
     setSets(prev => ({ ...prev, [created.id]: Array.from({ length: created.sets }, () => ({ reps: created.reps.split("-")[0], load: created.loadTarget?.toString() || "", done: false, warmup: false })) }));
     setRestByExercise(prev => ({ ...prev, [created.id]: created.restSeconds ?? DEFAULT_REST }));
+    setAddedIds(prev => { const n = new Set(prev); n.add(created.id); return n; });
     makeSuperset(targetExId, created.id);
+  }
+
+  // Remove a mid-workout addition (the DELETE endpoint refuses if it has logged
+  // sets). Drops it from the session, its sets, and any superset it was in.
+  async function removeAddedExercise(exId: string) {
+    if (!session) return;
+    setBusyAdd(true); setError(null);
+    const res = await fetch(`/api/sessions/${session.id}/exercises?exerciseId=${exId}`, { method: "DELETE" });
+    setBusyAdd(false);
+    if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error || "Could not remove exercise."); return; }
+    setSession(prev => (prev ? { ...prev, exercises: prev.exercises.filter(e => e.id !== exId) } : prev));
+    setSets(prev => { const n = { ...prev }; delete n[exId]; return n; });
+    setSupersetGroups(prev => {
+      const n: Record<string, string[]> = {};
+      for (const [gid, ids] of Object.entries(prev)) {
+        const kept = ids.filter(id => id !== exId);
+        if (kept.length >= 2) n[gid] = kept; // a group of 1 dissolves back to a single card
+      }
+      return n;
+    });
+    setAddedIds(prev => { const n = new Set(prev); n.delete(exId); return n; });
   }
 
   const isRoundsType = (t?: string) => t === "amrap" || t === "interval";
@@ -510,6 +535,7 @@ function LogWorkoutInner() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flexWrap: "wrap" }}>
             {badge && <span style={{ fontSize: "10px", fontWeight: 700, color: badge.color, border: `1px solid ${badge.color}`, borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>{badge.text}</span>}
             <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: 600 }}>{ex.name}</h3>
+            {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
             <span style={{ color: "#9ca3af", fontSize: "11px" }}>REST</span>
@@ -648,7 +674,10 @@ function LogWorkoutInner() {
         {/* Prominent instructions / video for each exercise in the superset. */}
         {s.exercises.map((ex) => (
           <div key={`vi-${ex.id}`} style={{ padding: "0 2px 4px" }}>
-            <div style={{ fontSize: "12px", fontWeight: 600, color: "#111827", marginBottom: "2px" }}>{ex.name}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "2px" }}>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "#111827" }}>{ex.name}</span>
+              {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
+            </div>
             {infoBlock(ex)}
           </div>
         ))}
@@ -1029,6 +1058,7 @@ const addBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1
 const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" };
 const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, color: "#4169E1", cursor: "pointer" };
 const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "12px 14px", marginBottom: "6px", cursor: "pointer" };
+const removeBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(220,38,38,0.3)", borderRadius: "6px", color: "#dc2626", fontSize: "11px", fontWeight: 600, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" };
 function completeBtn(done: boolean): React.CSSProperties {
   return { flex: "1 1 auto", minWidth: "160px", padding: "10px", borderRadius: "8px", fontSize: "13px", fontWeight: 700, cursor: "pointer", border: "1px solid #16a34a", background: done ? "#16a34a" : "rgba(22,163,74,0.08)", color: done ? "#fff" : "#16a34a" };
 }
