@@ -16,6 +16,41 @@ type Speed = keyof typeof MODELS;
 // max). 60s was cutting off the "detailed" (Opus) path.
 export const maxDuration = 300;
 
+// Maps a user's home-gym items (UserPreferences.homeEquipment) to the
+// LibraryExercise.equipment categories they unlock. Items that only *enable*
+// barbell/dumbbell work (bench, rack) or have no library equipment category
+// (jump rope, foam roller) map to nothing — bodyweight is always available.
+const HOME_EQUIPMENT_TO_LIBRARY: Record<string, string[]> = {
+  // A loaded barbell setup covers the whole bar family (plus plates); trap/EZ
+  // bars are the same movement class. Smith and selectorised machines are NOT
+  // included — those stay full-gym only.
+  barbell: ["barbell", "trapbar", "ezbar", "ez_bar", "plate"],
+  dumbbells: ["dumbbell"],
+  kettlebells: ["kettlebell"],
+  resistance_bands: ["bands"],
+  cable_machine: ["cable"],
+};
+
+type PrefsLike = { equipment?: string | null; homeEquipment?: string[] | null } | null;
+
+/**
+ * The set of LibraryExercise.equipment values the athlete can train with, or
+ * `null` when no filtering should apply (full gym, or unknown preferences).
+ * Bodyweight is always included; exercises with a null equipment value (e.g.
+ * mobility/cardio) are never filtered out (handled by the caller).
+ */
+function allowedEquipment(prefs: PrefsLike): Set<string> | null {
+  if (!prefs || !prefs.equipment || prefs.equipment === "full_gym") return null;
+  const allowed = new Set<string>(["bodyweight"]);
+  if (prefs.equipment === "home") {
+    for (const item of prefs.homeEquipment ?? []) {
+      for (const libEq of HOME_EQUIPMENT_TO_LIBRARY[item] ?? []) allowed.add(libEq);
+    }
+  }
+  // "minimal" → bodyweight only (already in the set).
+  return allowed;
+}
+
 const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
   weeks: z.number().int().min(1).max(16).optional().nullable(),
@@ -111,9 +146,22 @@ export async function POST(request: Request) {
     if (!library || library.length === 0) {
       return NextResponse.json({ error: "The exercise library is empty — an admin must add exercises before a program can be generated." }, { status: 409 });
     }
-    const libraryById = new Map(library.map((e) => [e.id as string, e]));
+
+    // Restrict the catalogue to equipment the athlete actually has. This both
+    // shrinks the (large, per-request) prompt and enforces equipment at the
+    // validation layer — the AI can only reference ids we send. Exercises with
+    // no equipment tag (mobility/cardio/bodyweight) are always kept. Fall back
+    // to the full library if a filter would leave nothing to program with.
+    const allowed = allowedEquipment(preferences as PrefsLike);
+    const filtered = allowed
+      ? library.filter((e) => e.equipment == null || allowed.has(e.equipment as string))
+      : library;
+    const effectiveLibrary = filtered.length > 0 ? filtered : library;
+    console.log(`[ai] library ${library.length} -> ${effectiveLibrary.length} usable (equipment=${(preferences as PrefsLike)?.equipment ?? "n/a"})`);
+
+    const libraryById = new Map(effectiveLibrary.map((e) => [e.id as string, e]));
     const validIds = new Set(libraryById.keys());
-    const catalogue = library
+    const catalogue = effectiveLibrary
       .map((e) => `${e.id} | ${e.name} [${e.muscleGroup ?? "-"} / ${e.equipment ?? "-"}]`)
       .join("\n");
 
