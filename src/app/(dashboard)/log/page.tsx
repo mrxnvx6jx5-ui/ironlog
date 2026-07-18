@@ -13,6 +13,7 @@ type Session = { id: string; name: string; exercises: Exercise[]; sections?: Ses
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
+type LibraryPick = { id: string; name: string; muscleGroup?: string | null; equipment?: string | null };
 
 const DEFAULT_REST = 90;
 
@@ -145,6 +146,19 @@ function LogWorkoutInner() {
   const [roundEx, setRoundEx] = useState<Record<string, { reps: string; load: string }>>({});
   // AMRAP/interval sections mark complete when their timer finishes (or manually).
   const [sectionDone, setSectionDone] = useState<Record<string, boolean>>({});
+
+  // Logging mode: tick each set, or complete a whole exercise in one tap.
+  const [logMode, setLogMode] = useState<"perSet" | "whole">("perSet");
+  // Client-side supersets created mid-workout (session-local — not persisted to
+  // the program). groupId -> ordered exercise ids performed back-to-back.
+  const [supersetGroups, setSupersetGroups] = useState<Record<string, string[]>>({});
+  const groupSeq = useRef(0);
+  // Library picker (for adding a superset partner from the catalogue).
+  const [pickerFor, setPickerFor] = useState<string | null>(null); // exId we're pairing with
+  const [pickerMode, setPickerMode] = useState<"session" | "library">("session");
+  const [library, setLibrary] = useState<LibraryPick[] | null>(null);
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [busyAdd, setBusyAdd] = useState(false);
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
@@ -294,6 +308,92 @@ function LogWorkoutInner() {
     setRest(r => (r ? { ...r, remaining: Math.max(0, r.remaining + delta) } : r));
   }
 
+  // Append one working set to each of the given exercises (a "round" for a
+  // superset; a single set for a lone exercise), pre-filled from the last set.
+  function addRound(exIds: string[]) {
+    setSets(prev => {
+      const next = { ...prev };
+      for (const exId of exIds) {
+        const arr = prev[exId] || [];
+        const lastWork = [...arr].reverse().find(s => !s.warmup);
+        next[exId] = [...arr, { reps: lastWork?.reps ?? "", load: lastWork?.load ?? "", done: false, warmup: false }];
+      }
+      return next;
+    });
+  }
+
+  // Whole-exercise logging: set every working set of the given exercises done
+  // (or not), starting a rest when marking complete.
+  function completeExercises(exIds: string[], done: boolean) {
+    setSets(prev => {
+      const next = { ...prev };
+      for (const id of exIds) next[id] = (prev[id] || []).map(s => (s.warmup ? s : { ...s, done }));
+      return next;
+    });
+    if (done && exIds.length) {
+      primeAudio();
+      const total = restByExercise[exIds[0]] ?? DEFAULT_REST;
+      if (total > 0) { playRestStart(); setRest({ exId: exIds[0], remaining: total, total }); }
+    }
+  }
+  const allWorkingDone = (exIds: string[]) =>
+    exIds.length > 0 && exIds.every(id => {
+      const w = (sets[id] || []).filter(s => !s.warmup);
+      return w.length > 0 && w.every(s => s.done);
+    });
+  function toggleExerciseDone(exId: string) {
+    completeExercises([exId], !allWorkingDone([exId]));
+  }
+
+  // Client-side superset grouping (session-local).
+  function groupIdOf(exId: string): string | null {
+    for (const [gid, ids] of Object.entries(supersetGroups)) if (ids.includes(exId)) return gid;
+    return null;
+  }
+  function makeSuperset(aId: string, bId: string) {
+    setSupersetGroups(prev => {
+      const found = Object.entries(prev).find(([, ids]) => ids.includes(aId) || ids.includes(bId));
+      if (found) {
+        const [gid, ids] = found;
+        return { ...prev, [gid]: Array.from(new Set([...ids, aId, bId])) };
+      }
+      return { ...prev, [`g${groupSeq.current++}`]: [aId, bId] };
+    });
+    setPickerFor(null);
+  }
+  function ungroup(gid: string) {
+    setSupersetGroups(prev => { const n = { ...prev }; delete n[gid]; return n; });
+  }
+
+  async function openPicker(exId: string) {
+    setPickerFor(exId);
+    setPickerMode("session");
+    setLibrarySearch("");
+    if (!library) {
+      const res = await fetch("/api/library");
+      if (res.ok) { const d = await res.json().catch(() => ({})); setLibrary(d.exercises ?? []); }
+    }
+  }
+
+  // Pull a new exercise from the library and superset it with the target. Note:
+  // this creates a real Exercise row on the session (needed to log it).
+  async function addLibraryPartner(targetExId: string, lib: LibraryPick) {
+    if (!session) return;
+    setBusyAdd(true); setError(null);
+    const target = session.exercises.find(e => e.id === targetExId);
+    const res = await fetch(`/api/sessions/${session.id}/exercises`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ libraryExerciseId: lib.id, sectionId: target?.sectionId ?? null, reps: "10", sets: 3 }),
+    });
+    setBusyAdd(false);
+    if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error || "Could not add exercise."); return; }
+    const created: Exercise = await res.json();
+    setSession(prev => (prev ? { ...prev, exercises: [...prev.exercises, created] } : prev));
+    setSets(prev => ({ ...prev, [created.id]: Array.from({ length: created.sets }, () => ({ reps: created.reps.split("-")[0], load: created.loadTarget?.toString() || "", done: false, warmup: false })) }));
+    setRestByExercise(prev => ({ ...prev, [created.id]: created.restSeconds ?? DEFAULT_REST }));
+    makeSuperset(targetExId, created.id);
+  }
+
   const isRoundsType = (t?: string) => t === "amrap" || t === "interval";
 
   // Working (non-warm-up) sets not yet ticked done. Rounds sections are "done"
@@ -366,17 +466,47 @@ function LogWorkoutInner() {
     router.push("/today");
   }
 
+  // Prominent, reusable exercise instructions + video, shown on every exercise
+  // layout. Video button is always visible; a 2-line instruction preview sits
+  // under it and expands in place.
+  function infoBlock(ex: Exercise) {
+    const open = infoOpen === ex.id;
+    const instr = ex.library?.instructions;
+    const video = ex.library?.videoUrl;
+    if (!instr && !video) {
+      return <p style={{ fontSize: "11px", color: "#9ca3af", margin: "0 2px 10px" }}>No instructions recorded for this exercise.</p>;
+    }
+    return (
+      <div style={{ marginBottom: "10px" }}>
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+          {video && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>▶ Watch video</a>}
+          {instr && <button onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to ▲" : "ⓘ How to perform ▼"}</button>}
+        </div>
+        {instr && !open && (
+          <p style={{ fontSize: "12px", color: "#6b7280", lineHeight: 1.5, margin: "6px 2px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{instr}</p>
+        )}
+        {instr && open && (
+          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "12px", marginTop: "8px" }}>
+            <p style={{ fontSize: "13px", color: "#374151", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
+            {!video && <div style={{ marginTop: "10px", background: "#f3f4f6", border: "1px dashed #d1d5db", borderRadius: "6px", padding: "8px 12px", fontSize: "12px", color: "#9ca3af" }}>🎥 No video available for this exercise</div>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   function renderExerciseCard(ex: Exercise) {
     const badge = roleBadge(ex.role);
+    const arr = sets[ex.id] || [];
+    const working = arr.filter(s => !s.warmup);
+    const allDone = working.length > 0 && working.every(s => s.done);
     let wi = 0, mi = 0;
     return (
       <div key={ex.id} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flexWrap: "wrap" }}>
             {badge && <span style={{ fontSize: "10px", fontWeight: 700, color: badge.color, border: `1px solid ${badge.color}`, borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>{badge.text}</span>}
-            <h3 style={{ color: "#111827", fontSize: "14px", fontWeight: "500" }}>{ex.name}</h3>
-            <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform"
-              style={{ background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "20px", height: "20px", fontSize: "11px", color: "#6b7280", cursor: "pointer", flexShrink: 0, lineHeight: 1, padding: 0 }}>ⓘ</button>
+            <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: 600 }}>{ex.name}</h3>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
             <span style={{ color: "#9ca3af", fontSize: "11px" }}>REST</span>
@@ -386,33 +516,15 @@ function LogWorkoutInner() {
           </div>
         </div>
 
-        {infoOpen === ex.id && (
-          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "12px", marginBottom: "12px" }}>
-            <div style={{ fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "6px" }}>How to perform</div>
-            <p style={{ fontSize: "13px", color: "#374151", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>
-              {ex.library?.instructions || "No instructions recorded for this exercise."}
-            </p>
-            <div style={{ marginTop: "10px" }}>
-              {ex.library?.videoUrl ? (
-                <a href={ex.library.videoUrl} target="_blank" rel="noreferrer"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "6px", padding: "8px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" }}>
-                  ▶ Watch instruction video
-                </a>
-              ) : (
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "#f3f4f6", border: "1px dashed #d1d5db", borderRadius: "6px", padding: "10px 12px", fontSize: "12px", color: "#9ca3af" }}>
-                  🎥 No video available for this exercise
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        {infoBlock(ex)}
+
         <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px", gap: "6px", marginBottom: "6px" }}>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>SET</div>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>REPS</div>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>KG</div>
           <div></div>
         </div>
-        {(sets[ex.id] || []).map((set, idx) => {
+        {arr.map((set, idx) => {
           const label = set.warmup ? `W${++wi}` : `${++mi}`;
           const numColor = set.done ? "#F28500" : set.warmup ? "#4169E1" : "#9ca3af";
           return (
@@ -420,10 +532,22 @@ function LogWorkoutInner() {
               <div style={{ color: numColor, fontSize: "13px", textAlign: "center", fontWeight: "500" }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
               <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
               <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-              <button onClick={() => toggleSet(ex.id, idx)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+              {logMode === "perSet"
+                ? <button onClick={() => toggleSet(ex.id, idx)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+                : <div style={{ width: "36px", height: "36px", display: "flex", alignItems: "center", justifyContent: "center", color: set.done ? "#F28500" : "#d1d5db", fontSize: "14px" }}>{set.done ? "✓" : "·"}</div>}
             </div>
           );
         })}
+
+        <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
+          <button onClick={() => addRound([ex.id])} style={addBtn}>＋ Add set</button>
+          {!groupIdOf(ex.id) && <button onClick={() => openPicker(ex.id)} style={addBtn}>⇄ Superset</button>}
+          {logMode === "whole" && (
+            <button onClick={() => toggleExerciseDone(ex.id)} style={completeBtn(allDone)}>
+              {allDone ? "✓ Completed — tap to undo" : "✓ Complete exercise"}
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -486,34 +610,46 @@ function LogWorkoutInner() {
             </div>
           </div>
         )}
-        {/* Per-round exercise prescription (editable reps/load) */}
+        {/* Per-round exercise prescription (editable reps/load) + instructions */}
         {s.exercises.map((ex) => {
           const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
           return (
-            <div key={ex.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 0", borderBottom: "1px solid #eef0f2" }}>
-              <span style={{ flex: 1, fontSize: "13px", color: "#111827" }}>{ex.name}
-                <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform" style={{ marginLeft: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", color: "#6b7280", cursor: "pointer", lineHeight: 1, padding: 0 }}>ⓘ</button>
-              </span>
-              <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
-              <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+            <div key={ex.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef0f2" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span style={{ flex: 1, fontSize: "13px", fontWeight: 600, color: "#111827" }}>{ex.name}</span>
+                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+              </div>
+              <div style={{ marginTop: "6px" }}>{infoBlock(ex)}</div>
             </div>
           );
         })}
-        {s.exercises.map((ex) => infoOpen === ex.id && (
-          <div key={`i${ex.id}`} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px", marginTop: "8px", fontSize: "12px", color: "#374151", lineHeight: 1.6 }}>{ex.library?.instructions || "No instructions."}</div>
-        ))}
       </div>
     );
   }
 
   // Superset: interleave by round — set 1 of every exercise (in order), then set 2, …
-  function renderSupersetRounds(s: Section) {
+  function renderSupersetRounds(s: Section, clientGroupId?: string) {
     const maxLen = Math.max(0, ...s.exercises.map((ex) => (sets[ex.id] || []).length));
+    const exIds = s.exercises.map((e) => e.id);
+    const done = allWorkingDone(exIds);
     return (
       <div style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "10px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
-        <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em", padding: "2px 4px 10px" }}>
-          {s.label} · superset — do one set of each in order, then repeat
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 4px 8px" }}>
+          <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            {clientGroupId ? "Superset" : s.label} · one set of each in order, then repeat
+          </div>
+          {clientGroupId && <button onClick={() => ungroup(clientGroupId)} title="Split back into separate exercises" style={{ background: "transparent", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", fontSize: "11px", padding: "3px 8px", cursor: "pointer", flexShrink: 0 }}>Ungroup</button>}
         </div>
+
+        {/* Prominent instructions / video for each exercise in the superset. */}
+        {s.exercises.map((ex) => (
+          <div key={`vi-${ex.id}`} style={{ padding: "0 2px 4px" }}>
+            <div style={{ fontSize: "12px", fontWeight: 600, color: "#111827", marginBottom: "2px" }}>{ex.name}</div>
+            {infoBlock(ex)}
+          </div>
+        ))}
+
         {Array.from({ length: maxLen }, (_, i) => (
           <div key={i} style={{ marginBottom: "10px" }}>
             <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", marginBottom: "4px" }}>Round {i + 1}</div>
@@ -522,23 +658,27 @@ function LogWorkoutInner() {
               if (!set) return null;
               return (
                 <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "#fff", border: "1px solid #eef0f2", borderRadius: "6px", padding: "6px 8px" }}>
-                  <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {ex.name}
-                    <button onClick={() => setInfoOpen(infoOpen === ex.id ? null : ex.id)} title="How to perform" style={{ marginLeft: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "50%", width: "18px", height: "18px", fontSize: "10px", color: "#6b7280", cursor: "pointer", lineHeight: 1, padding: 0 }}>ⓘ</button>
-                  </span>
+                  <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
                   <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
                   <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-                  <button onClick={() => toggleSet(ex.id, i)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+                  {logMode === "perSet"
+                    ? <button onClick={() => toggleSet(ex.id, i)} style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+                    : <div style={{ width: "34px", height: "34px", display: "flex", alignItems: "center", justifyContent: "center", color: set.done ? "#F28500" : "#d1d5db", fontSize: "14px" }}>{set.done ? "✓" : "·"}</div>}
                 </div>
               );
             })}
           </div>
         ))}
-        {s.exercises.map((ex) => infoOpen === ex.id && (
-          <div key={`i${ex.id}`} style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px", marginTop: "4px", marginBottom: "8px", fontSize: "12px", color: "#374151", lineHeight: 1.6 }}>
-            <strong>{ex.name}:</strong> {ex.library?.instructions || "No instructions."}
-          </div>
-        ))}
+
+        <div style={{ display: "flex", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
+          <button onClick={() => addRound(exIds)} style={addBtn}>＋ Add round</button>
+          <button onClick={() => openPicker(exIds[0])} style={addBtn}>＋ Add exercise</button>
+          {logMode === "whole" && (
+            <button onClick={() => completeExercises(exIds, !done)} style={completeBtn(done)}>
+              {done ? "✓ Completed — tap to undo" : "✓ Complete superset"}
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -546,7 +686,27 @@ function LogWorkoutInner() {
   function renderSection(s: Section) {
     if (isRoundsType(s.type)) return renderRoundsSection(s);
     if (s.type === "superset" || s.key.startsWith("ss-")) return renderSupersetRounds(s);
-    return s.exercises.map((ex) => renderExerciseCard(ex));
+    // Straight-sets section — render single exercises, collapsing any that the
+    // athlete grouped into a client-side superset mid-workout into one block.
+    const out: React.ReactNode[] = [];
+    const seen = new Set<string>();
+    for (const ex of s.exercises) {
+      if (seen.has(ex.id)) continue;
+      const gid = groupIdOf(ex.id);
+      if (gid) {
+        const groupExs = (supersetGroups[gid] || [])
+          .map((id) => s.exercises.find((e) => e.id === id))
+          .filter((e): e is Exercise => !!e);
+        if (groupExs.length >= 2) {
+          groupExs.forEach((e) => seen.add(e.id));
+          out.push(<div key={gid}>{renderSupersetRounds({ key: gid, label: "Superset", type: "superset", exercises: groupExs }, gid)}</div>);
+          continue;
+        }
+      }
+      seen.add(ex.id);
+      out.push(renderExerciseCard(ex));
+    }
+    return out;
   }
 
   return (
@@ -660,6 +820,21 @@ function LogWorkoutInner() {
                 {showTimer && <RoundTimer initial={timerInitial} />}
               </div>
             )}
+            {/* Logging mode — tick each set, or complete a whole exercise at once. */}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
+              <span style={{ fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em" }}>Logging</span>
+              <div style={{ display: "flex", gap: "4px", background: "#f3f4f6", borderRadius: "999px", padding: "3px" }}>
+                {(["perSet", "whole"] as const).map((m) => (
+                  <button key={m} onClick={() => setLogMode(m)}
+                    style={{ padding: "5px 12px", borderRadius: "999px", border: "none", cursor: "pointer", fontSize: "12px", fontWeight: 600,
+                      background: logMode === m ? "#fff" : "transparent", color: logMode === m ? "#111827" : "#6b7280",
+                      boxShadow: logMode === m ? "0 1px 2px rgba(0,0,0,0.08)" : "none" }}>
+                    {m === "perSet" ? "Per set" : "Whole exercise"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Section tabs — switching only changes what's shown; timers keep running. */}
             {sections.length > 1 && (
               <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
@@ -744,6 +919,63 @@ function LogWorkoutInner() {
         </div>
       )}
 
+      {/* Superset picker — pair with another exercise in the workout, or add one from the library */}
+      {pickerFor !== null && session && (() => {
+        const target = session.exercises.find((e) => e.id === pickerFor);
+        const candidates = session.exercises.filter(
+          (e) => e.id !== pickerFor && e.sectionId === (target?.sectionId ?? null) && !groupIdOf(e.id),
+        );
+        const q = librarySearch.trim().toLowerCase();
+        const libResults = (library ?? []).filter((l) => !q || l.name.toLowerCase().includes(q)).slice(0, 40);
+        return (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setPickerFor(null)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: "16px 16px 0 0", padding: "18px 18px 24px", maxWidth: "640px", width: "100%", maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827" }}>Superset {target ? `with ${target.name}` : ""}</h2>
+                <button onClick={() => setPickerFor(null)} style={{ background: "transparent", border: "none", fontSize: "20px", color: "#9ca3af", cursor: "pointer", lineHeight: 1 }}>×</button>
+              </div>
+              <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
+                {(["session", "library"] as const).map((m) => (
+                  <button key={m} onClick={() => setPickerMode(m)} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid " + (pickerMode === m ? "#F28500" : "#e5e7eb"), background: pickerMode === m ? "rgba(242,133,0,0.06)" : "#fff", color: pickerMode === m ? "#F28500" : "#6b7280", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
+                    {m === "session" ? "In this workout" : "From library"}
+                  </button>
+                ))}
+              </div>
+              {error && <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "8px 12px", color: "#dc2626", fontSize: "12px", marginBottom: "10px" }}>{error}</div>}
+              <div style={{ overflowY: "auto", flex: 1 }}>
+                {pickerMode === "session" ? (
+                  candidates.length === 0 ? (
+                    <p style={{ color: "#9ca3af", fontSize: "13px", padding: "8px 2px" }}>No other exercises in this section to pair with — try adding one from the library.</p>
+                  ) : (
+                    candidates.map((e) => (
+                      <button key={e.id} onClick={() => makeSuperset(pickerFor, e.id)} style={pickRow}>
+                        <span style={{ fontSize: "14px", color: "#111827" }}>{e.name}</span>
+                        <span style={{ fontSize: "12px", color: "#F28500", fontWeight: 600 }}>Pair →</span>
+                      </button>
+                    ))
+                  )
+                ) : (
+                  <>
+                    <input value={librarySearch} onChange={(e) => setLibrarySearch(e.target.value)} placeholder="Search the library…" autoFocus
+                      style={{ width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", marginBottom: "8px", fontFamily: "inherit" }} />
+                    {library === null ? (
+                      <p style={{ color: "#9ca3af", fontSize: "13px", padding: "8px 2px" }}>Loading library…</p>
+                    ) : (
+                      libResults.map((l) => (
+                        <button key={l.id} disabled={busyAdd} onClick={() => addLibraryPartner(pickerFor, l)} style={pickRow}>
+                          <span style={{ fontSize: "14px", color: "#111827" }}>{l.name}<span style={{ color: "#9ca3af", fontSize: "12px" }}>{l.muscleGroup ? ` · ${l.muscleGroup}` : ""}</span></span>
+                          <span style={{ fontSize: "12px", color: "#F28500", fontWeight: 600 }}>{busyAdd ? "…" : "Add →"}</span>
+                        </button>
+                      ))
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Rest timer banner */}
       {rest && !showFeedback && (
         <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#111827", color: "#fff", padding: "14px 20px", boxShadow: "0 -8px 24px rgba(0,0,0,0.15)", zIndex: 20 }}>
@@ -766,6 +998,13 @@ function LogWorkoutInner() {
 
 const stepBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", width: "24px", height: "24px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0 };
 const restBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: 600, padding: "10px 14px", cursor: "pointer" };
+const addBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "8px", color: "#374151", fontSize: "12px", fontWeight: 600, padding: "8px 12px", cursor: "pointer" };
+const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" };
+const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, color: "#4169E1", cursor: "pointer" };
+const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "12px 14px", marginBottom: "6px", cursor: "pointer" };
+function completeBtn(done: boolean): React.CSSProperties {
+  return { flex: "1 1 auto", minWidth: "160px", padding: "10px", borderRadius: "8px", fontSize: "13px", fontWeight: 700, cursor: "pointer", border: "1px solid #16a34a", background: done ? "#16a34a" : "rgba(22,163,74,0.08)", color: done ? "#fff" : "#16a34a" };
+}
 
 export default function LogWorkoutPage() {
   return <Suspense><LogWorkoutInner /></Suspense>;
