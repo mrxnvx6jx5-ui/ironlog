@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci:
-    name: Lint · Type Check · Audit
+    name: Lint · Type Check · Test · Build
     runs-on: ubuntu-latest
 
     steps:
@@ -34,6 +34,9 @@ jobs:
       - name: Generate Prisma client
         run: pnpm exec prisma generate
 
+      - name: Lint
+        run: pnpm lint
+
       - name: Type check
         run: pnpm tsc --noEmit
 
@@ -42,3 +45,9 @@ jobs:
 
       - name: Test with coverage
         run: pnpm test:coverage
+
+      # Last — slowest step, and it catches what tsc alone can't (bad imports,
+      # client/server boundary violations). Runs without any .env: every value
+      # the app needs is read at request time, not build time.
+      - name: Build
+        run: pnpm build

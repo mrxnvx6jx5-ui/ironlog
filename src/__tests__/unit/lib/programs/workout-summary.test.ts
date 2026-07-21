@@ -35,6 +35,69 @@ describe("buildWorkoutSummary", () => {
     expect(out).toContain("Conditioning (Interval — 30s work / 15s rest / 5 rounds)");
   });
 
+  it("falls back to bare section labels when the timing fields are absent", () => {
+    const sections: SummarySection[] = [
+      { id: "a", name: "Finisher", type: "amrap", order: 0 },
+      { id: "b", name: "Conditioning", type: "interval", order: 1 },
+      { id: "c", name: "Arms", type: "superset", order: 2 },
+    ];
+    const exercises: SummaryExercise[] = [
+      ex({ name: "Push-ups", sectionId: "a" }),
+      ex({ name: "Burpees", sectionId: "b" }),
+      ex({ name: "Curl", sectionId: "c" }),
+    ];
+    const out = buildWorkoutSummary(sections, exercises);
+    expect(out).toContain("Finisher (AMRAP)");
+    expect(out).toContain("Conditioning (Interval)");
+    expect(out).toContain("Arms (Superset)");
+  });
+
+  it("includes only the interval fields that are set", () => {
+    const sections: SummarySection[] = [
+      { id: "a", name: "A", type: "interval", workSeconds: 40, order: 0 },
+      { id: "b", name: "B", type: "interval", restSeconds: 20, rounds: 3, order: 1 },
+    ];
+    const out = buildWorkoutSummary(sections, [
+      ex({ name: "Row", sectionId: "a" }),
+      ex({ name: "Ski", sectionId: "b" }),
+    ]);
+    expect(out).toContain("A (Interval — 40s work)");
+    expect(out).toContain("B (Interval — 20s rest / 3 rounds)");
+  });
+
+  it("formats AMRAP caps with a padded seconds component", () => {
+    const sections: SummarySection[] = [{ id: "a", name: "Finisher", type: "amrap", timeCapSeconds: 545, order: 0 }];
+    expect(buildWorkoutSummary(sections, [ex({ name: "Push-ups", sectionId: "a" })])).toContain(
+      "Finisher (AMRAP 9:05)",
+    );
+  });
+
+  it("skips sections that have no exercises", () => {
+    const sections: SummarySection[] = [
+      { id: "s1", name: "Empty", type: "reps", order: 0 },
+      { id: "s2", name: "Main", type: "reps", order: 1 },
+    ];
+    expect(buildWorkoutSummary(sections, [ex({ name: "Squat", sectionId: "s2" })])).toBe("Main\n• Squat — 3×8");
+  });
+
+  it("treats an unknown sectionId as unsectioned", () => {
+    const sections: SummarySection[] = [{ id: "s1", name: "Main", type: "reps", order: 0 }];
+    const exercises: SummaryExercise[] = [
+      ex({ name: "Squat", sectionId: "s1" }),
+      ex({ name: "Curl", sectionId: "ghost" }),
+    ];
+    expect(buildWorkoutSummary(sections, exercises)).toBe("Main\n• Squat — 3×8\n\nExercises\n• Curl — 3×8");
+  });
+
+  it("defaults a missing order to 0 when sorting", () => {
+    const sections: SummarySection[] = [{ id: "s1", name: "Main", type: "reps", order: 0 }];
+    const exercises: SummaryExercise[] = [
+      ex({ name: "Second", sectionId: "s1", order: 1 }),
+      ex({ name: "First", sectionId: "s1", order: null }),
+    ];
+    expect(buildWorkoutSummary(sections, exercises)).toBe("Main\n• First — 3×8\n• Second — 3×8");
+  });
+
   it("puts unsectioned exercises in a trailing Exercises group", () => {
     const sections: SummarySection[] = [{ id: "s1", name: "Main", type: "reps", order: 0 }];
     const exercises: SummaryExercise[] = [

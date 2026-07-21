@@ -37,4 +37,31 @@ describe("buildIcs", () => {
   it("uses CRLF line endings", () => {
     expect(buildIcs(base)).toContain("\r\n");
   });
+
+  it("folds content lines longer than 75 octets, continuations prefixed with a space", () => {
+    // 300 chars of description → one 75-char line plus 74-char continuations.
+    const ics = buildIcs({ ...base, description: "x".repeat(300) });
+    const folded = ics.split("\r\n").filter((l) => l.startsWith("DESCRIPTION:") || l.startsWith(" x"));
+    expect(folded[0]).toHaveLength(75);
+    expect(folded.slice(1).every((l) => l.startsWith(" "))).toBe(true);
+    expect(folded.every((l) => l.length <= 75)).toBe(true);
+    // Unfolding (drop CRLF + leading space) must round-trip to the original.
+    expect(folded.join("").replace(/^DESCRIPTION:/, "").replace(/ /g, "")).toBe("x".repeat(300));
+  });
+
+  it("leaves a line of exactly 75 octets unfolded", () => {
+    const desc = "y".repeat(75 - "DESCRIPTION:".length);
+    const line = buildIcs({ ...base, description: desc }).split("\r\n").find((l) => l.startsWith("DESCRIPTION:"));
+    expect(line).toHaveLength(75);
+    expect(line).toBe(`DESCRIPTION:${desc}`);
+  });
+
+  it("folds a line whose remainder is shorter than a full continuation", () => {
+    // 80 chars → a 75-char head and one short (<74) continuation.
+    const ics = buildIcs({ ...base, description: "z".repeat(80) });
+    const lines = ics.split("\r\n");
+    const head = lines.findIndex((l) => l.startsWith("DESCRIPTION:"));
+    expect(lines[head]).toHaveLength(75);
+    expect(lines[head + 1]).toBe(" " + "z".repeat(80 - (75 - "DESCRIPTION:".length)));
+  });
 });

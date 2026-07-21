@@ -10,6 +10,10 @@ jobs:
     name: OWASP ZAP Full Scan
     runs-on: ubuntu-latest
     permissions:
+      # contents:read is required for the checkout — declaring `permissions` at
+      # all drops every scope not listed, and without it the token can't read a
+      # private repo (checkout fails with "repository not found").
+      contents: read
       issues: write
 
     steps:
