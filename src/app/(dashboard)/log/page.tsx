@@ -5,6 +5,7 @@ import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
+import { useWakeLock } from "@/lib/useWakeLock";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
 type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
@@ -229,6 +230,11 @@ function LogWorkoutInner() {
   // A session is "in progress" once it's started and before the completion
   // screen. While in progress we don't let the user silently walk away.
   const inProgress = started && !showFeedback;
+
+  // Keep the screen awake from the start countdown until the session ends, so
+  // the phone locking mid-set doesn't stall the rest/round timers. Held through
+  // a pause too — the user is still mid-session and expects to come back to it.
+  useWakeLock(countdown !== null || inProgress);
 
   // Guard against abandoning an in-progress session. In-app navigation (the
   // Back button) and the browser back gesture surface the "complete this

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { primeAudio, playRoundEnd } from "@/lib/sound";
+import { useWakeLock } from "@/lib/useWakeLock";
 
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
@@ -18,6 +19,9 @@ export default function AmrapTimer({ seconds, onComplete }: { seconds: number; o
   const [running, setRunning] = useState(false);
 
   useEffect(() => { setRemaining(cap); }, [cap]);
+
+  // Don't let the phone sleep while the AMRAP clock is running.
+  useWakeLock(running);
 
   useEffect(() => {
     if (!running) return;

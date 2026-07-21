@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { primeAudio, playRestEnd, playRoundEnd } from "@/lib/sound";
+import { useWakeLock } from "@/lib/useWakeLock";
 
 export type TimerConfig = {
   work: number; // seconds of work per set
@@ -68,6 +69,9 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   const cfgRef = useRef(cfg);
   useEffect(() => { stRef.current = st; }, [st]);
   useEffect(() => { cfgRef.current = cfg; }, [cfg]);
+
+  // Don't let the phone sleep while the timer is counting.
+  useWakeLock(running);
 
   useEffect(() => {
     if (!running) return;
