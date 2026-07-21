@@ -26,3 +26,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@eslint/js"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 breaks two things downstream: next build can't detect it
+      # ("do not have the required package(s) installed") and eslint-config-next
+      # pins typescript-eslint 8.58, which crashes on it (ModuleKind.Cjs). tsc
+      # itself passes — it's the toolchain around it. Hold until Next.js and
+      # eslint-config-next both support TS 7.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
