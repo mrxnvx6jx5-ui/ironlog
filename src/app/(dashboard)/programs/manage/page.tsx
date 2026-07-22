@@ -13,11 +13,8 @@ export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Program | null>(null);
-  const [showProgramForm, setShowProgramForm] = useState(false);
   const [showSessionForm, setShowSessionForm] = useState(false);
   const [showExerciseForm, setShowExerciseForm] = useState<string | null>(null);
-  const [programName, setProgramName] = useState("");
-  const [programGoal, setProgramGoal] = useState("");
   const [sessionName, setSessionName] = useState("");
   const [exLibId, setExLibId] = useState("");
   const [exSets, setExSets] = useState("3");
@@ -53,23 +50,6 @@ export default function ProgramsPage() {
       .then((d) => setLibrary(d.exercises ?? []))
       .catch(() => {});
   }, []);
-
-  async function createProgram(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true); setError(null);
-    const res = await fetch("/api/programs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: programName.trim(), goal: programGoal.trim() || undefined }),
-    });
-    if (res.ok) {
-      setProgramName(""); setProgramGoal(""); setShowProgramForm(false);
-      await fetchPrograms();
-    } else {
-      const d = await res.json(); setError(d.error || "Failed to create program");
-    }
-    setSaving(false);
-  }
 
   async function createSession(e: React.FormEvent) {
     e.preventDefault();
@@ -186,20 +166,9 @@ export default function ProgramsPage() {
               <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>Programs</h2>
               <div style={{ display: "flex", gap: "8px" }}>
                 <button onClick={() => router.push("/archived")} style={s.ghost}>Archived</button>
-                <button onClick={() => setShowProgramForm(!showProgramForm)} style={s.btn}>{showProgramForm ? "Cancel" : "+ New"}</button>
+                <button onClick={() => router.push("/generate")} style={s.btn}>+ New (AI)</button>
               </div>
             </div>
-
-            {showProgramForm && (
-              <form onSubmit={createProgram} style={{ ...s.card, marginBottom: "16px" }}>
-                <label style={s.label}>Program name *</label>
-                <input value={programName} onChange={e => setProgramName(e.target.value)} placeholder="e.g. 5/3/1 Block A" required style={s.input} />
-                <label style={s.label}>Goal</label>
-                <input value={programGoal} onChange={e => setProgramGoal(e.target.value)} placeholder="e.g. Build strength" style={s.input} />
-                {error && <p style={{ color: "#dc2626", fontSize: "12px", marginBottom: "8px" }}>{error}</p>}
-                <button type="submit" disabled={saving} style={{ ...s.btn, width: "100%", padding: "10px" }}>{saving ? "Creating..." : "Create program"}</button>
-              </form>
-            )}
 
             {loading ? (
               <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>Loading...</p>

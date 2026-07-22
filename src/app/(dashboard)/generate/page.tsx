@@ -1,6 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { estimatedProgramCostAUD } from "@/lib/ai-cost";
+
+const PROGRAM_COST_AUD = estimatedProgramCostAUD();
 
 type GenerationLog = {
   id: string;
@@ -134,9 +137,16 @@ export default function GeneratePage() {
               </div>
             </div>
 
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(242,133,0,0.06)", border: "1px solid rgba(242,133,0,0.2)", borderRadius: "8px", padding: "10px 14px", marginBottom: "12px" }}>
+              <span aria-hidden style={{ fontSize: "15px" }}>💳</span>
+              <span style={{ color: "#9a3412", fontSize: "12px", lineHeight: 1.5 }}>
+                Estimated cost: <strong>~A${PROGRAM_COST_AUD} per program</strong>. Each generation runs the AI coach — you&apos;re only charged when you generate.
+              </span>
+            </div>
+
             <button onClick={generate} disabled={generating}
               style={{ width: "100%", padding: "16px", background: generating ? "#f3f4f6" : "#F28500", color: generating ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: generating ? "not-allowed" : "pointer", marginBottom: "32px" }}>
-              {generating ? "Generating your program..." : "Generate new training block"}
+              {generating ? "Generating your program..." : `Generate new training block · ~A$${PROGRAM_COST_AUD}`}
             </button>
 
             {!loadingLogs && logs.length > 0 && (
