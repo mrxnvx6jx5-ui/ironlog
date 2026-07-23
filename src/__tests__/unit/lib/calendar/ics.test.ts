@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIcs } from "@/lib/calendar/ics";
+import { buildIcs, buildIcsFeed } from "@/lib/calendar/ics";
 
 describe("buildIcs", () => {
   const base = {
@@ -63,5 +63,38 @@ describe("buildIcs", () => {
     const head = lines.findIndex((l) => l.startsWith("DESCRIPTION:"));
     expect(lines[head]).toHaveLength(75);
     expect(lines[head + 1]).toBe(" " + "z".repeat(80 - (75 - "DESCRIPTION:".length)));
+  });
+});
+
+describe("buildIcsFeed", () => {
+  const ev = (n: number) => ({
+    uid: `s${n}@ironlog`,
+    title: `Session ${n}`,
+    description: `Session ${n} body`,
+    date: `2026-07-2${n}`,
+    dtstamp: "20260722T120000Z",
+  });
+
+  it("wraps a single event identically to buildIcs", () => {
+    expect(buildIcsFeed([ev(1)])).toBe(buildIcs(ev(1)));
+  });
+
+  it("emits one VEVENT per session inside a single VCALENDAR", () => {
+    const ics = buildIcsFeed([ev(1), ev(2), ev(3)]);
+    expect(ics.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+    expect(ics.match(/END:VCALENDAR/g)).toHaveLength(1);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(ics.match(/END:VEVENT/g)).toHaveLength(3);
+    expect(ics).toContain("UID:s1@ironlog");
+    expect(ics).toContain("UID:s3@ironlog");
+    // Every VEVENT closes before the calendar does.
+    expect(ics.lastIndexOf("END:VEVENT")).toBeLessThan(ics.indexOf("END:VCALENDAR"));
+  });
+
+  it("still produces a valid empty calendar for no events", () => {
+    const ics = buildIcsFeed([]);
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("END:VCALENDAR");
+    expect(ics).not.toContain("BEGIN:VEVENT");
   });
 });

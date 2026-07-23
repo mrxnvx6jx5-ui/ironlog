@@ -1,4 +1,4 @@
-// Minimal RFC 5545 iCalendar builder for a single all-day event. Pure and
+// Minimal RFC 5545 iCalendar builder for all-day events. Pure and
 // dependency-free so any calendar app (Apple, Google, Outlook) can import the
 // file. Unit tested — keep it deterministic (caller supplies dtstamp).
 
@@ -44,13 +44,9 @@ function nextDayCompact(ymd: string): string {
   return `${dt.getUTCFullYear()}${p(dt.getUTCMonth() + 1)}${p(dt.getUTCDate())}`;
 }
 
-export function buildIcs(ev: CalendarEvent): string {
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//IronLog//Training//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+/** The VEVENT block lines for a single all-day event. */
+function veventLines(ev: CalendarEvent): string[] {
+  return [
     "BEGIN:VEVENT",
     `UID:${ev.uid}`,
     `DTSTAMP:${ev.dtstamp}`,
@@ -59,7 +55,33 @@ export function buildIcs(ev: CalendarEvent): string {
     `SUMMARY:${escapeText(ev.title)}`,
     `DESCRIPTION:${escapeText(ev.description)}`,
     "END:VEVENT",
+  ];
+}
+
+/** Wrap one or more VEVENT blocks in a VCALENDAR envelope. */
+function buildCalendar(events: CalendarEvent[]): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//IronLog//Training//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...events.flatMap(veventLines),
     "END:VCALENDAR",
   ];
   return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+/** A single-event calendar (one VEVENT). */
+export function buildIcs(ev: CalendarEvent): string {
+  return buildCalendar([ev]);
+}
+
+/**
+ * A multi-event calendar (one VEVENT per session) for bulk export — the user
+ * downloads their whole schedule as one file and imports it in one step. An
+ * empty list still yields a valid, empty VCALENDAR.
+ */
+export function buildIcsFeed(events: CalendarEvent[]): string {
+  return buildCalendar(events);
 }

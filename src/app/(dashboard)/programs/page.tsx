@@ -185,9 +185,19 @@ export default function CalendarPage() {
               </div>
               <button onClick={() => setWeekStart((w) => addDays(w, 7))} style={ghost}>Next →</button>
             </div>
-            <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+            <div style={{ display: "flex", gap: "8px", marginBottom: "16px", alignItems: "center" }}>
               <button onClick={() => setWeekStart(startOfWeek(today))} style={isThisWeek ? primarySm : ghost}>This week</button>
               <button onClick={() => setWeekStart(addDays(thisWeekStart, 7))} style={isNextWeek ? primarySm : ghost}>Next week</button>
+              {scheduled.length > 0 && (
+                <a
+                  href="/api/schedule/ics"
+                  download
+                  title="Download every scheduled session as one calendar file and import it into Apple, Google or Outlook"
+                  style={{ ...ghost, marginLeft: "auto", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap" }}
+                >
+                  📅 Download all
+                </a>
+              )}
             </div>
 
             {/* Create a new session in the active program */}
