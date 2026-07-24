@@ -7,7 +7,7 @@ import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
 
-type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null } | null; };
+type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
 type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
 type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; setsPerRound?: number | null; roundRestSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
 type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };
@@ -75,6 +75,46 @@ function roleBadge(role: string | null): { text: string; color: string } | null 
   if (role === "warmup") return { text: "Warm-up", color: "#4169E1" };
   if (role === "core") return { text: "Core lift", color: "#F28500" };
   return null;
+}
+
+const EQUIPMENT_LABELS: Record<string, string> = {
+  barbell: "Barbell", dumbbell: "Dumbbells", kettlebell: "Kettlebell",
+  cable: "Cable", machine: "Machine", bands: "Resistance bands",
+  bodyweight: "Bodyweight", trapbar: "Trap bar", ezbar: "EZ bar",
+  ez_bar: "EZ bar", plate: "Plates",
+};
+
+function titleCase(s: string): string {
+  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Distinct, human-readable equipment used across a session's exercises. */
+function equipmentSummary(exs: Exercise[]): string[] {
+  const seen = new Set<string>();
+  for (const ex of exs) {
+    const eq = ex.library?.equipment;
+    if (eq) seen.add(EQUIPMENT_LABELS[eq] ?? titleCase(eq));
+  }
+  return [...seen].sort();
+}
+
+/** A concise focus line from the muscle groups worked, capped at 20 words. */
+function focusSummary(exs: Exercise[]): string {
+  const order: string[] = [];
+  const seen = new Set<string>();
+  for (const ex of exs) {
+    if (ex.role === "warmup") continue; // warm-ups don't define the focus
+    const m = ex.library?.muscleGroup;
+    if (m && !seen.has(m)) { seen.add(m); order.push(m); }
+  }
+  if (order.length === 0) return "";
+  const labels = order.map((m) => titleCase(m).toLowerCase());
+  const phrase = labels.length === 1
+    ? labels[0]
+    : `${labels.slice(0, -1).join(", ")} & ${labels[labels.length - 1]}`;
+  const text = `Targets ${phrase}.`;
+  const words = text.split(/\s+/);
+  return words.length <= 20 ? text : words.slice(0, 20).join(" ") + "…";
 }
 
 function LogWorkoutInner() {
@@ -640,6 +680,8 @@ function LogWorkoutInner() {
   ];
 
   const sections = session ? sectionsFromSession(session) : [];
+  const focusLine = session ? focusSummary(session.exercises) : "";
+  const equipmentList = session ? equipmentSummary(session.exercises) : [];
   const currentTab = Math.min(activeTab, Math.max(0, sections.length - 1));
   const selectTab = (i: number) => {
     // Prompt when jumping ahead while the current section still has sets to log.
@@ -830,9 +872,28 @@ function LogWorkoutInner() {
               <>
                 <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em" }}>Ready to train</div>
                 <h2 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", margin: "8px 0 2px" }}>{session?.name}</h2>
-                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px" }}>
+                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: focusLine || equipmentList.length ? "14px" : "20px" }}>
                   {session?.exercises.length ?? 0} exercise{(session?.exercises.length ?? 0) === 1 ? "" : "s"} · {sections.length} section{sections.length === 1 ? "" : "s"}
                 </p>
+
+                {focusLine && (
+                  <div style={{ textAlign: "left", marginBottom: "10px" }}>
+                    <div style={{ fontSize: "10px", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "3px" }}>Focus</div>
+                    <p style={{ fontSize: "14px", color: "#374151", margin: 0, lineHeight: 1.4 }}>{focusLine}</p>
+                  </div>
+                )}
+
+                {equipmentList.length > 0 && (
+                  <div style={{ textAlign: "left", marginBottom: "20px" }}>
+                    <div style={{ fontSize: "10px", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "5px" }}>Equipment needed</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {equipmentList.map((eq) => (
+                        <span key={eq} style={{ fontSize: "12px", fontWeight: 600, color: "#374151", background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "999px", padding: "4px 10px" }}>{eq}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div style={{ textAlign: "left", marginBottom: "28px" }}>
                   {sections.map((s) => (
                     <div key={s.key} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px 14px", marginBottom: "10px" }}>
@@ -852,7 +913,7 @@ function LogWorkoutInner() {
               <>
                 <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "16px" }}>Get ready…</div>
                 <div style={{ fontSize: "110px", fontWeight: 800, color: "#F28500", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
-                <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "20px", maxWidth: "320px", lineHeight: 1.5 }}>
+                <p style={{ fontSize: "13px", color: "#6b7280", margin: "20px auto 0", maxWidth: "320px", lineHeight: 1.5, textAlign: "center" }}>
                   ⌚ Start your watch or wearable now to track your heart rate and activity for this session.
                 </p>
               </>

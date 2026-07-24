@@ -12,7 +12,7 @@ export async function GET(
 
     const { data: session, error } = await supabase
       .from("Session")
-      .select(`*, sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category))`)
+      .select(`*, sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category, equipment, muscleGroup))`)
       .eq("id", id)
       .single();
 
