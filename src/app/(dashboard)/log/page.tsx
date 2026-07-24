@@ -331,6 +331,16 @@ function LogWorkoutInner() {
     });
   }
 
+  // Remove one set from an exercise. Keeps at least one set so an exercise is
+  // never left empty (use the exercise-level "Remove" for library-added ones).
+  function removeSet(exId: string, i: number) {
+    setSets(prev => {
+      const arr = prev[exId] || [];
+      if (arr.length <= 1) return prev;
+      return { ...prev, [exId]: arr.filter((_, j) => j !== i) };
+    });
+  }
+
   // Whole-exercise logging: set every working set of the given exercises done
   // (or not), starting a rest when marking complete.
   function completeExercises(exIds: string[], done: boolean) {
@@ -587,21 +597,23 @@ function LogWorkoutInner() {
 
         {infoBlock(ex)}
 
-        <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px", gap: "6px", marginBottom: "6px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px" }}>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>SET</div>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>REPS</div>
           <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>KG</div>
+          <div></div>
           <div></div>
         </div>
         {arr.map((set, idx) => {
           const label = set.warmup ? `W${++wi}` : `${++mi}`;
           const numColor = set.done ? "#F28500" : set.warmup ? "#4169E1" : "#9ca3af";
           return (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(65,105,225,0.05)" : "transparent", borderRadius: "6px" }}>
+            <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(65,105,225,0.05)" : "transparent", borderRadius: "6px" }}>
               <div style={{ color: numColor, fontSize: "13px", textAlign: "center", fontWeight: "500" }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
               <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
               <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
               <button onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+              <button onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
             </div>
           );
         })}
@@ -707,12 +719,17 @@ function LogWorkoutInner() {
           {clientGroupId && <button onClick={() => ungroup(clientGroupId)} title="Split back into separate exercises" style={{ background: "transparent", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", fontSize: "11px", padding: "3px 8px", cursor: "pointer", flexShrink: 0 }}>Ungroup</button>}
         </div>
 
-        {/* Prominent instructions / video for each exercise in the superset. */}
+        {/* Prominent instructions / video for each exercise in the superset,
+            with a per-exercise "add set" (grows just this movement — "Add round"
+            below grows every movement in the block together). */}
         {s.exercises.map((ex) => (
           <div key={`vi-${ex.id}`} style={{ padding: "0 2px 4px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "2px" }}>
               <span style={{ fontSize: "12px", fontWeight: 600, color: "#111827" }}>{ex.name}</span>
-              {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                <button onClick={() => addRound([ex.id])} title={`Add a set of ${ex.name} only`} style={{ ...addBtn, fontSize: "11px", padding: "3px 8px" }}>＋ Set</button>
+                {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
+              </div>
             </div>
             {infoBlock(ex)}
           </div>
@@ -724,12 +741,14 @@ function LogWorkoutInner() {
             {s.exercises.map((ex) => {
               const set = (sets[ex.id] || [])[i];
               if (!set) return null;
+              const exSetCount = (sets[ex.id] || []).length;
               return (
-                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "#fff", border: "1px solid #eef0f2", borderRadius: "6px", padding: "6px 8px" }}>
+                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px 26px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "#fff", border: "1px solid #eef0f2", borderRadius: "6px", padding: "6px 8px" }}>
                   <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
                   <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
                   <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
                   <button onClick={() => toggleSet(ex.id, i)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
+                  <button onClick={() => removeSet(ex.id, i)} disabled={exSetCount <= 1} title={`Remove this set of ${ex.name}`} aria-label="Remove set" style={setDelBtn(exSetCount <= 1)}>✕</button>
                 </div>
               );
             })}
@@ -1092,6 +1111,13 @@ function youTubeId(url?: string | null): string | null {
 const stepBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", width: "24px", height: "24px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0 };
 const restBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: 600, padding: "10px 14px", cursor: "pointer" };
 const addBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "8px", color: "#374151", fontSize: "12px", fontWeight: 600, padding: "8px 12px", cursor: "pointer" };
+// Per-set remove (the ✕ at the end of a set row). Muted so it never competes
+// with the tick; greyed out when only one set remains.
+const setDelBtn = (disabled: boolean): React.CSSProperties => ({
+  background: "transparent", border: "none", borderRadius: "6px", padding: 0,
+  color: disabled ? "#e5e7eb" : "#c0736c", fontSize: "13px", lineHeight: 1,
+  cursor: disabled ? "default" : "pointer",
+});
 const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" };
 const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, color: "#4169E1", cursor: "pointer" };
 const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "12px 14px", marginBottom: "6px", cursor: "pointer" };
