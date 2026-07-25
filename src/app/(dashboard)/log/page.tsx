@@ -12,6 +12,7 @@ type SessionSection = { id: string; name: string; type: string; timeCapSeconds: 
 type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; setsPerRound?: number | null; roundRestSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
 type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
+type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
 type LibraryPick = { id: string; name: string; muscleGroup?: string | null; equipment?: string | null };
@@ -206,26 +207,45 @@ function LogWorkoutInner() {
 
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
-    fetch("/api/sessions/" + sessionId)
-      .then(res => { if (!res.ok) { router.push("/today"); return null; } return res.json(); })
-      .then(data => {
-        if (!data) return;
-        setSession(data);
-        const init: Record<string, SetEntry[]> = {};
-        const restInit: Record<string, number> = {};
-        const roundExInit: Record<string, { reps: string; load: string }> = {};
-        data.exercises.forEach((ex: Exercise) => {
-          const warm: SetEntry[] = Array.from({ length: ex.warmupSets ?? 0 }, () => ({ reps: ex.reps.split("-")[0], load: "", done: false, warmup: true }));
-          const main: SetEntry[] = Array.from({ length: ex.sets }, () => ({ reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "", done: false, warmup: false }));
-          init[ex.id] = [...warm, ...main];
-          restInit[ex.id] = ex.restSeconds ?? DEFAULT_REST;
-          roundExInit[ex.id] = { reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "" };
+    // Fetch the session template and the user's last recorded sets together, so
+    // prefill can prefer last performance over the program target.
+    Promise.all([
+      fetch("/api/sessions/" + sessionId).then(res => (res.ok ? res.json() : null)),
+      fetch(`/api/sessions/${sessionId}/last-sets`)
+        .then(res => (res.ok ? res.json() : { lastByExercise: {} }))
+        .catch(() => ({ lastByExercise: {} })),
+    ]).then(([data, last]) => {
+      if (!data) { router.push("/today"); return; }
+      setSession(data);
+      const lastByExercise: Record<string, LastSet[]> = last?.lastByExercise ?? {};
+      const init: Record<string, SetEntry[]> = {};
+      const restInit: Record<string, number> = {};
+      const roundExInit: Record<string, { reps: string; load: string }> = {};
+      data.exercises.forEach((ex: Exercise) => {
+        const progReps = ex.reps.split("-")[0];
+        const progLoad = ex.loadTarget?.toString() || "";
+        // Warm-ups are always program-based (history only records working sets).
+        const warm: SetEntry[] = Array.from({ length: ex.warmupSets ?? 0 }, () => ({ reps: progReps, load: "", done: false, warmup: true }));
+        // Working sets: prefill from last recorded performance when we have it
+        // (Rule 2 — carries forward any weight the user added last time),
+        // otherwise from the program (Rule 1 — first time this exercise runs).
+        const recorded = lastByExercise[ex.id];
+        const main: SetEntry[] = Array.from({ length: ex.sets }, (_, i) => {
+          if (recorded && recorded.length) {
+            const r = recorded[Math.min(i, recorded.length - 1)];
+            return { reps: String(r.reps), load: r.load ? String(r.load) : "", done: false, warmup: false };
+          }
+          return { reps: progReps, load: progLoad, done: false, warmup: false };
         });
-        setSets(init);
-        setRestByExercise(restInit);
-        setRoundEx(roundExInit);
-        setLoading(false);
+        init[ex.id] = [...warm, ...main];
+        restInit[ex.id] = ex.restSeconds ?? DEFAULT_REST;
+        roundExInit[ex.id] = { reps: progReps, load: progLoad };
       });
+      setSets(init);
+      setRestByExercise(restInit);
+      setRoundEx(roundExInit);
+      setLoading(false);
+    });
   }, [sessionId, router]);
 
   // Profile (sex + bodyweight) for the energy estimate on completion.
@@ -329,7 +349,24 @@ function LogWorkoutInner() {
   }, [restActive, paused]);
 
   function updateSet(exId: string, i: number, field: "reps" | "load", val: string) {
-    setSets(prev => ({ ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, [field]: val } : s) }));
+    setSets(prev => {
+      const arr = prev[exId] || [];
+      // Rule 3: for weightless exercises (no load on any working set), editing
+      // round 1's reps carries down to later rounds that are still mirroring it
+      // (unticked and unchanged from the old round-1 value). Once a later round
+      // is edited by hand it diverges and stops mirroring.
+      const working = arr.filter(s => !s.warmup);
+      const weightless = working.length > 0 && working.every(s => !s.load);
+      const firstWorking = arr.findIndex(s => !s.warmup);
+      const propagate = field === "reps" && weightless && i === firstWorking;
+      const prevReps = arr[i]?.reps;
+      const next = arr.map((s, j) => {
+        if (j === i) return { ...s, [field]: val };
+        if (propagate && j > i && !s.warmup && !s.done && s.reps === prevReps) return { ...s, reps: val };
+        return s;
+      });
+      return { ...prev, [exId]: next };
+    });
   }
 
   function toggleSet(exId: string, i: number) {
