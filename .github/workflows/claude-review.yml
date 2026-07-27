@@ -1,0 +1,100 @@
+name: Claude Code Review
+
+# AI review on every pull request: quality, security, and functional
+# correctness. Read-only — it posts a review comment, never edits code and
+# never blocks merges (advisory by default; see the note at the bottom to make
+# it a required check).
+#
+# Required repo secret: ANTHROPIC_API_KEY
+#
+# Note: Dependabot PRs are skipped — Dependabot runs with its own restricted
+# token that can't read Actions secrets, so the review would error. Add the key
+# under Settings → Secrets → Dependabot and drop the actor check to include them.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A newer push to the same PR cancels an in-flight review.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI review · quality / security / functional
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history so the diff against the base branch resolves
+
+      - name: Review with Claude Code
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Read-only reviewer: no Write/Edit — it cannot change code, only report.
+          claude_args: |
+            --max-turns 40
+            --model claude-sonnet-5
+            --allowedTools "Read,Glob,Grep,Bash"
+          prompt: |
+            You are a senior reviewer for IronLog, a Next.js (App Router,
+            TypeScript, pnpm) app. Review pull request
+            #${{ github.event.pull_request.number }} (base:
+            `${{ github.event.pull_request.base.ref }}`). You have READ-ONLY
+            access — report findings, do not change code.
+
+            First read `AGENTS.md` and `CLAUDE.md`. Get the diff with
+            `gh pr diff ${{ github.event.pull_request.number }}` and read the
+            surrounding code for context. Review ONLY the changed lines (plus
+            what they directly affect) across three dimensions:
+
+            QUALITY
+            - Readability, naming, and consistency with existing conventions in
+              the touched files. Dead code, needless complexity, missed reuse.
+            - Test coverage for new logic (this repo gates CI on lint, tsc, a
+              coverage threshold, and `next build`). Flag untested branches.
+            - This is a customized Next.js — flag any App-Router/API usage that
+              contradicts `node_modules/next/dist/docs/`.
+
+            SECURITY (be specific to this codebase)
+            - **Tenancy**: the Supabase service-role client bypasses RLS, so
+              EVERY query must be scoped by the Clerk user id
+              (`.eq("userId", userId)`). Flag any query missing it.
+            - **Auth**: `userId` must come from `authed()` / the Clerk session,
+              NEVER from the request body or query. Flag any route deriving
+              identity from client input.
+            - API route bodies must be validated with Zod before use.
+            - No secrets/tokens in code, logs, or client bundles; no unsafe
+              `dangerouslySetInnerHTML`, injection (SQL/command), SSRF in
+              server-side `fetch`, or unsafe deserialization.
+
+            FUNCTIONAL
+            - Logic errors, off-by-one, unhandled null/undefined, wrong async
+              handling, race conditions, and edge cases the change introduces.
+            - Regressions: does the change break existing callers or contracts?
+
+            Reporting:
+            - Report only material, high-confidence issues — no style nitpicks
+              or speculative "could refactor" noise. Rank most severe first.
+            - For each: the file and line, the concrete failure scenario, and a
+              suggested fix. Group under the three headings; omit an empty one.
+            - If nothing material is found, say so briefly.
+
+            Post ONE review as an advisory comment (do not approve or request
+            changes) via:
+            `gh pr review ${{ github.event.pull_request.number }} --comment --body "<your markdown>"`.
+            Prefix the body with "🤖 **Claude review**". Keep it focused and
+            skimmable.
