@@ -3,14 +3,14 @@ import { averageCallCostUSD, estimatedProgramCostAUD } from "@/lib/ai-cost";
 
 describe("ai-cost", () => {
   it("averages the raw per-call cost across the two speed presets", () => {
-    // Opus: (22000·5·0.1 + 3000·5 + 8000·25) / 1e6 = 0.226
-    // Sonnet: (22000·2·0.1 + 3000·2 + 8000·10) / 1e6 = 0.0904
-    // mean = 0.1582
-    expect(averageCallCostUSD()).toBeCloseTo(0.1582, 6);
+    // Opus:  (22000·5·0.1 + 3000·5 + 8000·25) / 1e6 = 0.226
+    // Haiku: (22000·1·0.1 + 3000·1 + 8000·5)  / 1e6 = 0.0452
+    // mean = 0.1356
+    expect(averageCallCostUSD()).toBeCloseTo(0.1356, 6);
   });
 
   it("applies a 30% margin, converts to AUD, and rounds UP to a whole dollar", () => {
-    // 0.1582 · 1.30 · 1.53 = 0.3147 → ceil → 1
+    // 0.1356 · 1.30 · 1.53 = 0.2697 → ceil → 1
     expect(estimatedProgramCostAUD()).toBe(1);
   });
 

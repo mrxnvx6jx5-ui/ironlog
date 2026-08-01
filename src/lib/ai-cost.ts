@@ -7,12 +7,12 @@
 // 30% margin, converted to AUD and rounded UP to the next whole dollar.
 
 // USD per 1M tokens, from the Claude pricing reference. The generator offers
-// two speeds (src/app/api/ai/route.ts → MODELS): "quick" runs Sonnet 5,
-// "detailed" runs Opus 4.8. Sonnet 5 is on introductory pricing ($2/$10)
-// through 2026-08-31 — revert to $3/$15 after that.
+// two speeds (src/app/api/ai/route.ts → MODELS): "quick" runs Haiku 4.5,
+// "detailed" runs Opus 4.8. Neither is on introductory pricing, so these rates
+// have no expiry to track.
 const MODEL_PRICING = {
   "claude-opus-4-8": { input: 5, output: 25 }, // detailed
-  "claude-sonnet-5": { input: 2, output: 10 }, // quick (intro pricing)
+  "claude-haiku-4-5": { input: 1, output: 5 }, // quick
 } as const;
 
 // Cache reads bill at ~0.1x the input rate.

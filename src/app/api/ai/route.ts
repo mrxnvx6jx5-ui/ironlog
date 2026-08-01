@@ -3,10 +3,14 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 
-// Speed presets, selectable at program creation. "quick" uses Sonnet (faster
-// turnaround); "detailed" uses Opus (highest-quality periodisation).
+// Speed presets, selectable at program creation. "quick" uses Haiku (fastest
+// and cheapest); "detailed" uses Opus (highest-quality periodisation).
+//
+// `effort` is null on the quick path deliberately: Haiku 4.5 predates the
+// effort parameter and rejects `output_config.effort` with a 400. See the
+// request builder below, which also skips `thinking` for the same reason.
 const MODELS = {
-  quick: { model: "claude-sonnet-5", effort: "medium" },
+  quick: { model: "claude-haiku-4-5", effort: null },
   detailed: { model: "claude-opus-4-8", effort: "high" },
 } as const;
 type Speed = keyof typeof MODELS;
@@ -248,14 +252,21 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     ].filter(Boolean).join(" ");
 
     const client = new Anthropic();
+
+    // Reasoning controls only apply to the models that have them. Opus 4.8 runs
+    // adaptive thinking unless told otherwise, and we want the whole token
+    // budget on the JSON program rather than on reasoning — so thinking is
+    // disabled and effort set explicitly. Haiku 4.5 predates both: omitting
+    // `thinking` already means no thinking, and `output_config.effort` is
+    // rejected with a 400, so the quick path sends neither.
+    const reasoning = effort
+      ? { thinking: { type: "disabled" as const }, output_config: { effort } }
+      : {};
+
     const message = await client.messages.create({
       model,
       max_tokens: 16000,
-      // Disable thinking: we want the whole token budget on the JSON program and
-      // to stay under the 60s function limit. (Sonnet runs adaptive thinking by
-      // default when this is omitted, which timed out the "quick" path.)
-      thinking: { type: "disabled" },
-      output_config: { effort },
+      ...reasoning,
       messages: [
         {
           role: "user",
@@ -267,7 +278,9 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       // requests). Per-user data lives in `messages` after this breakpoint, so it
       // doesn't invalidate the cache. Repeat generations on the same model within
       // the cache window read this prefix at ~0.1x input cost. Cache is
-      // model-scoped, so quick (Sonnet) and detailed (Opus) cache separately.
+      // model-scoped, so quick (Haiku) and detailed (Opus) cache separately.
+      // The prefix is ~22k tokens, comfortably over Haiku 4.5's 4096-token
+      // minimum cacheable prefix (higher than the Opus/Sonnet models').
       system: [
         { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
       ],
