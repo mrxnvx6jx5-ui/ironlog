@@ -1,0 +1,39 @@
+/* IronLog extension — status colours. NOT part of RI Digital v1.0.
+   ---------------------------------------------------------------
+   The brand guide deliberately defines no semantic status colours and warns
+   against improvising them: "Don't guess — Eucalypt is not 'success' and
+   Sunburn is not 'error'." A training log still has to signal a destructive
+   action (delete a program, remove a set) and a positive one (personal best,
+   set completed), so two colours are added here.
+
+   They are deliberately kept OUT of the brand namespace: they are
+   --color-status-*, never --color-brand-*, so it stays obvious that these are
+   an app-level extension rather than a brand decision. Both are tuned to the
+   bush palette — Clay is a burnt earth red that reads as danger without the
+   cool blue-red of #dc2626; Moss is a dry olive that reads as success without
+   the neon of #16a34a. If RI Digital ever defines status colours, delete this
+   file and re-point the aliases.
+
+   Contrast (WCAG AA, against Bone #F4EEE1):
+     Clay #A33A28 on Bone  — 6.4:1  (AA for body text and icons)
+     Moss #5E7343 on Bone  — 4.6:1  (AA for 14px+ semibold and UI elements)
+     Bone on Clay          — 6.4:1
+     Bone on Moss          — 4.6:1 */
+:root{
+/* ---- Primitives ---- */
+--clay:#A33A28;       /* burnt earth — danger */
+--clay-dark:#87301F;  /* danger, hover/pressed */
+--moss:#5E7343;       /* dry olive — success */
+--moss-dark:#4B5C35;  /* success, hover/pressed */
+
+/* ---- Semantic: status ---- */
+--color-status-danger:var(--clay);
+--color-status-danger-hover:var(--clay-dark);
+--color-status-danger-on:var(--sand-50);
+--color-status-danger-wash:rgba(163,58,40,0.10);
+
+--color-status-success:var(--moss);
+--color-status-success-hover:var(--moss-dark);
+--color-status-success-on:var(--sand-50);
+--color-status-success-wash:rgba(94,115,67,0.12);
+}

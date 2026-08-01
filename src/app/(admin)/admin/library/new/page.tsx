@@ -2,6 +2,8 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Button, Input, Select, Textarea, Link } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 const CATEGORIES = ["resistance", "cardio", "plyometric", "mobility", "conditioning", "olympic", "core"];
 const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core", "adductors", "neck", "full_body"];
@@ -47,60 +49,59 @@ function NewExerciseForm() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "40px 24px 80px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "20px" }}>
-          <h1 style={{ fontSize: "22px", fontWeight: 600, color: "#111827" }}>New exercise</h1>
-          <a href="/admin/library" style={{ fontSize: "13px", color: "#F28500" }}>← Library</a>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--gap-section)", gap: "var(--space-3)" }}>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>New exercise</h1>
+          <Link href="/admin/library" style={{ fontSize: "var(--text-label-size)" }}>Library</Link>
         </div>
 
-        {error && <div style={errorBox}>{error}</div>}
+        {error && <Notice tone="danger">{error}</Notice>}
 
         <form onSubmit={submit} style={card}>
-          <Field label="Name *">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Incline Cable Fly" required style={input} />
-          </Field>
+          <Input
+            label="Name *"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Incline Cable Fly"
+            required
+            wrapperStyle={fieldGap}
+          />
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-            <Field label="Category *">
-              <select value={category} onChange={(e) => setCategory(e.target.value)} required style={input}>
-                <option value="" disabled>Select…</option>
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label="Muscle group *">
-              <select value={muscleGroup} onChange={(e) => setMuscleGroup(e.target.value)} required style={input}>
-                <option value="" disabled>Select…</option>
-                {MUSCLES.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </Field>
+            <Select label="Category *" value={category} onChange={(e) => setCategory(e.target.value)} required wrapperStyle={fieldGap}>
+              <option value="" disabled>Select…</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+            <Select label="Muscle group *" value={muscleGroup} onChange={(e) => setMuscleGroup(e.target.value)} required wrapperStyle={fieldGap}>
+              <option value="" disabled>Select…</option>
+              {MUSCLES.map((m) => <option key={m} value={m}>{m}</option>)}
+            </Select>
           </div>
-          <Field label="Equipment (optional)">
-            <select value={equipment} onChange={(e) => setEquipment(e.target.value)} style={input}>
-              <option value="">—</option>
-              {EQUIPMENT.map((eq) => <option key={eq} value={eq}>{eq}</option>)}
-            </select>
-          </Field>
-          <Field label="Instructions / key points *">
-            <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} required rows={5}
-              placeholder="How to perform it — the key coaching points." style={{ ...input, resize: "vertical" }} />
-          </Field>
-          <Field label="Instruction video URL (optional)">
-            <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://…" style={input} />
-          </Field>
-          <button type="submit" disabled={saving || !canSave} style={{ ...primary, width: "100%", opacity: saving || !canSave ? 0.6 : 1, cursor: saving || !canSave ? "not-allowed" : "pointer" }}>
+          <Select label="Equipment (optional)" value={equipment} onChange={(e) => setEquipment(e.target.value)} wrapperStyle={fieldGap}>
+            <option value="">—</option>
+            {EQUIPMENT.map((eq) => <option key={eq} value={eq}>{eq}</option>)}
+          </Select>
+          <Textarea
+            label="Instructions / key points *"
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            required
+            rows={5}
+            placeholder="How to perform it — the key coaching points."
+            wrapperStyle={fieldGap}
+          />
+          <Input
+            label="Instruction video URL (optional)"
+            value={videoUrl}
+            onChange={(e) => setVideoUrl(e.target.value)}
+            placeholder="https://…"
+            wrapperStyle={fieldGap}
+          />
+          <Button type="submit" variant="primary" disabled={saving || !canSave} fullWidth style={{ marginTop: "6px" }}>
             {saving ? "Adding…" : "Add to library"}
-          </button>
+          </Button>
         </form>
       </div>
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: "16px" }}>
-      <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#111827", marginBottom: "6px" }}>{label}</label>
-      {children}
     </div>
   );
 }
@@ -109,7 +110,5 @@ export default function NewExercisePage() {
   return <Suspense><NewExerciseForm /></Suspense>;
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "22px" };
-const input: React.CSSProperties = { width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", fontFamily: "inherit", background: "#fff" };
-const primary: React.CSSProperties = { padding: "12px 24px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 600, marginTop: "6px" };
-const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
+const card: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", padding: "var(--pad-tile)" };
+const fieldGap: React.CSSProperties = { marginBottom: "var(--space-3)" };

@@ -1,0 +1,28 @@
+/* RI Digital Design System — spacing tokens.
+   Copied verbatim from the design-system project (tokens/spacing.css).
+   Do not hand-edit: re-pull from the project instead. */
+:root{
+/* Base-8 rhythm, with the guide's own named steps */
+--space-1:4px;
+--space-2:8px;
+--space-3:16px;
+--space-4:24px;
+--space-5:32px;
+--space-6:40px;
+--space-7:48px;
+--space-8:64px;
+--space-10:80px;
+--space-12:96px;
+
+/* Applied rhythm */
+--gap-inline:10px;      /* pills, chips, icon+label */
+--gap-card:16px;        /* card grid gutter */
+--gap-section:20px;
+--pad-card:26px;        /* content card padding */
+--pad-panel:32px;       /* demo / well padding */
+--pad-tile:22px;        /* small tile padding */
+--section-y:44px;       /* vertical rhythm between doc sections */
+--layout-max:1240px;    /* document max width */
+--layout-measure:640px; /* comfortable reading measure */
+--sidebar-w:250px;
+}

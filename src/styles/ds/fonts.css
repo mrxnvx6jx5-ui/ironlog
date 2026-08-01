@@ -1,0 +1,13 @@
+/* RI Digital Design System — font family binding.
+   The design system ships tokens/fonts.css, which pulls Rokkitt, Poppins and
+   Space Mono from the Google CDN via @import. IronLog self-hosts them through
+   next/font instead (see src/app/layout.tsx): same three families, no
+   render-blocking request to Google, no layout shift.
+
+   This file re-binds the three family tokens to the next/font CSS variables.
+   It must be imported AFTER typography.css so these declarations win. */
+:root{
+--font-display:var(--font-rokkitt),Georgia,'Times New Roman',serif;
+--font-body:var(--font-poppins),system-ui,-apple-system,sans-serif;
+--font-mono:var(--font-space-mono),'SFMono-Regular',Menlo,monospace;
+}

@@ -1,0 +1,11 @@
+/* RI Digital Design System — motion tokens.
+   Copied verbatim from the design-system project (tokens/motion.css).
+   Do not hand-edit: re-pull from the project instead. */
+:root{
+--ease-standard:cubic-bezier(0.4,0,0.2,1);
+--ease-out:cubic-bezier(0.16,1,0.3,1);
+--duration-fast:120ms;
+--duration-base:180ms;
+--duration-slow:280ms;
+--transition-colors:background-color var(--duration-base) var(--ease-standard),color var(--duration-base) var(--ease-standard),border-color var(--duration-base) var(--ease-standard);
+}

@@ -13,6 +13,8 @@ import {
   SEXES,
   LABELS,
 } from "@/lib/onboarding/schema";
+import { Button, Card } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type Form = {
   primaryGoal: string;
@@ -189,31 +191,31 @@ export default function PreferencesPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#fff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <button onClick={() => router.push("/programs")} style={ghost}>← Back</button>
-        <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: 600 }}>Training preferences</h1>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Back</Button>
+        <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Training preferences</h1>
       </div>
 
-      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "24px 20px 96px" }}>
-        <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px" }}>
+      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-12)" }}>
+        <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)" }}>
           The AI coach uses these to generate your programs. Update them any time.
         </p>
 
         {/* Tabs */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "20px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "var(--gap-section)" }}>
           {TABS.map((t, i) => (
-            <button key={t} onClick={() => setTab(i)} style={tabStyle(i === tab)}>{t}</button>
+            <button key={t} type="button" onClick={() => setTab(i)} aria-pressed={i === tab} style={chip(i === tab)}>{t}</button>
           ))}
         </div>
 
-        {error && <div style={errorBox}>{error}</div>}
-        {saved && <div style={successBox}>Preferences saved.</div>}
+        {error && <Notice tone="danger">{error}</Notice>}
+        {saved && <Notice tone="success">Preferences saved.</Notice>}
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" }}>Loading…</p>
         ) : (
-          <div style={card}>
+          <Card padding="var(--space-4)">
             {tab === 0 && (
               <>
                 <Field label="Primary goal">
@@ -223,9 +225,9 @@ export default function PreferencesPage() {
                   <Choices options={[...EXPERIENCE_LEVELS]} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
                 </Field>
                 <Field label="Qualities to develop (optional)">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                     {TRAINING_QUALITIES.map((q) => (
-                      <button key={q} type="button" onClick={() => toggleQuality(q)} style={chip(form.trainingQualities.includes(q))}>
+                      <button key={q} type="button" onClick={() => toggleQuality(q)} aria-pressed={form.trainingQualities.includes(q)} style={chip(form.trainingQualities.includes(q))}>
                         {LABELS[q]}
                       </button>
                     ))}
@@ -242,20 +244,20 @@ export default function PreferencesPage() {
               <>
                 <Field label={`Days per week you can train: ${form.daysPerWeek}`}>
                   <input type="range" min={1} max={7} value={form.daysPerWeek}
-                    onChange={(e) => set("daysPerWeek", Number(e.target.value))} style={{ width: "100%" }} />
+                    onChange={(e) => set("daysPerWeek", Number(e.target.value))} style={range} />
                 </Field>
                 <Field label={`Typical session length: ${form.sessionLengthMin} min`}>
                   <input type="range" min={15} max={120} step={15} value={form.sessionLengthMin}
-                    onChange={(e) => set("sessionLengthMin", Number(e.target.value))} style={{ width: "100%" }} />
+                    onChange={(e) => set("sessionLengthMin", Number(e.target.value))} style={range} />
                 </Field>
                 <Field label="Equipment available">
                   <Choices options={[...EQUIPMENT_OPTIONS]} value={form.equipment} onPick={(v) => set("equipment", v)} />
                 </Field>
                 {form.equipment === "home" && (
                   <Field label="What's in your home gym? (select all that apply)">
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                       {HOME_EQUIPMENT.map((e) => (
-                        <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} style={chip(form.homeEquipment.includes(e))}>
+                        <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} aria-pressed={form.homeEquipment.includes(e)} style={chip(form.homeEquipment.includes(e))}>
                           {LABELS[e]}
                         </button>
                       ))}
@@ -268,9 +270,9 @@ export default function PreferencesPage() {
             {tab === 2 && (
               <>
                 <Field label="Muscle groups to emphasise (optional)">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                     {MUSCLE_GROUPS.map((m) => (
-                      <button key={m} type="button" onClick={() => toggleMuscle(m)} style={chip(form.focusMuscleGroups.includes(m))}>
+                      <button key={m} type="button" onClick={() => toggleMuscle(m)} aria-pressed={form.focusMuscleGroups.includes(m)} style={chip(form.focusMuscleGroups.includes(m))}>
                         {LABELS[m]}
                       </button>
                     ))}
@@ -321,20 +323,20 @@ export default function PreferencesPage() {
                 </div>
               </>
             )}
-          </div>
+          </Card>
         )}
       </div>
 
       {/* Sticky save bar */}
       {!loading && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#fff", borderTop: "1px solid #e5e7eb", padding: "12px 20px" }}>
+        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
           <div style={{ maxWidth: "620px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-            <span style={{ color: "#9ca3af", fontSize: "12px" }}>
-              {canSave ? "" : "Goal, experience and equipment are required."}
+            <span style={{ fontFamily: "var(--font-mono)", color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)" }}>
+              {canSave ? "" : "GOAL, EXPERIENCE AND EQUIPMENT ARE REQUIRED."}
             </span>
-            <button onClick={handleSave} disabled={saving || !canSave} style={primaryButton(saving || !canSave)}>
+            <Button variant="primary" onClick={handleSave} disabled={saving || !canSave}>
               {saving ? "Saving…" : "Save changes"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -344,8 +346,8 @@ export default function PreferencesPage() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: "20px", flex: 1 }}>
-      <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#111827", marginBottom: "10px" }}>{label}</label>
+    <div style={{ marginBottom: "var(--gap-section)", flex: 1 }}>
+      <label style={{ display: "block", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)", marginBottom: "var(--gap-inline)" }}>{label}</label>
       {children}
     </div>
   );
@@ -353,9 +355,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Choices({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
       {options.map((o) => (
-        <button key={o} type="button" onClick={() => onPick(o)} style={chip(value === o)}>
+        <button key={o} type="button" onClick={() => onPick(o)} aria-pressed={value === o} style={chip(value === o)}>
           {LABELS[o] ?? o}
         </button>
       ))}
@@ -363,46 +365,28 @@ function Choices({ options, value, onPick }: { options: string[]; value: string;
   );
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "24px" };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" };
-
-const errorBox: React.CSSProperties = {
-  background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px",
-  padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px",
-};
-const successBox: React.CSSProperties = {
-  background: "rgba(22,163,74,0.08)", border: "1px solid rgba(22,163,74,0.25)", borderRadius: "6px",
-  padding: "12px 14px", color: "#16a34a", fontSize: "13px", marginBottom: "16px",
-};
-
-const input: React.CSSProperties = {
-  width: "100%", padding: "12px 14px", border: "1px solid #d1d5db", borderRadius: "8px",
-  fontSize: "14px", boxSizing: "border-box", fontFamily: "inherit",
-};
-const textarea: React.CSSProperties = { ...input, minHeight: "70px", resize: "vertical" };
-
-function tabStyle(active: boolean): React.CSSProperties {
-  return {
-    padding: "8px 14px", borderRadius: "999px",
-    border: `1px solid ${active ? "#F28500" : "#d1d5db"}`,
-    background: active ? "#F28500" : "#fff", color: active ? "#fff" : "#374151",
-    fontSize: "13px", fontWeight: 500, cursor: "pointer",
-  };
-}
-
+/** Pill selector. Selected is a solid Ochre fill with Ironbark text — the same
+ *  pairing the Tag component uses for its ochre tone. */
 function chip(active: boolean): React.CSSProperties {
   return {
-    padding: "10px 14px", borderRadius: "999px",
-    border: `1px solid ${active ? "#F28500" : "#d1d5db"}`,
-    background: active ? "#F28500" : "#fff", color: active ? "#fff" : "#374151",
-    fontSize: "13px", fontWeight: 500, cursor: "pointer",
+    padding: "10px 14px",
+    borderRadius: "var(--radius-full)",
+    border: active ? "1px solid var(--ochre)" : "1px solid var(--color-border-strong)",
+    background: active ? "var(--ochre)" : "var(--color-bg-page)",
+    color: active ? "var(--bark-950)" : "var(--color-text-secondary)",
+    fontFamily: "var(--font-body)",
+    fontSize: "var(--text-label-size)",
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "var(--transition-colors)",
   };
 }
 
-function primaryButton(disabled: boolean): React.CSSProperties {
-  return {
-    padding: "12px 24px", background: "#F28500", color: "#fff", border: "none",
-    borderRadius: "8px", fontSize: "14px", fontWeight: 600,
-    cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.6 : 1,
-  };
-}
+const input: React.CSSProperties = {
+  width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)",
+  fontFamily: "var(--font-body)", fontSize: "15px", color: "var(--color-text-primary)",
+  background: "var(--color-bg-page)", boxSizing: "border-box", outline: "none",
+  transition: "var(--transition-colors)",
+};
+const textarea: React.CSSProperties = { ...input, minHeight: "70px", resize: "vertical" };
+const range: React.CSSProperties = { width: "100%", accentColor: "var(--color-brand-primary)" };

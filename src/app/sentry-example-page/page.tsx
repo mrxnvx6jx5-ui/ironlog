@@ -33,6 +33,8 @@ export default function Page() {
 
       <main>
         <div className="flex-spacer" />
+        {/* Sentry's own mark, left as supplied — it identifies their product,
+            not ours. It inherits currentcolor from the page. */}
         <svg
           height="40"
           width="40"
@@ -90,7 +92,7 @@ export default function Page() {
           }}
           disabled={!isConnected}
         >
-          <span>Throw Sample Error</span>
+          <span>Throw sample error</span>
         </button>
 
         {hasSentError ? (
@@ -110,6 +112,9 @@ export default function Page() {
         <div className="flex-spacer" />
       </main>
 
+      {/* Restyled onto the RI Digital tokens. Note the button: the scaffold used
+          a translateY hover/press, which this system rules out — the flat press
+          lip replaces it, and hover is a darker sibling colour. */}
       <style>{`
         main {
           display: flex;
@@ -117,85 +122,80 @@ export default function Page() {
           flex-direction: column;
           justify-content: center;
           align-items: center;
-          gap: 16px;
-          padding: 16px;
-          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+          gap: var(--space-3);
+          padding: var(--space-3);
+          background: var(--color-bg-canvas);
+          color: var(--color-text-primary);
+          font-family: var(--font-body);
         }
 
         h1 {
-          padding: 0px 4px;
-          border-radius: 4px;
-          background-color: rgba(24, 20, 35, 0.03);
-          font-family: monospace;
-          font-size: 20px;
+          padding: 2px 8px;
+          border-radius: 6px;
+          background-color: var(--color-bg-surface);
+          font-family: var(--font-mono);
+          font-size: var(--text-h3-size);
+          font-weight: 400;
           line-height: 1.2;
         }
 
         p {
           margin: 0;
-          font-size: 20px;
+          font-size: var(--text-body-lg-size);
         }
 
         a {
-          color: #6341F0;
-          text-decoration: underline;
+          color: var(--color-text-link);
+          border-bottom: 1px solid rgba(180, 85, 47, 0.4);
+          text-decoration: none;
           cursor: pointer;
+          transition: var(--transition-colors);
+        }
 
-          @media (prefers-color-scheme: dark) {
-            color: #B3A1FF;
-          }
+        a:hover {
+          color: var(--color-text-link-hover);
         }
 
         button {
-          border-radius: 8px;
-          color: white;
+          border-radius: var(--radius-md);
+          color: var(--color-text-on-primary);
           cursor: pointer;
-          background-color: #553DB8;
+          background-color: var(--color-brand-primary);
+          box-shadow: var(--shadow-press);
           border: none;
           padding: 0;
-          margin-top: 4px;
+          margin-top: var(--space-1);
+          transition: var(--transition-colors);
+        }
 
-          & > span {
-            display: inline-block;
-            padding: 12px 16px;
-            border-radius: inherit;
-            font-size: 20px;
-            font-weight: bold;
-            line-height: 1;
-            background-color: #7553FF;
-            border: 1px solid #553DB8;
-            transform: translateY(-4px);
-          }
+        button > span {
+          display: inline-block;
+          padding: 14px 26px;
+          border-radius: inherit;
+          font-family: var(--font-body);
+          font-size: 17px;
+          font-weight: 600;
+          line-height: 1.2;
+        }
 
-          &:hover > span {
-            transform: translateY(-8px);
-          }
+        button:hover {
+          background-color: var(--color-brand-primary-hover);
+        }
 
-          &:active > span {
-            transform: translateY(0);
-          }
-
-          &:disabled {
-	            cursor: not-allowed;
-	            opacity: 0.6;
-
-	            & > span {
-	              transform: translateY(0);
-	              border: none
-	            }
-	          }
+        button:disabled {
+          cursor: not-allowed;
+          background-color: var(--color-bg-sunken);
+          color: var(--color-text-muted);
+          box-shadow: none;
+          opacity: 0.6;
         }
 
         .description {
           text-align: center;
-          color: #6E6C75;
-          max-width: 500px;
-          line-height: 1.5;
-          font-size: 20px;
-
-          @media (prefers-color-scheme: dark) {
-            color: #A49FB5;
-          }
+          color: var(--color-text-secondary);
+          max-width: var(--layout-measure);
+          line-height: 1.6;
+          font-size: var(--text-body-size);
         }
 
         .flex-spacer {
@@ -204,12 +204,12 @@ export default function Page() {
 
         .success {
           padding: 12px 16px;
-          border-radius: 8px;
-          font-size: 20px;
-          line-height: 1;
-          background-color: #00F261;
-          border: 1px solid #00BF4D;
-          color: #181423;
+          border-radius: var(--radius-sm);
+          font-size: var(--text-body-size);
+          line-height: 1.2;
+          background-color: var(--color-status-success);
+          border: 1px solid var(--color-status-success);
+          color: var(--color-status-success-on);
         }
 
         .success_placeholder {
@@ -218,18 +218,23 @@ export default function Page() {
 
         .connectivity-error {
           padding: 12px 16px;
-          background-color: #E50045;
-          border-radius: 8px;
-          width: 500px;
-          color: #FFFFFF;
-          border: 1px solid #A80033;
+          background-color: var(--color-status-danger);
+          border-radius: var(--radius-sm);
+          max-width: 500px;
+          color: var(--color-status-danger-on);
+          border: 1px solid var(--color-status-danger);
           text-align: center;
           margin: 0;
         }
 
+        .connectivity-error p {
+          font-size: var(--text-body-sm-size);
+          line-height: 1.6;
+        }
+
         .connectivity-error a {
-          color: #FFFFFF;
-          text-decoration: underline;
+          color: var(--color-status-danger-on);
+          border-bottom-color: var(--color-status-danger-on);
         }
       `}</style>
     </div>

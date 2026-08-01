@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Link, Tag } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type LibExercise = {
   id: string;
@@ -79,30 +81,35 @@ export default function AdminLibraryPage() {
   const activeCount = exercises.filter((e) => e.isActive).length;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "40px 24px 80px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "4px", flexWrap: "wrap", gap: "8px" }}>
-          <h1 style={{ fontSize: "24px", fontWeight: 600, color: "#111827" }}>Exercise library</h1>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>Exercise library</h1>
           <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <a href="/admin" style={{ fontSize: "13px", color: "#F28500" }}>← Users</a>
-            <span style={{ fontSize: "13px", color: "#6b7280" }}>{activeCount} active / {exercises.length} total</span>
-            <a href="/admin/library/new" style={addBtn}>+ New exercise</a>
+            <Link href="/admin" style={{ fontSize: "var(--text-label-size)" }}>Users</Link>
+            <span style={meta}>{activeCount} active / {exercises.length} total</span>
+            <Button variant="primary" size="sm" href="/admin/library/new">New exercise</Button>
           </div>
         </div>
-        <p style={{ color: "#6b7280", fontSize: "14px", marginBottom: "20px" }}>
+        <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--gap-section)" }}>
           The closed vocabulary the AI and users select from. Deactivate to retire an exercise without breaking history.
         </p>
 
-        {error && <div style={errorBox}>{error}</div>}
+        {error && <Notice tone="danger">{error}</Notice>}
 
         {suggestions.length > 0 && (
-          <div style={{ ...tableCard, marginBottom: "16px", padding: "14px 18px" }}>
-            <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827", marginBottom: "8px" }}>Suggested additions (from AI gaps)</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <div style={{ ...tableCard, marginBottom: "var(--space-3)", padding: "14px 18px" }}>
+            <div style={{ ...meta, marginBottom: "var(--space-2)" }}>SUGGESTED ADDITIONS · FROM AI GAPS</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
               {suggestions.map((s) => (
-                <a key={s.text} href={`/admin/library/new?name=${encodeURIComponent(s.text)}`}
-                  style={{ background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412", borderRadius: "999px", padding: "6px 12px", fontSize: "12px", textDecoration: "none" }}>
-                  {s.text} <span style={{ color: "#c2662d" }}>×{s.count}</span>
+                <a
+                  key={s.text}
+                  href={`/admin/library/new?name=${encodeURIComponent(s.text)}`}
+                  style={{ textDecoration: "none" }}
+                >
+                  <Tag tone="ochre" size="sm" style={{ cursor: "pointer" }}>
+                    {s.text}&nbsp;<span style={{ opacity: 0.7 }}>×{s.count}</span>
+                  </Tag>
                 </a>
               ))}
             </div>
@@ -110,23 +117,23 @@ export default function AdminLibraryPage() {
         )}
 
         {/* Filters + sort */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "14px", alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "14px", alignItems: "center" }}>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name…" style={{ ...input, flex: "1 1 200px" }} />
           <select value={cat} onChange={(e) => setCat(e.target.value)} style={input}><option value="">All categories</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select>
           <select value={muscle} onChange={(e) => setMuscle(e.target.value)} style={input}><option value="">All muscles</option>{muscles.map((m) => <option key={m} value={m}>{m}</option>)}</select>
           <select value={equip} onChange={(e) => setEquip(e.target.value)} style={input}><option value="">All equipment</option>{equipment.map((eq) => <option key={eq} value={eq}>{eq}</option>)}</select>
           <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} style={input}><option value="all">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} style={input}><option value="name">Sort: Name</option><option value="category">Sort: Category</option><option value="muscleGroup">Sort: Muscle</option></select>
-          <button onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))} style={{ ...input, cursor: "pointer", width: "44px", textAlign: "center" }}>{sortDir === "asc" ? "↑" : "↓"}</button>
+          <button type="button" onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))} aria-label={`Sort ${sortDir === "asc" ? "descending" : "ascending"}`} style={{ ...input, cursor: "pointer", width: "44px", textAlign: "center" }}>{sortDir === "asc" ? "↑" : "↓"}</button>
         </div>
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" }}>Loading…</p>
         ) : (
           <>
-            <div style={{ fontSize: "12px", color: "#9ca3af", marginBottom: "6px" }}>{filtered.length} shown</div>
+            <div style={{ ...meta, marginBottom: "6px" }}>{filtered.length} SHOWN</div>
             <div style={tableCard}>
-              <div style={{ ...row, fontWeight: 600, color: "#6b7280", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <div style={{ ...row, ...meta, textTransform: "uppercase" }}>
                 <span style={{ flex: 2 }}>Name</span>
                 <span style={{ flex: 1 }}>Category</span>
                 <span style={{ flex: 1 }}>Muscle</span>
@@ -136,20 +143,30 @@ export default function AdminLibraryPage() {
               </div>
               {filtered.map((ex) => (
                 <div key={ex.id} style={row}>
-                  <span style={{ flex: 2, color: "#111827", fontWeight: 500 }} title={ex.instructions ?? ""}>{ex.name}</span>
-                  <span style={{ flex: 1, color: "#6b7280" }}>{ex.category ?? "—"}</span>
-                  <span style={{ flex: 1, color: "#6b7280" }}>{ex.muscleGroup ?? "—"}</span>
-                  <span style={{ flex: 1, color: "#6b7280" }}>{ex.equipment ?? "—"}</span>
-                  <span style={{ flex: "0 0 50px", textAlign: "center" }}>{ex.videoUrl ? <a href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ color: "#F28500" }}>▶</a> : <span style={{ color: "#d1d5db" }}>—</span>}</span>
+                  <span style={{ flex: 2, color: "var(--color-text-primary)", fontWeight: 500 }} title={ex.instructions ?? ""}>{ex.name}</span>
+                  <span style={{ flex: 1, color: "var(--color-text-secondary)" }}>{ex.category ?? "—"}</span>
+                  <span style={{ flex: 1, color: "var(--color-text-secondary)" }}>{ex.muscleGroup ?? "—"}</span>
+                  <span style={{ flex: 1, color: "var(--color-text-secondary)" }}>{ex.equipment ?? "—"}</span>
+                  <span style={{ flex: "0 0 50px", textAlign: "center" }}>
+                    {ex.videoUrl
+                      ? <Link href={ex.videoUrl} target="_blank" rel="noreferrer" style={{ fontSize: "var(--text-eyebrow-size)" }}>Watch</Link>
+                      : <span style={{ color: "var(--color-border-strong)" }}>—</span>}
+                  </span>
                   <span style={{ flex: "0 0 90px", textAlign: "right" }}>
-                    <button onClick={() => toggleActive(ex)}
-                      style={{ background: ex.isActive ? "rgba(22,163,74,0.1)" : "transparent", border: "1px solid", borderColor: ex.isActive ? "rgba(22,163,74,0.4)" : "#d1d5db", color: ex.isActive ? "#16a34a" : "#9ca3af", borderRadius: "6px", padding: "4px 10px", fontSize: "12px", cursor: "pointer" }}>
-                      {ex.isActive ? "Active" : "Inactive"}
+                    <button
+                      type="button"
+                      onClick={() => toggleActive(ex)}
+                      aria-label={`${ex.isActive ? "Deactivate" : "Activate"} ${ex.name}`}
+                      style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
+                    >
+                      <Tag tone={ex.isActive ? "success" : "neutral"} size="sm">
+                        {ex.isActive ? "Active" : "Inactive"}
+                      </Tag>
                     </button>
                   </span>
                 </div>
               ))}
-              {filtered.length === 0 && <div style={{ ...row, color: "#9ca3af" }}>No exercises match those filters.</div>}
+              {filtered.length === 0 && <div style={{ ...row, color: "var(--color-text-muted)" }}>No exercises match those filters.</div>}
             </div>
           </>
         )}
@@ -158,8 +175,7 @@ export default function AdminLibraryPage() {
   );
 }
 
-const tableCard: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", overflow: "hidden" };
-const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "12px", padding: "11px 18px", borderBottom: "1px solid #f3f4f6", fontSize: "14px" };
-const input: React.CSSProperties = { padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", boxSizing: "border-box", fontFamily: "inherit", background: "#fff" };
-const addBtn: React.CSSProperties = { background: "#F28500", color: "#fff", borderRadius: "6px", padding: "8px 14px", fontSize: "13px", fontWeight: 600, textDecoration: "none" };
-const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
+const tableCard: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", overflow: "hidden" };
+const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "12px", padding: "11px 18px", borderBottom: "var(--border-hairline)", fontSize: "var(--text-body-sm-size)" };
+const input: React.CSSProperties = { padding: "10px 12px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "var(--text-label-size)", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
+const meta: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };

@@ -1,0 +1,66 @@
+/* RI Digital Design System — colour tokens.
+   Copied verbatim from the design-system project (tokens/colors.css).
+   Do not hand-edit: re-pull from the project instead. */
+:root{
+/* ---- Primitives: the bush palette ---- */
+--ochre:#C6892E;      /* Ochre */
+--ochre-dark:#A66E1F; /* Ochre, pressed/hover */
+--eucalypt:#4E827F;   /* Eucalypt */
+--eucalypt-dark:#3B6360;
+--sunburn:#B4552F;    /* Sunburn */
+--sunburn-dark:#8F3F20;
+--gumleaf:#7E7A52;    /* Gum Leaf */
+--sun:#E0A94A;        /* Sun (highlight) */
+--sand-50:#F4EEE1;    /* Bone */
+--sand-100:#EAE0CE;   /* Sand */
+--sand-150:#E7DCC6;   /* Sand, deep (outer canvas) */
+--sand-200:#D9CCB2;   /* Dune */
+--sand-300:#C3B69C;   /* Dune, shaded — muted copy on dark */
+--sand-400:#B8A886;   /* Tag hairline on sand */
+--sand-500:#8A7B60;   /* Driftwood */
+--sand-700:#5C503F;   /* Bark */
+--bark-900:#3B342C;   /* Ironbark */
+--bark-950:#2E271F;   /* Ironbark, deepest */
+--teal-200:#B7D3D0;   /* Eucalypt, tinted — labels on teal */
+
+/* ---- Semantic: brand ---- */
+--color-brand-primary:var(--ochre);
+--color-brand-primary-hover:var(--ochre-dark);
+--color-brand-secondary:var(--eucalypt);
+--color-brand-secondary-hover:var(--eucalypt-dark);
+--color-brand-accent:var(--sunburn);
+--color-brand-accent-hover:var(--sunburn-dark);
+--color-brand-highlight:var(--sun);
+--color-brand-support:var(--gumleaf);
+
+/* ---- Semantic: backgrounds ---- */
+--color-bg-page:var(--sand-50);
+--color-bg-canvas:var(--sand-150);
+--color-bg-surface:var(--sand-100);
+--color-bg-sunken:var(--sand-200);
+--color-bg-inverse:var(--bark-900);
+
+/* ---- Semantic: text ---- */
+--color-text-primary:var(--bark-900);
+--color-text-secondary:var(--sand-700);
+--color-text-muted:var(--sand-500);
+--color-text-inverse:var(--sand-50);
+--color-text-inverse-muted:var(--sand-300);
+--color-text-on-primary:var(--sand-50);
+--color-text-on-secondary:var(--sand-50);
+--color-text-link:var(--sunburn);
+--color-text-link-hover:var(--sunburn-dark);
+
+/* ---- Semantic: borders & lines ---- */
+--color-border-default:var(--sand-200);
+--color-border-strong:var(--sand-400);
+--color-border-hairline:rgba(59,52,44,0.12);
+--color-border-hairline-soft:rgba(59,52,44,0.08);
+--color-border-focus:var(--eucalypt);
+
+/* ---- Semantic: interaction washes ---- */
+--color-wash-accent:rgba(180,85,47,0.10);
+--color-wash-inverse:rgba(244,238,225,0.08);
+--color-selection-bg:var(--ochre);
+--color-selection-fg:var(--bark-950);
+}

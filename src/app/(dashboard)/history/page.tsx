@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HistoryWorkout } from "@/lib/history/stats";
+import { Button, Card } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -11,12 +13,13 @@ function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Sequential ramp through the warm neutrals into Ochre — no cool steps. */
 function heatColor(count: number): string {
-  if (count <= 0) return "#f3f4f6";
-  if (count === 1) return "#ffd9a8";
-  if (count === 2) return "#ffb254";
-  if (count === 3) return "#F28500";
-  return "#c25e00";
+  if (count <= 0) return "var(--color-bg-sunken)";
+  if (count === 1) return "var(--sand-400)";
+  if (count === 2) return "var(--sun)";
+  if (count === 3) return "var(--ochre)";
+  return "var(--ochre-dark)";
 }
 
 function csvCell(v: string | number | null): string {
@@ -125,33 +128,33 @@ export default function HistoryPage() {
   const dayWorkouts = selectedDay ? byDay.get(selectedDay) ?? [] : [];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#fff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <button onClick={() => router.push("/programs")} style={ghost}>← Back</button>
-        <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: 600 }}>Workout history</h1>
-        <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
-          <button onClick={() => router.push("/history/pbs")} style={ghost}>Personal bests</button>
-          <button onClick={exportCsv} disabled={workouts.length === 0} style={ghost}>Export CSV</button>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Back</Button>
+        <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Workout history</h1>
+        <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
+          <Button variant="ghost" size="sm" onClick={() => router.push("/history/pbs")}>Personal bests</Button>
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={workouts.length === 0}>Export CSV</Button>
         </div>
       </div>
 
-      <div style={{ maxWidth: "720px", margin: "0 auto", padding: "24px 20px 80px" }}>
-        {error && <div style={errorBox}>{error}</div>}
+      <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+        {error && <Notice tone="danger">{error}</Notice>}
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={muted}>Loading…</p>
         ) : (
           <>
             {/* Calendar */}
-            <div style={{ ...card, maxWidth: "340px", margin: "0 auto 10px" }}>
+            <Card padding="18px" style={{ maxWidth: "340px", margin: "0 auto var(--gap-inline)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-                <button onClick={() => shiftMonth(-1)} style={ghost}>←</button>
-                <strong style={{ fontSize: "14px", color: "#111827" }}>{MONTHS[view.m]} {view.y}</strong>
-                <button onClick={() => shiftMonth(1)} style={ghost}>→</button>
+                <Button variant="ghost" size="sm" onClick={() => shiftMonth(-1)} aria-label="Previous month">←</Button>
+                <strong style={{ fontFamily: "var(--font-display)", fontSize: "18px", fontWeight: 700, color: "var(--color-text-primary)" }}>{MONTHS[view.m]} {view.y}</strong>
+                <Button variant="ghost" size="sm" onClick={() => shiftMonth(1)} aria-label="Next month">→</Button>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "4px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "var(--space-1)" }}>
                 {WEEKDAYS.map((d) => (
-                  <div key={d} style={{ textAlign: "center", fontSize: "10px", color: "#9ca3af", fontWeight: 600 }}>{d}</div>
+                  <div key={d} style={{ textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)", textTransform: "uppercase" }}>{d}</div>
                 ))}
                 {cells.map((d, i) => {
                   if (!d) return <div key={`e${i}`} />;
@@ -161,14 +164,17 @@ export default function HistoryPage() {
                   return (
                     <button
                       key={k}
+                      type="button"
                       onClick={() => { setSelectedDay(k); setOpenWorkout(null); }}
                       title={`${count} workout${count === 1 ? "" : "s"}`}
                       style={{
                         aspectRatio: "1", borderRadius: "6px", cursor: "pointer",
                         background: heatColor(count),
-                        border: isSel ? "2px solid #111827" : "1px solid #e5e7eb",
-                        color: count >= 3 ? "#fff" : "#6b7280", fontSize: "11px",
+                        border: isSel ? "2px solid var(--color-text-primary)" : "1px solid var(--color-border-hairline)",
+                        color: count >= 3 ? "var(--bark-950)" : "var(--color-text-secondary)",
+                        fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)",
                         display: "flex", alignItems: "center", justifyContent: "center",
+                        transition: "var(--transition-colors)",
                       }}
                     >
                       {d.getDate()}
@@ -176,77 +182,91 @@ export default function HistoryPage() {
                   );
                 })}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "14px", fontSize: "10px", color: "#9ca3af" }}>
-                <span>Less</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "14px", fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)" }}>
+                <span>LESS</span>
                 {[0, 1, 2, 3, 4].map((c) => (
-                  <span key={c} style={{ width: "12px", height: "12px", borderRadius: "3px", background: heatColor(c), border: "1px solid #e5e7eb" }} />
+                  <span key={c} style={{ width: "12px", height: "12px", borderRadius: "3px", background: heatColor(c), border: "1px solid var(--color-border-hairline)" }} />
                 ))}
-                <span>More</span>
+                <span>MORE</span>
               </div>
-            </div>
+            </Card>
 
             {/* Selected day workouts */}
             {selectedDay && (
-              <div style={{ marginTop: "20px" }}>
-                <h2 style={{ fontSize: "13px", color: "#6b7280", marginBottom: "10px" }}>
-                  {new Date(selectedDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })} — {dayWorkouts.length} workout{dayWorkouts.length === 1 ? "" : "s"}
+              <div style={{ marginTop: "var(--gap-section)" }}>
+                <h2 style={{ ...eyebrow, marginBottom: "var(--gap-inline)" }}>
+                  {new Date(selectedDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }).toUpperCase()} — {dayWorkouts.length} WORKOUT{dayWorkouts.length === 1 ? "" : "S"}
                 </h2>
-                {dayWorkouts.length === 0 && <p style={{ color: "#9ca3af", fontSize: "13px" }}>No workouts logged.</p>}
+                {dayWorkouts.length === 0 && <p style={muted}>No workouts logged.</p>}
                 {dayWorkouts.map((w) => (
-                  <div key={w.id} style={card}>
-                    <button onClick={() => setOpenWorkout(openWorkout === w.id ? null : w.id)}
-                      style={{ display: "flex", justifyContent: "space-between", width: "100%", background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
-                      <span style={{ fontWeight: 600, color: "#111827", fontSize: "14px" }}>{w.sessionName ?? "Workout"}</span>
-                      <span style={{ color: "#9ca3af", fontSize: "12px" }}>
-                        {new Date(w.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {w.sets.length} sets {openWorkout === w.id ? "▲" : "▼"}
+                  <Card key={w.id} padding="18px" style={{ marginBottom: "var(--gap-inline)" }}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenWorkout(openWorkout === w.id ? null : w.id)}
+                      aria-expanded={openWorkout === w.id}
+                      style={{ display: "flex", justifyContent: "space-between", width: "100%", background: "transparent", border: "none", cursor: "pointer", padding: 0, alignItems: "baseline", gap: "var(--space-2)" }}
+                    >
+                      <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, color: "var(--color-text-primary)", fontSize: "18px" }}>{w.sessionName ?? "Workout"}</span>
+                      <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>
+                        {new Date(w.date).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {w.sets.length} SETS {openWorkout === w.id ? "▲" : "▼"}
                       </span>
                     </button>
                     {openWorkout === w.id && (
                       <div style={{ marginTop: "12px" }}>
                         {groupByExercise(w).map((g) => (
-                          <div key={g.name} style={{ marginBottom: "10px" }}>
-                            <button onClick={() => router.push(`/history/exercise/${encodeURIComponent(g.name)}`)}
-                              style={{ background: "transparent", border: "none", color: "#F28500", fontWeight: 600, fontSize: "13px", cursor: "pointer", padding: 0 }}>
-                              {g.name} ↗
+                          <div key={g.name} style={{ marginBottom: "var(--gap-inline)" }}>
+                            <button
+                              type="button"
+                              onClick={() => router.push(`/history/exercise/${encodeURIComponent(g.name)}`)}
+                              style={{ background: "transparent", border: "none", color: "var(--color-text-link)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--text-label-size)", cursor: "pointer", padding: 0 }}
+                            >
+                              {g.name} →
                             </button>
-                            <div style={{ fontSize: "13px", color: "#374151", marginTop: "2px" }}>
+                            <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", marginTop: "2px" }}>
                               {g.sets.map((s) => `${s.reps}×${s.load}kg${s.rpe ? ` @${s.rpe}` : ""}`).join("  ·  ")}
                             </div>
                           </div>
                         ))}
                         {w.feedback && (
-                          <div style={{ marginTop: "8px", fontSize: "12px", color: "#6b7280", borderTop: "1px solid #f3f4f6", paddingTop: "8px" }}>
+                          <div style={{ marginTop: "var(--space-2)", fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-secondary)", borderTop: "var(--border-hairline)", paddingTop: "var(--space-2)" }}>
                             Energy {w.feedback.energyLevel}/5 · Sleep {w.feedback.sleepQuality}/5 · Soreness {w.feedback.soreness}/5 · Difficulty {w.feedback.perceivedDifficulty}/5
                             {w.feedback.notes ? ` — ${w.feedback.notes}` : ""}
                           </div>
                         )}
                       </div>
                     )}
-                  </div>
+                  </Card>
                 ))}
               </div>
             )}
 
             {/* Danger zone */}
-            <div style={{ marginTop: "40px", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "12px", padding: "20px" }}>
-              <h2 style={{ fontSize: "14px", fontWeight: 600, color: "#dc2626", marginBottom: "6px" }}>Delete all workout history</h2>
-              <p style={{ fontSize: "13px", color: "#6b7280", marginBottom: "12px" }}>
+            <div style={{ marginTop: "var(--space-6)", border: "1px solid var(--color-status-danger)", borderRadius: "var(--radius-lg)", padding: "var(--gap-section)", background: "var(--color-status-danger-wash)" }}>
+              <div style={{ ...eyebrow, color: "var(--color-status-danger)", marginBottom: "6px" }}>DANGER ZONE</div>
+              <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-status-danger)", marginBottom: "6px" }}>Delete all workout history</h2>
+              <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", marginBottom: "12px" }}>
                 Permanently removes every logged workout, set, and feedback entry. Your programs and preferences are kept. This can&apos;t be undone.
               </p>
               {!showDelete ? (
-                <button onClick={() => setShowDelete(true)} style={dangerBtn}>Delete all data</button>
+                <Button variant="danger" size="sm" onClick={() => setShowDelete(true)}>Delete all data</Button>
               ) : (
                 <div>
-                  <p style={{ fontSize: "13px", color: "#111827", marginBottom: "8px" }}>
+                  <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)", marginBottom: "var(--space-2)" }}>
                     Type <strong>DELETE</strong> to confirm:
                   </p>
-                  <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE"
-                    style={{ padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", marginRight: "8px" }} />
-                  <button onClick={deleteAll} disabled={confirmText !== "DELETE" || deleting}
-                    style={{ ...dangerBtn, opacity: confirmText !== "DELETE" || deleting ? 0.5 : 1, cursor: confirmText !== "DELETE" || deleting ? "not-allowed" : "pointer" }}>
-                    {deleting ? "Deleting…" : "Permanently delete"}
-                  </button>
-                  <button onClick={() => { setShowDelete(false); setConfirmText(""); }} style={{ ...ghost, marginLeft: "8px" }}>Cancel</button>
+                  <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      value={confirmText}
+                      onChange={(e) => setConfirmText(e.target.value)}
+                      placeholder="DELETE"
+                      aria-label="Type DELETE to confirm"
+                      style={{ padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "15px", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none" }}
+                    />
+                    <Button variant="danger" size="sm" onClick={deleteAll} disabled={confirmText !== "DELETE" || deleting}>
+                      {deleting ? "Deleting…" : "Permanently delete"}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => { setShowDelete(false); setConfirmText(""); }}>Cancel</Button>
+                  </div>
                 </div>
               )}
             </div>
@@ -267,7 +287,5 @@ function groupByExercise(w: HistoryWorkout): { name: string; sets: HistoryWorkou
   return Array.from(m.entries()).map(([name, sets]) => ({ name, sets: sets.sort((a, b) => a.setNumber - b.setNumber) }));
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "18px", marginBottom: "10px" };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" };
-const dangerBtn: React.CSSProperties = { background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", padding: "10px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" };
-const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
+const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
+const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };

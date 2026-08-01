@@ -6,6 +6,8 @@ import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
+import { Button, Card, Tag } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
 type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
@@ -72,9 +74,11 @@ function sectionsFromSession(session: Session): Section[] {
   return buildSections(session.exercises);
 }
 
-function roleBadge(role: string | null): { text: string; color: string } | null {
-  if (role === "warmup") return { text: "Warm-up", color: "#4169E1" };
-  if (role === "core") return { text: "Core lift", color: "#F28500" };
+/** Role marker. Colour carries the meaning here — Eucalypt for warm-up, Ochre
+ *  for the main lift — the way this system uses colour in place of icons. */
+function roleBadge(role: string | null): { text: string; tone: "eucalypt" | "ochre" } | null {
+  if (role === "warmup") return { text: "Warm-up", tone: "eucalypt" };
+  if (role === "core") return { text: "Core lift", tone: "ochre" };
   return null;
 }
 
@@ -608,12 +612,12 @@ function LogWorkoutInner() {
     const ytId = youTubeId(video);
     const playing = videoPlaying.has(ex.id);
     if (!instr && !video) {
-      return <p style={{ fontSize: "11px", color: "#9ca3af", margin: "0 2px 10px" }}>No instructions recorded for this exercise.</p>;
+      return <p style={{ ...meta, margin: "0 2px 10px" }}>NO INSTRUCTIONS RECORDED FOR THIS EXERCISE.</p>;
     }
     return (
-      <div style={{ marginBottom: "10px" }}>
+      <div style={{ marginBottom: "var(--gap-inline)" }}>
         {video && ytId && (
-          <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", height: 0, borderRadius: "8px", overflow: "hidden", marginBottom: "8px", background: "#000" }}>
+          <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", height: 0, borderRadius: "var(--radius-sm)", overflow: "hidden", marginBottom: "var(--space-2)", background: "var(--bark-950)" }}>
             {playing ? (
               <iframe
                 src={`https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`}
@@ -624,26 +628,30 @@ function LogWorkoutInner() {
               />
             ) : (
               <button
+                type="button"
                 onClick={() => setVideoPlaying(prev => new Set(prev).add(ex.id))}
                 title={`Play ${ex.name} video`}
+                aria-label={`Play ${ex.name} video`}
                 style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, cursor: "pointer", padding: 0, backgroundImage: `url(https://img.youtube.com/vi/${ytId}/hqdefault.jpg)`, backgroundSize: "cover", backgroundPosition: "center", display: "flex", alignItems: "center", justifyContent: "center" }}
               >
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "54px", height: "54px", borderRadius: "999px", background: "rgba(242,133,0,0.92)", color: "#fff", fontSize: "22px", boxShadow: "0 2px 10px rgba(0,0,0,0.35)" }}>▶</span>
+                {/* A mono capsule on a solid ground rather than a glyph — this
+                    brand has no icon set, and labels sit on solid capsules. */}
+                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "var(--radius-full)", background: "var(--ochre)", color: "var(--bark-950)", fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", padding: "10px 20px", boxShadow: "var(--shadow-md)" }}>PLAY</span>
               </button>
             )}
           </div>
         )}
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-          {video && !ytId && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>▶ Watch video</a>}
-          {instr && <button onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to ▲" : "ⓘ How to perform ▼"}</button>}
+          {video && !ytId && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>Watch video →</a>}
+          {instr && <button type="button" onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to" : "How to perform"}</button>}
         </div>
         {instr && !open && (
-          <p style={{ fontSize: "12px", color: "#6b7280", lineHeight: 1.5, margin: "6px 2px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{instr}</p>
+          <p style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: "6px 2px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{instr}</p>
         )}
         {instr && open && (
-          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "12px", marginTop: "8px" }}>
-            <p style={{ fontSize: "13px", color: "#374151", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
-            {!video && <div style={{ marginTop: "10px", background: "#f3f4f6", border: "1px dashed #d1d5db", borderRadius: "6px", padding: "8px 12px", fontSize: "12px", color: "#9ca3af" }}>🎥 No video available for this exercise</div>}
+          <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "12px", marginTop: "var(--space-2)" }}>
+            <p style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
+            {!video && <div style={{ marginTop: "var(--gap-inline)", background: "var(--color-bg-surface)", border: "1px dashed var(--color-border-strong)", borderRadius: "6px", padding: "var(--space-2) 12px", ...meta }}>NO VIDEO AVAILABLE FOR THIS EXERCISE</div>}
           </div>
         )}
       </div>
@@ -657,56 +665,56 @@ function LogWorkoutInner() {
     const allDone = working.length > 0 && working.every(s => s.done);
     let wi = 0, mi = 0;
     return (
-      <div key={ex.id} id={`wb-${ex.id}`} data-workout-block style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px", marginBottom: "12px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", gap: "8px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flexWrap: "wrap" }}>
-            {badge && <span style={{ fontSize: "10px", fontWeight: 700, color: badge.color, border: `1px solid ${badge.color}`, borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>{badge.text}</span>}
-            <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: 600 }}>{ex.name}</h3>
-            {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
+      <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--gap-inline)", gap: "var(--space-2)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", minWidth: 0, flexWrap: "wrap" }}>
+            {badge && <Tag tone={badge.tone} size="sm">{badge.text}</Tag>}
+            <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{ex.name}</h3>
+            {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
-            <span style={{ color: "#9ca3af", fontSize: "11px" }}>REST</span>
-            <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} style={stepBtn}>−</button>
-            <span style={{ color: "#374151", fontSize: "13px", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatTime(restByExercise[ex.id] ?? DEFAULT_REST)}</span>
-            <button onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} style={stepBtn}>+</button>
+            <span style={meta}>REST</span>
+            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
+            <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatTime(restByExercise[ex.id] ?? DEFAULT_REST)}</span>
+            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} aria-label="Increase rest" style={stepBtn}>+</button>
           </div>
         </div>
 
         {infoBlock(ex)}
 
         <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px" }}>
-          <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>SET</div>
-          <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>REPS</div>
-          <div style={{ color: "#9ca3af", fontSize: "10px", textAlign: "center" }}>KG</div>
+          <div style={{ ...micro, textAlign: "center" }}>SET</div>
+          <div style={{ ...micro, textAlign: "center" }}>REPS</div>
+          <div style={{ ...micro, textAlign: "center" }}>KG</div>
           <div></div>
           <div></div>
         </div>
         {arr.map((set, idx) => {
           const label = set.warmup ? `W${++wi}` : `${++mi}`;
-          const numColor = set.done ? "#F28500" : set.warmup ? "#4169E1" : "#9ca3af";
+          const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(65,105,225,0.05)" : "transparent", borderRadius: "6px" }}>
-              <div style={{ color: numColor, fontSize: "13px", textAlign: "center", fontWeight: "500" }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
-              <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" style={{ background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "8px 10px", outline: "none", width: "100%", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-              <button onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "36px", height: "36px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
-              <button onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
+            <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
+              <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
+              <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
+              <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
             </div>
           );
         })}
 
-        <div style={{ display: "flex", gap: "8px", marginTop: "10px", flexWrap: "wrap" }}>
-          <button onClick={() => addRound([ex.id])} style={addBtn}>＋ Add set</button>
-          {!groupIdOf(ex.id) && <button onClick={() => openPicker(ex.id)} style={addBtn}>⇄ Superset</button>}
-          <button onClick={() => logAllAndNext([ex.id])} style={completeBtn(allDone)}>
-            {allDone ? "Next exercise ↓" : "✓ Log all & next"}
+        <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--gap-inline)", flexWrap: "wrap" }}>
+          <button type="button" onClick={() => addRound([ex.id])} style={addBtn}>Add set</button>
+          {!groupIdOf(ex.id) && <button type="button" onClick={() => openPicker(ex.id)} style={addBtn}>Superset</button>}
+          <button type="button" onClick={() => logAllAndNext([ex.id])} style={completeBtn(allDone)}>
+            {allDone ? "Next exercise ↓" : "Log all & next"}
           </button>
         </div>
-      </div>
+      </Card>
     );
   }
 
-  if (loading) return <div style={{ minHeight: "100vh", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "#9ca3af" }}>Loading...</p></div>;
+  if (loading) return <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--color-text-muted)", fontFamily: "var(--font-body)" }}>Loading…</p></div>;
 
   const ratingKeys = [
     { key: "energy", label: "Energy level" },
@@ -733,36 +741,37 @@ function LogWorkoutInner() {
     const done = roundsBySection[s.key] ?? 0;
     const setRounds = (n: number) => setRoundsBySection((p) => ({ ...p, [s.key]: Math.max(0, n) }));
     const header = s.type === "amrap"
-      ? `AMRAP${s.timeCapSeconds ? ` · ${Math.round(s.timeCapSeconds / 60)} min cap` : ""} — as many rounds as possible`
-      : `Interval · ${s.workSeconds ?? 0}s work / ${s.restSeconds ?? 0}s rest · ${s.setsPerRound ?? 1} set${(s.setsPerRound ?? 1) === 1 ? "" : "s"} × ${s.rounds ?? 0} round${(s.rounds ?? 0) === 1 ? "" : "s"}`;
+      ? `AMRAP${s.timeCapSeconds ? ` · ${Math.round(s.timeCapSeconds / 60)} MIN CAP` : ""} — AS MANY ROUNDS AS POSSIBLE`
+      : `INTERVAL · ${s.workSeconds ?? 0}S WORK / ${s.restSeconds ?? 0}S REST · ${s.setsPerRound ?? 1} SET${(s.setsPerRound ?? 1) === 1 ? "" : "S"} × ${s.rounds ?? 0} ROUND${(s.rounds ?? 0) === 1 ? "" : "S"}`;
     return (
-      <div style={{ border: "1px solid #16a34a", borderRadius: "10px", padding: "12px", marginBottom: "12px", background: "rgba(22,163,74,0.04)" }}>
-        <div style={{ fontSize: "11px", fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "10px" }}>{header}</div>
+      <div style={{ border: "1px solid var(--color-status-success)", borderRadius: "var(--radius-md)", padding: "12px", marginBottom: "12px", background: "var(--color-status-success-wash)" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-status-success)", marginBottom: "var(--gap-inline)" }}>{header}</div>
         {s.type === "amrap" && (s.timeCapSeconds ?? 0) > 0 && (
           <AmrapTimer seconds={s.timeCapSeconds ?? 0} onComplete={() => setSectionDone((p) => ({ ...p, [s.key]: true }))} />
         )}
         {s.type === "interval" && (
-          <div style={{ marginBottom: "10px" }}>
+          <div style={{ marginBottom: "var(--gap-inline)" }}>
             <RoundTimer initial={{ work: s.workSeconds ?? 40, rest: s.restSeconds ?? 20, sets: s.setsPerRound ?? 1, rounds: s.rounds ?? 5, roundRest: s.roundRestSeconds ?? 0 }}
               onComplete={() => setSectionDone((p) => ({ ...p, [s.key]: true }))} />
           </div>
         )}
         {/* Completion — auto-set when the timer finishes; tap to override. */}
-        <button onClick={() => setSectionDone((p) => ({ ...p, [s.key]: !p[s.key] }))}
-          style={{ width: "100%", padding: "10px", marginBottom: "10px", borderRadius: "8px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
-            border: "1px solid " + (sectionDone[s.key] ? "#16a34a" : "#d1d5db"),
-            background: sectionDone[s.key] ? "#16a34a" : "transparent",
-            color: sectionDone[s.key] ? "#fff" : "#6b7280" }}>
-          {sectionDone[s.key] ? "✓ Section complete — tap to undo" : "Mark section complete"}
+        <button type="button" onClick={() => setSectionDone((p) => ({ ...p, [s.key]: !p[s.key] }))}
+          aria-pressed={!!sectionDone[s.key]}
+          style={{ width: "100%", padding: "12px", marginBottom: "var(--gap-inline)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)",
+            border: "1px solid " + (sectionDone[s.key] ? "var(--color-status-success)" : "var(--color-border-strong)"),
+            background: sectionDone[s.key] ? "var(--color-status-success)" : "transparent",
+            color: sectionDone[s.key] ? "var(--color-status-success-on)" : "var(--color-text-secondary)" }}>
+          {sectionDone[s.key] ? "Section complete — tap to undo" : "Mark section complete"}
         </button>
         {/* Rounds-completed counter is only for AMRAP (interval runs a fixed number of rounds). */}
         {s.type === "amrap" && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px 14px", marginBottom: "10px" }}>
-            <span style={{ fontSize: "13px", color: "#374151", fontWeight: 600 }}>Rounds completed</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button onClick={() => setRounds(done - 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
-              <span style={{ fontSize: "22px", fontWeight: 700, color: "#16a34a", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
-              <button onClick={() => setRounds(done + 1)} style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline) 14px", marginBottom: "var(--gap-inline)" }}>
+            <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", fontWeight: 600 }}>Rounds completed</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--gap-inline)" }}>
+              <button type="button" onClick={() => setRounds(done - 1)} aria-label="Decrease rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
+              <span style={{ fontFamily: "var(--font-display)", fontSize: "26px", fontWeight: 700, color: "var(--color-status-success)", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
+              <button type="button" onClick={() => setRounds(done + 1)} aria-label="Increase rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
             </div>
           </div>
         )}
@@ -770,11 +779,11 @@ function LogWorkoutInner() {
         {s.exercises.map((ex) => {
           const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
           return (
-            <div key={ex.id} style={{ padding: "8px 0", borderBottom: "1px solid #eef0f2" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ flex: 1, fontSize: "13px", fontWeight: 600, color: "#111827" }}>{ex.name}</span>
-                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
-                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" style={{ width: "56px", padding: "6px 8px", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "13px", textAlign: "center" }} />
+            <div key={ex.id} style={{ padding: "var(--space-2) 0", borderBottom: "var(--border-hairline)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                <span style={{ flex: 1, fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{ex.name}</span>
+                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
+                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
               </div>
               <div style={{ marginTop: "6px" }}>{infoBlock(ex)}</div>
             </div>
@@ -790,12 +799,12 @@ function LogWorkoutInner() {
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
     return (
-      <div id={`wb-${exIds[0]}`} data-workout-block style={{ border: "1px solid #4169E1", borderRadius: "10px", padding: "10px", marginBottom: "12px", background: "rgba(65,105,225,0.04)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", padding: "2px 4px 8px" }}>
-          <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            {clientGroupId ? "Superset" : s.label} · one set of each in order, then repeat
+      <div id={`wb-${exIds[0]}`} data-workout-block style={{ border: "1px solid var(--color-brand-secondary)", borderRadius: "var(--radius-md)", padding: "var(--gap-inline)", marginBottom: "12px", background: "rgba(78,130,127,0.06)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", padding: "2px 4px 8px" }}>
+          <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-brand-secondary)", textTransform: "uppercase" }}>
+            {clientGroupId ? "SUPERSET" : s.label} · ONE SET OF EACH IN ORDER, THEN REPEAT
           </div>
-          {clientGroupId && <button onClick={() => ungroup(clientGroupId)} title="Split back into separate exercises" style={{ background: "transparent", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", fontSize: "11px", padding: "3px 8px", cursor: "pointer", flexShrink: 0 }}>Ungroup</button>}
+          {clientGroupId && <button type="button" onClick={() => ungroup(clientGroupId)} title="Split back into separate exercises" style={{ ...addBtn, fontSize: "var(--text-meta-size)", padding: "4px 10px", flexShrink: 0 }}>Ungroup</button>}
         </div>
 
         {/* Prominent instructions / video for each exercise in the superset,
@@ -803,11 +812,11 @@ function LogWorkoutInner() {
             below grows every movement in the block together). */}
         {s.exercises.map((ex) => (
           <div key={`vi-${ex.id}`} style={{ padding: "0 2px 4px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "2px" }}>
-              <span style={{ fontSize: "12px", fontWeight: 600, color: "#111827" }}>{ex.name}</span>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", marginBottom: "2px" }}>
+              <span style={{ fontSize: "var(--text-eyebrow-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{ex.name}</span>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-                <button onClick={() => addRound([ex.id])} title={`Add a set of ${ex.name} only`} style={{ ...addBtn, fontSize: "11px", padding: "3px 8px" }}>＋ Set</button>
-                {addedIds.has(ex.id) && <button onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>✕ Remove</button>}
+                <button type="button" onClick={() => addRound([ex.id])} title={`Add a set of ${ex.name} only`} style={{ ...addBtn, fontSize: "var(--text-meta-size)", padding: "4px 10px" }}>Add set</button>
+                {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
               </div>
             </div>
             {infoBlock(ex)}
@@ -815,30 +824,30 @@ function LogWorkoutInner() {
         ))}
 
         {Array.from({ length: maxLen }, (_, i) => (
-          <div key={i} style={{ marginBottom: "10px" }}>
-            <div style={{ fontSize: "11px", fontWeight: 700, color: "#4169E1", marginBottom: "4px" }}>Round {i + 1}</div>
+          <div key={i} style={{ marginBottom: "var(--gap-inline)" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-brand-secondary)", marginBottom: "var(--space-1)" }}>ROUND {i + 1}</div>
             {s.exercises.map((ex) => {
               const set = (sets[ex.id] || [])[i];
               if (!set) return null;
               const exSetCount = (sets[ex.id] || []).length;
               return (
-                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px 26px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "#fff", border: "1px solid #eef0f2", borderRadius: "6px", padding: "6px 8px" }}>
-                  <span style={{ fontSize: "13px", color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
-                  <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-                  <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "14px", padding: "7px 6px", textAlign: "center", opacity: set.done ? 0.5 : 1 }} />
-                  <button onClick={() => toggleSet(ex.id, i)} title="Tick when this set is done" style={{ background: set.done ? "#F28500" : "transparent", border: "1px solid " + (set.done ? "#F28500" : "#e5e7eb"), borderRadius: "6px", width: "34px", height: "34px", cursor: "pointer", fontSize: "14px", color: set.done ? "#fff" : "transparent" }}>{set.done ? "✓" : ""}</button>
-                  <button onClick={() => removeSet(ex.id, i)} disabled={exSetCount <= 1} title={`Remove this set of ${ex.name}`} aria-label="Remove set" style={setDelBtn(exSetCount <= 1)}>✕</button>
+                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px 26px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
+                  <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
+                  <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${ex.name} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
+                  <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" aria-label={`Load, ${ex.name} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
+                  <button type="button" onClick={() => toggleSet(ex.id, i)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark ${ex.name} round ${i + 1} done`} style={tickBtn(set.done, 34)}>{set.done ? "✓" : ""}</button>
+                  <button type="button" onClick={() => removeSet(ex.id, i)} disabled={exSetCount <= 1} title={`Remove this set of ${ex.name}`} aria-label="Remove set" style={setDelBtn(exSetCount <= 1)}>✕</button>
                 </div>
               );
             })}
           </div>
         ))}
 
-        <div style={{ display: "flex", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
-          <button onClick={() => addRound(exIds)} style={addBtn}>＋ Add round</button>
-          <button onClick={() => openPicker(exIds[0])} style={addBtn}>＋ Add exercise</button>
-          <button onClick={() => logAllAndNext(exIds)} style={completeBtn(done)}>
-            {done ? "Next exercise ↓" : "✓ Log all & next"}
+        <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-1)", flexWrap: "wrap" }}>
+          <button type="button" onClick={() => addRound(exIds)} style={addBtn}>Add round</button>
+          <button type="button" onClick={() => openPicker(exIds[0])} style={addBtn}>Add exercise</button>
+          <button type="button" onClick={() => logAllAndNext(exIds)} style={completeBtn(done)}>
+            {done ? "Next exercise ↓" : "Log all & next"}
           </button>
         </div>
       </div>
@@ -884,48 +893,47 @@ function LogWorkoutInner() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
-          <button onClick={() => guardedLeave("/today")} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" }}>Back</button>
-          <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
+          <Button variant="outline" size="sm" onClick={() => guardedLeave("/today")}>Back</Button>
+          <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{showFeedback ? "How did that go?" : session?.name}</h1>
         </div>
         {started && !showFeedback && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
-            <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: paused ? "#dc2626" : "#6b7280", fontSize: "14px", fontVariantNumeric: "tabular-nums" }}>
-              <span style={{ fontSize: "12px" }}>⏱</span>{formatTime(elapsed)}
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexShrink: 0 }}>
+            <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: paused ? "var(--color-status-danger)" : "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-body-sm-size)", fontVariantNumeric: "tabular-nums" }}>
+              {formatTime(elapsed)}
             </div>
-            <button onClick={togglePause} title={paused ? "Resume" : "Pause"}
-              style={{ background: paused ? "#F28500" : "transparent", border: "1px solid", borderColor: paused ? "#F28500" : "#e5e7eb", color: paused ? "#fff" : "#6b7280", borderRadius: "6px", padding: "5px 10px", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
-              {paused ? "▶ Resume" : "⏸ Pause"}
-            </button>
+            <Button variant={paused ? "primary" : "outline"} size="sm" onClick={togglePause} title={paused ? "Resume" : "Pause"}>
+              {paused ? "Resume" : "Pause"}
+            </Button>
           </div>
         )}
       </div>
-      <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? "110px" : "20px" }}>
+      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? "110px" : "var(--gap-section)" }}>
         {!started ? (
-          <div style={{ textAlign: "center", padding: "48px 0" }}>
+          <div style={{ textAlign: "center", padding: "var(--space-7) 0" }}>
             {countdown === null ? (
               <>
-                <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em" }}>Ready to train</div>
-                <h2 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", margin: "8px 0 2px" }}>{session?.name}</h2>
-                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: focusLine || equipmentList.length ? "14px" : "20px" }}>
-                  {session?.exercises.length ?? 0} exercise{(session?.exercises.length ?? 0) === 1 ? "" : "s"} · {sections.length} section{sections.length === 1 ? "" : "s"}
+                <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>READY TO TRAIN</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", margin: "var(--space-2) 0 2px" }}>{session?.name}</h2>
+                <p style={{ ...meta, marginBottom: focusLine || equipmentList.length ? "14px" : "var(--gap-section)" }}>
+                  {session?.exercises.length ?? 0} EXERCISE{(session?.exercises.length ?? 0) === 1 ? "" : "S"} · {sections.length} SECTION{sections.length === 1 ? "" : "S"}
                 </p>
 
                 {focusLine && (
-                  <div style={{ textAlign: "left", marginBottom: "10px" }}>
-                    <div style={{ fontSize: "10px", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "3px" }}>Focus</div>
-                    <p style={{ fontSize: "14px", color: "#374151", margin: 0, lineHeight: 1.4 }}>{focusLine}</p>
+                  <div style={{ textAlign: "left", marginBottom: "var(--gap-inline)" }}>
+                    <div style={{ ...micro, marginBottom: "3px" }}>FOCUS</div>
+                    <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.4 }}>{focusLine}</p>
                   </div>
                 )}
 
                 {equipmentList.length > 0 && (
-                  <div style={{ textAlign: "left", marginBottom: "20px" }}>
-                    <div style={{ fontSize: "10px", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "5px" }}>Equipment needed</div>
+                  <div style={{ textAlign: "left", marginBottom: "var(--gap-section)" }}>
+                    <div style={{ ...micro, marginBottom: "5px" }}>EQUIPMENT NEEDED</div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                       {equipmentList.map((eq) => (
-                        <span key={eq} style={{ fontSize: "12px", fontWeight: 600, color: "#374151", background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "999px", padding: "4px 10px" }}>{eq}</span>
+                        <Tag key={eq} tone="neutral" size="sm">{eq}</Tag>
                       ))}
                     </div>
                   </div>
@@ -933,25 +941,25 @@ function LogWorkoutInner() {
 
                 <div style={{ textAlign: "left", marginBottom: "28px" }}>
                   {sections.map((s) => (
-                    <div key={s.key} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "10px", padding: "12px 14px", marginBottom: "10px" }}>
-                      <div style={{ fontSize: "11px", fontWeight: 700, color: "#F28500", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "6px" }}>{s.label}</div>
+                    <Card key={s.key} tone="surface" padding="12px 14px" style={{ marginBottom: "var(--gap-inline)" }}>
+                      <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "6px", textTransform: "uppercase" }}>{s.label}</div>
                       {s.exercises.map((ex) => (
-                        <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "10px", padding: "3px 0", fontSize: "13px" }}>
-                          <span style={{ color: "#374151" }}>{ex.name}</span>
-                          <span style={{ color: "#9ca3af", flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}`}</span>
+                        <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--gap-inline)", padding: "3px 0", fontSize: "var(--text-label-size)" }}>
+                          <span style={{ color: "var(--color-text-primary)" }}>{ex.name}</span>
+                          <span style={{ ...meta, flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}`}</span>
                         </div>
                       ))}
-                    </div>
+                    </Card>
                   ))}
                 </div>
-                <button onClick={startSession} style={{ padding: "16px 44px", background: "#F28500", color: "#fff", border: "none", borderRadius: "10px", fontSize: "17px", fontWeight: 700, cursor: "pointer" }}>Start session</button>
+                <Button variant="primary" size="lg" onClick={startSession}>Start session</Button>
               </>
             ) : (
               <>
-                <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "16px" }}>Get ready…</div>
-                <div style={{ fontSize: "110px", fontWeight: 800, color: "#F28500", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
-                <p style={{ fontSize: "13px", color: "#6b7280", margin: "20px auto 0", maxWidth: "320px", lineHeight: 1.5, textAlign: "center" }}>
-                  ⌚ Start your watch or wearable now to track your heart rate and activity for this session.
+                <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "var(--space-3)" }}>GET READY…</div>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: "110px", fontWeight: 800, letterSpacing: "-1px", color: "var(--color-brand-primary)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
+                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", margin: "var(--gap-section) auto 0", maxWidth: "320px", lineHeight: 1.5, textAlign: "center" }}>
+                  Start your watch or wearable now to track your heart rate and activity for this session.
                 </p>
               </>
             )}
@@ -959,73 +967,74 @@ function LogWorkoutInner() {
         ) : showFeedback ? (
           <>
             {summary && (
-              <div style={{ textAlign: "center", background: "rgba(242,133,0,0.06)", border: "1px solid rgba(242,133,0,0.25)", borderRadius: "12px", padding: "22px", marginBottom: "20px" }}>
-                <div style={{ fontSize: "34px" }}>🎉</div>
-                <h2 style={{ fontSize: "20px", fontWeight: 700, color: "#111827", margin: "4px 0 2px" }}>Session complete!</h2>
-                <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "16px" }}>Great work — that&apos;s another one in the bank.</p>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "20px" }}>
-                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.volume.toLocaleString()} kg</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Total lifted</div></div>
-                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.sets}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Sets</div></div>
-                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{formatTime(summary.duration)}</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Time</div></div>
-                  <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>{summary.energyKJ.toLocaleString()} kJ</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Energy</div></div>
-                  {summary.distanceKm > 0 && (
-                    <div><div style={{ fontSize: "20px", fontWeight: 700, color: "#F28500" }}>~{summary.distanceKm} km</div><div style={{ fontSize: "11px", color: "#9ca3af" }}>Distance</div></div>
-                  )}
+              <Card tone="surface" padding="var(--pad-tile)" style={{ textAlign: "center", marginBottom: "var(--gap-section)" }}>
+                <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>SESSION COMPLETE</div>
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", color: "var(--color-text-primary)", margin: "var(--space-2) 0 2px" }}>Another one in the bank</h2>
+                <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-3)" }}>Great work.</p>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "var(--gap-section)" }}>
+                  <Stat value={`${summary.volume.toLocaleString()} kg`} label="TOTAL LIFTED" />
+                  <Stat value={String(summary.sets)} label="SETS" />
+                  <Stat value={formatTime(summary.duration)} label="TIME" />
+                  <Stat value={`${summary.energyKJ.toLocaleString()} kJ`} label="ENERGY" />
+                  {summary.distanceKm > 0 && <Stat value={`~${summary.distanceKm} km`} label="DISTANCE" />}
                 </div>
-                <p style={{ fontSize: "10px", color: "#c2662d", marginTop: "10px" }}>Energy is an estimate from your profile — Apple Health metrics will be used when connected.</p>
-              </div>
+                <p style={{ ...micro, marginTop: "var(--gap-inline)", textTransform: "none", letterSpacing: "var(--text-micro-tracking)" }}>Energy is an estimate from your profile — Apple Health metrics will be used when connected.</p>
+              </Card>
             )}
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "24px" }}>Your feedback trains the AI coach.</p>
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-4)" }}>Your feedback trains the AI coach.</p>
             {ratingKeys.map(({ key, label }) => (
-              <div key={key} style={{ marginBottom: "20px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                  <label style={{ color: "#6b7280", fontSize: "13px" }}>{label}</label>
-                  <span style={{ color: "#F28500", fontSize: "13px", fontWeight: "500" }}>{(feedback as Record<string, unknown>)[key] as number}/5</span>
+              <div key={key} style={{ marginBottom: "var(--gap-section)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-2)" }}>
+                  <label style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-label-size)", fontWeight: 600 }}>{label}</label>
+                  <span style={{ color: "var(--color-brand-primary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontWeight: 700 }}>{(feedback as Record<string, unknown>)[key] as number}/5</span>
                 </div>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  {[1,2,3,4,5].map(n => (
-                    <button key={n} onClick={() => setFeedback(prev => ({ ...prev, [key]: n }))}
-                      style={{ flex: 1, padding: "12px 0", border: "1px solid", borderColor: (feedback as Record<string, unknown>)[key] === n ? "#F28500" : "#e5e7eb", background: (feedback as Record<string, unknown>)[key] === n ? "#F28500" : "transparent", color: (feedback as Record<string, unknown>)[key] === n ? "#fff" : "#6b7280", borderRadius: "6px", fontSize: "14px", cursor: "pointer" }}>{n}</button>
-                  ))}
+                <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                  {[1,2,3,4,5].map(n => {
+                    const active = (feedback as Record<string, unknown>)[key] === n;
+                    return (
+                      <button key={n} type="button" onClick={() => setFeedback(prev => ({ ...prev, [key]: n }))} aria-pressed={active}
+                        style={{ flex: 1, padding: "12px 0", border: active ? "1px solid var(--ochre)" : "var(--border-default)", background: active ? "var(--ochre)" : "transparent", color: active ? "var(--bark-950)" : "var(--color-text-secondary)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "var(--text-body-sm-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}>{n}</button>
+                    );
+                  })}
                 </div>
               </div>
             ))}
-            <div style={{ marginBottom: "20px" }}>
-              <label style={{ display: "block", color: "#6b7280", fontSize: "13px", marginBottom: "8px" }}>Notes (optional)</label>
+            <div style={{ marginBottom: "var(--gap-section)" }}>
+              <label style={{ display: "block", color: "var(--color-text-secondary)", fontSize: "var(--text-label-size)", fontWeight: 600, marginBottom: "7px" }}>Notes (optional)</label>
               <textarea value={feedback.notes} onChange={e => setFeedback(prev => ({ ...prev, notes: e.target.value }))} placeholder="How did the session feel?" rows={3}
-                style={{ width: "100%", background: "#fafafa", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#111827", fontSize: "14px", padding: "10px 12px", outline: "none", resize: "vertical" }} />
+                style={{ width: "100%", background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-sm)", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "15px", padding: "12px 14px", outline: "none", resize: "vertical", boxSizing: "border-box" }} />
             </div>
-            <button onClick={submitFeedback} disabled={saving} style={{ width: "100%", padding: "16px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: "pointer", marginBottom: "12px" }}>
-              {saving ? "Saving..." : "Save feedback"}
-            </button>
-            <button onClick={() => router.push("/today")} style={{ width: "100%", padding: "12px", background: "transparent", color: "#9ca3af", border: "1px solid #e5e7eb", borderRadius: "8px", fontSize: "14px", cursor: "pointer" }}>Skip</button>
+            <Button variant="primary" size="lg" fullWidth onClick={submitFeedback} disabled={saving} style={{ marginBottom: "12px" }}>
+              {saving ? "Saving…" : "Save feedback"}
+            </Button>
+            <Button variant="outline" fullWidth onClick={() => router.push("/today")}>Skip</Button>
           </>
         ) : (
           <>
             {paused && (
-              <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "8px", padding: "10px 14px", marginBottom: "12px", color: "#dc2626", fontSize: "13px", fontWeight: 600, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>⏸ Paused — timer stopped</span>
-                <button onClick={togglePause} style={{ background: "#dc2626", color: "#fff", border: "none", borderRadius: "6px", padding: "6px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>Resume</button>
-              </div>
+              <Notice tone="danger" label="PAUSED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
+                <span>Timer stopped</span>
+                <Button variant="danger" size="sm" onClick={togglePause}>Resume</Button>
+              </Notice>
             )}
             {timerOn && (
               <div style={{ marginBottom: "14px" }}>
-                <button onClick={() => setShowTimer((v) => !v)} style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "8px 12px", fontSize: "13px", color: "#4169E1", fontWeight: 600, cursor: "pointer", marginBottom: showTimer ? "10px" : 0 }}>
-                  {showTimer ? "Hide" : "Show"} round timer ⏱
-                </button>
+                <Button variant="outline" size="sm" onClick={() => setShowTimer((v) => !v)} style={{ marginBottom: showTimer ? "var(--gap-inline)" : 0 }}>
+                  {showTimer ? "Hide" : "Show"} round timer
+                </Button>
                 {showTimer && <RoundTimer initial={timerInitial} />}
               </div>
             )}
             {/* Section tabs — switching only changes what's shown; timers keep running. */}
             {sections.length > 1 && (
-              <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "4px" }}>
+              <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "var(--space-1)" }}>
                 {sections.map((s, i) => {
                   const rem = remainingInSection(s);
                   const active = i === currentTab;
                   const status = rem === 0 ? "✓" : isRoundsType(s.type) ? "•" : `· ${rem}`;
                   return (
-                    <button key={s.key} onClick={() => selectTab(i)}
-                      style={{ flexShrink: 0, padding: "8px 12px", borderRadius: "999px", border: "1px solid", borderColor: active ? "#F28500" : "#e5e7eb", background: active ? "#F28500" : "#fff", color: active ? "#fff" : "#374151", fontSize: "12px", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>
+                    <button key={s.key} type="button" onClick={() => selectTab(i)} aria-pressed={active}
+                      style={{ flexShrink: 0, padding: "8px 14px", borderRadius: "var(--radius-full)", border: active ? "1px solid var(--ochre)" : "1px solid var(--color-border-strong)", background: active ? "var(--ochre)" : "var(--color-bg-page)", color: active ? "var(--bark-950)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", transition: "var(--transition-colors)" }}>
                       {s.label} {status}
                     </button>
                   );
@@ -1033,15 +1042,15 @@ function LogWorkoutInner() {
               </div>
             )}
             {sections[currentTab] && renderSection(sections[currentTab])}
-            {error && <p style={{ color: "#dc2626", fontSize: "13px", marginBottom: "12px" }}>{error}</p>}
+            {error && <p style={{ color: "var(--color-status-danger)", fontSize: "var(--text-label-size)", marginBottom: "12px" }}>{error}</p>}
             {currentTab < sections.length - 1 ? (
-              <button onClick={() => selectTab(currentTab + 1)} style={{ width: "100%", padding: "16px", background: "#4169E1", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: 600, cursor: "pointer" }}>
+              <Button variant="secondary" size="lg" fullWidth onClick={() => selectTab(currentTab + 1)}>
                 Next section →
-              </button>
+              </Button>
             ) : (
-              <button onClick={attemptFinish} disabled={saving} style={{ width: "100%", padding: "16px", background: saving ? "#f3f4f6" : "#F28500", color: saving ? "#9ca3af" : "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: "600", cursor: saving ? "not-allowed" : "pointer" }}>
-                {saving ? "Saving..." : "End workout"}
-              </button>
+              <Button variant="primary" size="lg" fullWidth onClick={attemptFinish} disabled={saving}>
+                {saving ? "Saving…" : "End workout"}
+              </Button>
             )}
           </>
         )}
@@ -1049,54 +1058,53 @@ function LogWorkoutInner() {
 
       {/* Confirm finishing with sets remaining */}
       {confirmStop && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 40, padding: "20px" }}>
-          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Finish with sets remaining?</h2>
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+        <div style={scrim(40)}>
+          <Card padding="var(--space-4)" style={{ maxWidth: "340px", width: "100%", boxShadow: "var(--shadow-md)" }}>
+            <h2 style={modalTitle}>Finish with sets remaining?</h2>
+            <p style={modalBody}>
               You still have {remainingSets()} set{remainingSets() === 1 ? "" : "s"} not logged. Finishing now stops the session and saves only what you completed.
             </p>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => setConfirmStop(false)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
-              <button onClick={doFinish} disabled={saving} style={{ flex: 1, padding: "12px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Finish anyway</button>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <Button variant="outline" onClick={() => setConfirmStop(false)} style={{ flex: 1 }}>Keep going</Button>
+              <Button variant="danger" onClick={doFinish} disabled={saving} style={{ flex: 1 }}>Finish anyway</Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Leaving mid-session — offer to complete instead of losing the session */}
       {pendingLeave !== null && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "20px" }}
-          onClick={() => setPendingLeave(null)}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "360px", width: "100%", textAlign: "center" }}>
-            <div style={{ fontSize: "34px" }}>🏋️</div>
-            <h2 style={{ fontSize: "17px", fontWeight: 700, color: "#111827", margin: "6px 0 8px" }}>Complete this session?</h2>
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+        <div style={scrim(50)} onClick={() => setPendingLeave(null)}>
+          <Card onClick={(e) => e.stopPropagation()} padding="var(--space-4)" style={{ maxWidth: "360px", width: "100%", textAlign: "center", boxShadow: "var(--shadow-md)" }}>
+            <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>SESSION IN PROGRESS</div>
+            <h2 style={{ ...modalTitle, marginTop: "var(--space-2)" }}>Complete this session?</h2>
+            <p style={modalBody}>
               You&apos;ve started this workout but haven&apos;t finished. Do you want to log and complete it now?
             </p>
-            <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
-              <button onClick={() => setPendingLeave(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep training</button>
-              <button onClick={() => { setPendingLeave(null); doFinish(); }} disabled={saving} style={{ flex: 1, padding: "12px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: saving ? "not-allowed" : "pointer" }}>Complete session</button>
+            <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+              <Button variant="outline" onClick={() => setPendingLeave(null)} style={{ flex: 1 }}>Keep training</Button>
+              <Button variant="primary" onClick={() => { setPendingLeave(null); doFinish(); }} disabled={saving} style={{ flex: 1 }}>Complete session</Button>
             </div>
-            <button onClick={leaveWithoutSaving} style={{ width: "100%", padding: "10px", background: "transparent", border: "none", color: "#dc2626", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Leave without saving</button>
-          </div>
+            <Button variant="ghost" fullWidth onClick={leaveWithoutSaving} style={{ color: "var(--color-status-danger)" }}>Leave without saving</Button>
+          </Card>
         </div>
       )}
 
       {/* Confirm jumping ahead with the current section unfinished */}
       {pendingTab !== null && sections[currentTab] && sections[pendingTab] && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 40, padding: "20px" }}>
-          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "340px", width: "100%" }}>
-            <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827", marginBottom: "8px" }}>Move on to {sections[pendingTab].label}?</h2>
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: 1.6 }}>
+        <div style={scrim(40)}>
+          <Card padding="var(--space-4)" style={{ maxWidth: "340px", width: "100%", boxShadow: "var(--shadow-md)" }}>
+            <h2 style={modalTitle}>Move on to {sections[pendingTab].label}?</h2>
+            <p style={modalBody}>
               {isRoundsType(sections[currentTab].type)
                 ? `${sections[currentTab].label} isn't marked complete yet.`
                 : `You still have ${remainingInSection(sections[currentTab])} set${remainingInSection(sections[currentTab]) === 1 ? "" : "s"} to log in ${sections[currentTab].label}.`}
             </p>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => setPendingTab(null)} style={{ flex: 1, padding: "12px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>Keep going</button>
-              <button onClick={() => { setActiveTab(pendingTab); setPendingTab(null); }} style={{ flex: 1, padding: "12px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>Move on</button>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <Button variant="outline" onClick={() => setPendingTab(null)} style={{ flex: 1 }}>Keep going</Button>
+              <Button variant="primary" onClick={() => { setActiveTab(pendingTab); setPendingTab(null); }} style={{ flex: 1 }}>Move on</Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
@@ -1115,55 +1123,56 @@ function LogWorkoutInner() {
         const q = librarySearch.trim().toLowerCase();
         const libResults = (library ?? []).filter((l) => !q || l.name.toLowerCase().includes(q)).slice(0, 40);
         return (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setPickerFor(null)}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderRadius: "16px 16px 0 0", padding: "18px 18px 24px", maxWidth: "640px", width: "100%", maxHeight: "80vh", display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px", gap: "8px" }}>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setPickerFor(null)}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-bg-page)", borderRadius: "var(--radius-lg) var(--radius-lg) 0 0", padding: "18px 18px 24px", maxWidth: "640px", width: "100%", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "var(--shadow-md)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px", gap: "var(--space-2)" }}>
                 <div style={{ minWidth: 0 }}>
-                  <h2 style={{ fontSize: "16px", fontWeight: 700, color: "#111827" }}>Build a superset</h2>
-                  <p style={{ fontSize: "12px", color: "#6b7280", marginTop: "2px" }}>{memberNames.join(" + ")}{memberNames.length < 2 ? " · add one or more below" : " · add more, or tap Done"}</p>
+                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", margin: 0 }}>Build a superset</h2>
+                  <p style={{ ...meta, marginTop: "2px", textTransform: "none" }}>{memberNames.join(" + ")}{memberNames.length < 2 ? " · add one or more below" : " · add more, or tap Done"}</p>
                 </div>
-                <button onClick={() => setPickerFor(null)} style={{ background: "transparent", border: "none", fontSize: "20px", color: "#9ca3af", cursor: "pointer", lineHeight: 1, flexShrink: 0 }}>×</button>
+                <button type="button" onClick={() => setPickerFor(null)} aria-label="Close" style={{ background: "transparent", border: "none", fontSize: "20px", color: "var(--color-text-muted)", cursor: "pointer", lineHeight: 1, flexShrink: 0 }}>×</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
                 {(["session", "library"] as const).map((m) => (
-                  <button key={m} onClick={() => setPickerMode(m)} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid " + (pickerMode === m ? "#F28500" : "#e5e7eb"), background: pickerMode === m ? "rgba(242,133,0,0.06)" : "#fff", color: pickerMode === m ? "#F28500" : "#6b7280", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
+                  <button key={m} type="button" onClick={() => setPickerMode(m)} aria-pressed={pickerMode === m}
+                    style={{ flex: 1, padding: "10px", borderRadius: "var(--radius-sm)", border: pickerMode === m ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)", background: pickerMode === m ? "var(--color-bg-surface)" : "var(--color-bg-page)", color: pickerMode === m ? "var(--color-brand-primary)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}>
                     {m === "session" ? "In this workout" : "From library"}
                   </button>
                 ))}
               </div>
-              {error && <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "8px 12px", color: "#dc2626", fontSize: "12px", marginBottom: "10px" }}>{error}</div>}
+              {error && <Notice tone="danger" style={{ marginBottom: "var(--gap-inline)" }}>{error}</Notice>}
               <div style={{ overflowY: "auto", flex: 1 }}>
                 {pickerMode === "session" ? (
                   candidates.length === 0 ? (
-                    <p style={{ color: "#9ca3af", fontSize: "13px", padding: "8px 2px" }}>No other exercises in this section to pair with — try adding one from the library.</p>
+                    <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>No other exercises in this section to pair with — try adding one from the library.</p>
                   ) : (
                     candidates.map((e) => (
-                      <button key={e.id} onClick={() => makeSuperset(pickerFor, e.id)} style={pickRow}>
-                        <span style={{ fontSize: "14px", color: "#111827" }}>{e.name}</span>
-                        <span style={{ fontSize: "12px", color: "#F28500", fontWeight: 600 }}>Pair →</span>
+                      <button key={e.id} type="button" onClick={() => makeSuperset(pickerFor, e.id)} style={pickRow}>
+                        <span style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)" }}>{e.name}</span>
+                        <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600 }}>Pair →</span>
                       </button>
                     ))
                   )
                 ) : (
                   <>
-                    <input value={librarySearch} onChange={(e) => setLibrarySearch(e.target.value)} placeholder="Search the library…" autoFocus
-                      style={{ width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", marginBottom: "8px", fontFamily: "inherit" }} />
+                    <input value={librarySearch} onChange={(e) => setLibrarySearch(e.target.value)} placeholder="Search the library…" autoFocus aria-label="Search the library"
+                      style={{ width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "15px", color: "var(--color-text-primary)", background: "var(--color-bg-page)", boxSizing: "border-box", marginBottom: "var(--space-2)", outline: "none" }} />
                     {library === null ? (
-                      <p style={{ color: "#9ca3af", fontSize: "13px", padding: "8px 2px" }}>Loading library…</p>
+                      <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>Loading library…</p>
                     ) : (
                       libResults.map((l) => (
-                        <button key={l.id} disabled={busyAdd} onClick={() => addLibraryPartner(pickerFor, l)} style={pickRow}>
-                          <span style={{ fontSize: "14px", color: "#111827" }}>{l.name}<span style={{ color: "#9ca3af", fontSize: "12px" }}>{l.muscleGroup ? ` · ${l.muscleGroup}` : ""}</span></span>
-                          <span style={{ fontSize: "12px", color: "#F28500", fontWeight: 600 }}>{busyAdd ? "…" : "Add →"}</span>
+                        <button key={l.id} type="button" disabled={busyAdd} onClick={() => addLibraryPartner(pickerFor, l)} style={pickRow}>
+                          <span style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)" }}>{l.name}<span style={{ color: "var(--color-text-muted)", fontSize: "var(--text-eyebrow-size)" }}>{l.muscleGroup ? ` · ${l.muscleGroup}` : ""}</span></span>
+                          <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600 }}>{busyAdd ? "…" : "Add →"}</span>
                         </button>
                       ))
                     )}
                   </>
                 )}
               </div>
-              <button onClick={() => setPickerFor(null)} style={{ marginTop: "12px", padding: "12px", borderRadius: "8px", border: "none", background: "#F28500", color: "#fff", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+              <Button variant="primary" fullWidth onClick={() => setPickerFor(null)} style={{ marginTop: "12px" }}>
                 {memberNames.length >= 2 ? "Done" : "Close"}
-              </button>
+              </Button>
             </div>
           </div>
         );
@@ -1171,20 +1180,29 @@ function LogWorkoutInner() {
 
       {/* Rest timer banner */}
       {rest && !showFeedback && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#111827", color: "#fff", padding: "14px 20px", boxShadow: "0 -8px 24px rgba(0,0,0,0.15)", zIndex: 20 }}>
+        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-inverse)", color: "var(--color-text-inverse)", padding: "14px var(--space-4)", boxShadow: "var(--shadow-md)", zIndex: 20 }}>
           <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
             <div>
-              <div style={{ fontSize: "11px", color: "#9ca3af", letterSpacing: "0.06em" }}>REST</div>
-              <div style={{ fontSize: "26px", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatTime(rest.remaining)}</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-inverse-muted)" }}>REST</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: "32px", fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{formatTime(rest.remaining)}</div>
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => adjustRest(-15)} style={restBtn}>−15s</button>
-              <button onClick={() => adjustRest(15)} style={restBtn}>+15s</button>
-              <button onClick={() => setRest(null)} style={{ ...restBtn, background: "#F28500", border: "1px solid #F28500" }}>Skip</button>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <button type="button" onClick={() => adjustRest(-15)} style={restBtn}>−15s</button>
+              <button type="button" onClick={() => adjustRest(15)} style={restBtn}>+15s</button>
+              <button type="button" onClick={() => setRest(null)} style={{ ...restBtn, background: "var(--color-brand-primary)", border: "1px solid var(--color-brand-primary)", color: "var(--color-text-on-primary)" }}>Skip</button>
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <div style={{ fontFamily: "var(--font-display)", fontSize: "26px", fontWeight: 700, color: "var(--color-brand-primary)", lineHeight: 1.1 }}>{value}</div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)" }}>{label}</div>
     </div>
   );
 }
@@ -1206,22 +1224,46 @@ function youTubeId(url?: string | null): string | null {
   return null;
 }
 
-const stepBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: "#6b7280", width: "24px", height: "24px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0 };
-const restBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: 600, padding: "10px 14px", cursor: "pointer" };
-const addBtn: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "8px", color: "#374151", fontSize: "12px", fontWeight: 600, padding: "8px 12px", cursor: "pointer" };
+const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-text-muted)" };
+const meta: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
+const micro: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)", textTransform: "uppercase" };
+
+const scrim = (z: number): React.CSSProperties => ({
+  position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)",
+  display: "flex", alignItems: "center", justifyContent: "center",
+  zIndex: z, padding: "var(--gap-section)",
+});
+const modalTitle: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "var(--space-2)" };
+const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 };
+
+const cellInput: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "var(--text-body-sm-size)", padding: "9px 10px", outline: "none", width: "100%", textAlign: "center", boxSizing: "border-box", transition: "var(--transition-colors)" };
+const stepBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-secondary)", width: "26px", height: "26px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0, transition: "var(--transition-colors)" };
+const restBtn: React.CSSProperties = { background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
+const addBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-md)", color: "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, padding: "9px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
+
+/** The set tick. Ochre fill when done — the one place a glyph earns its keep. */
+const tickBtn = (done: boolean, size: number): React.CSSProperties => ({
+  background: done ? "var(--color-brand-primary)" : "transparent",
+  border: "1px solid " + (done ? "var(--color-brand-primary)" : "var(--color-border-strong)"),
+  borderRadius: "6px", width: `${size}px`, height: `${size}px`, cursor: "pointer",
+  fontSize: "14px", color: done ? "var(--color-text-on-primary)" : "transparent",
+  transition: "var(--transition-colors)",
+});
+
 // Per-set remove (the ✕ at the end of a set row). Muted so it never competes
 // with the tick; greyed out when only one set remains.
 const setDelBtn = (disabled: boolean): React.CSSProperties => ({
   background: "transparent", border: "none", borderRadius: "6px", padding: 0,
-  color: disabled ? "#e5e7eb" : "#c0736c", fontSize: "13px", lineHeight: 1,
+  color: disabled ? "var(--color-border-default)" : "var(--color-status-danger)",
+  fontSize: "13px", lineHeight: 1,
   cursor: disabled ? "default" : "pointer",
 });
-const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "#F28500", color: "#fff", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, textDecoration: "none" };
-const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid #d1d5db", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: 600, color: "#4169E1", cursor: "pointer" };
-const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "12px 14px", marginBottom: "6px", cursor: "pointer" };
-const removeBtn: React.CSSProperties = { background: "transparent", border: "1px solid rgba(220,38,38,0.3)", borderRadius: "6px", color: "#dc2626", fontSize: "11px", fontWeight: 600, padding: "3px 8px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" };
+const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-brand-primary)", color: "var(--color-text-on-primary)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, textDecoration: "none", boxShadow: "var(--shadow-press)" };
+const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid var(--color-border-strong)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, color: "var(--color-brand-secondary)", cursor: "pointer", transition: "var(--transition-colors)" };
+const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "var(--color-bg-surface)", border: "none", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "6px", cursor: "pointer", transition: "var(--transition-colors)" };
+const removeBtn: React.CSSProperties = { background: "transparent", border: "1px solid var(--color-status-danger)", borderRadius: "6px", color: "var(--color-status-danger)", fontFamily: "var(--font-body)", fontSize: "var(--text-meta-size)", fontWeight: 600, padding: "4px 10px", cursor: "pointer", flexShrink: 0, whiteSpace: "nowrap" };
 function completeBtn(done: boolean): React.CSSProperties {
-  return { flex: "1 1 auto", minWidth: "160px", padding: "10px", borderRadius: "8px", fontSize: "13px", fontWeight: 700, cursor: "pointer", border: "1px solid #16a34a", background: done ? "#16a34a" : "rgba(22,163,74,0.08)", color: done ? "#fff" : "#16a34a" };
+  return { flex: "1 1 auto", minWidth: "160px", padding: "11px", borderRadius: "var(--radius-md)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", border: "1px solid var(--color-status-success)", background: done ? "var(--color-status-success)" : "var(--color-status-success-wash)", color: done ? "var(--color-status-success-on)" : "var(--color-status-success)", transition: "var(--transition-colors)" };
 }
 
 export default function LogWorkoutPage() {

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
+import { Button, Card, Tag } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 type PickSession = { id: string; name: string; programName: string };
@@ -148,135 +150,139 @@ export default function CalendarPage() {
   const isNextWeek = dateKey(weekStart) === dateKey(addDays(thisWeekStart, 7));
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
 
-      <div style={{ maxWidth: "760px", margin: "0 auto", padding: "24px 20px 80px" }}>
-        {error && <div style={errorBox}>{error}</div>}
+      <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+        {error && <Notice tone="danger">{error}</Notice>}
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={muted}>Loading…</p>
         ) : !hasProgram ? (
-          <div style={card}>
-            <p style={{ color: "#374151", fontSize: "14px", marginBottom: "12px" }}>You don&apos;t have any programs yet. Create one to start planning your week.</p>
-            <button onClick={() => router.push("/programs/manage")} style={primary}>Manage programs</button>
-          </div>
+          <Card padding="var(--space-3)">
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "12px" }}>You don&apos;t have any programs yet. Create one to start planning your week.</p>
+            <Button variant="primary" size="sm" onClick={() => router.push("/programs/manage")}>Manage programs</Button>
+          </Card>
         ) : (
           <>
             {upNext && (
-              <div style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Card padding="var(--space-3)" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", marginBottom: "12px" }}>
                 <div>
-                  <div style={{ fontSize: "12px", color: "#6b7280" }}>Up next</div>
-                  <div style={{ fontSize: "15px", fontWeight: 600, color: "#111827" }}>
+                  <div style={eyebrow}>UP NEXT</div>
+                  <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)", marginTop: "var(--space-1)" }}>
                     {upNext.sessionName}
-                    <span style={{ color: "#9ca3af", fontWeight: 400 }}> · {new Date(upNext.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</span>
+                    <span style={{ color: "var(--color-text-muted)", fontWeight: 400 }}> · {new Date(upNext.date + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</span>
                   </div>
                 </div>
-                <button onClick={() => router.push(`/log?sessionId=${upNext.sessionId}`)} style={primary}>Start</button>
-              </div>
+                <Button variant="primary" size="sm" onClick={() => router.push(`/log?sessionId=${upNext.sessionId}`)}>Start</Button>
+              </Card>
             )}
 
             {/* Week nav */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "8px 0 14px" }}>
-              <button onClick={() => setWeekStart((w) => addDays(w, -7))} style={ghost}>← Prev</button>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "var(--space-2) 0 14px" }}>
+              <Button variant="ghost" size="sm" onClick={() => setWeekStart((w) => addDays(w, -7))}>← Prev</Button>
               <div style={{ textAlign: "center" }}>
-                <strong style={{ fontSize: "15px", color: "#111827" }}>{isThisWeek ? "This week" : isNextWeek ? "Next week" : weekLabel}</strong>
-                <div style={{ fontSize: "12px", color: "#9ca3af" }}>{weekLabel}</div>
+                <strong style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)" }}>{isThisWeek ? "This week" : isNextWeek ? "Next week" : weekLabel}</strong>
+                <div style={eyebrow}>{weekLabel.toUpperCase()}</div>
               </div>
-              <button onClick={() => setWeekStart((w) => addDays(w, 7))} style={ghost}>Next →</button>
+              <Button variant="ghost" size="sm" onClick={() => setWeekStart((w) => addDays(w, 7))}>Next →</Button>
             </div>
-            <div style={{ display: "flex", gap: "8px", marginBottom: "16px", alignItems: "center" }}>
-              <button onClick={() => setWeekStart(startOfWeek(today))} style={isThisWeek ? primarySm : ghost}>This week</button>
-              <button onClick={() => setWeekStart(addDays(thisWeekStart, 7))} style={isNextWeek ? primarySm : ghost}>Next week</button>
+            <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
+              <Button variant={isThisWeek ? "primary" : "outline"} size="sm" onClick={() => setWeekStart(startOfWeek(today))}>This week</Button>
+              <Button variant={isNextWeek ? "primary" : "outline"} size="sm" onClick={() => setWeekStart(addDays(thisWeekStart, 7))}>Next week</Button>
               {scheduled.length > 0 && (
-                <a
+                <Button
+                  variant="outline"
+                  size="sm"
                   href="/api/schedule/ics"
                   download
                   title="Download every scheduled session as one calendar file and import it into Apple, Google or Outlook"
-                  style={{ ...ghost, marginLeft: "auto", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap" }}
+                  style={{ marginLeft: "auto", whiteSpace: "nowrap" }}
                 >
-                  📅 Download all
-                </a>
+                  Download calendar
+                </Button>
               )}
             </div>
 
             {/* Create a new session in the active program */}
-            <div style={{ marginBottom: "16px" }}>
+            <div style={{ marginBottom: "var(--space-3)" }}>
               {creatingSession ? (
-                <form onSubmit={createSession} style={{ ...card, marginBottom: 0 }}>
-                  <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "8px" }}>
-                    New session{sessionTarget ? ` in ${sessionTarget.name}` : ""}
-                  </div>
-                  <input value={newSessionName} onChange={(e) => setNewSessionName(e.target.value)}
-                    placeholder="e.g. Day 1 – Push" autoFocus
-                    style={{ width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", marginBottom: "8px", fontFamily: "inherit" }} />
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <button type="submit" disabled={busy || !newSessionName.trim()} style={primarySm}>{busy ? "Creating…" : "Create session"}</button>
-                    <button type="button" onClick={() => { setCreatingSession(false); setNewSessionName(""); }} style={ghost}>Cancel</button>
-                  </div>
-                </form>
+                <Card padding="var(--space-3)" style={{ marginBottom: 0 }}>
+                  <form onSubmit={createSession}>
+                    <div style={{ ...eyebrow, marginBottom: "var(--space-2)" }}>
+                      NEW SESSION{sessionTarget ? ` IN ${sessionTarget.name.toUpperCase()}` : ""}
+                    </div>
+                    <input value={newSessionName} onChange={(e) => setNewSessionName(e.target.value)}
+                      placeholder="e.g. Day 1 – Push" autoFocus aria-label="Session name"
+                      style={{ ...input, marginBottom: "var(--space-2)" }} />
+                    <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                      <Button type="submit" variant="primary" size="sm" disabled={busy || !newSessionName.trim()}>{busy ? "Creating…" : "Create session"}</Button>
+                      <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingSession(false); setNewSessionName(""); }}>Cancel</Button>
+                    </div>
+                  </form>
+                </Card>
               ) : (
-                <button onClick={() => setCreatingSession(true)} disabled={!sessionTarget}
-                  title={sessionTarget ? "" : "Set an active program first"}
-                  style={{ ...ghost, opacity: sessionTarget ? 1 : 0.5, cursor: sessionTarget ? "pointer" : "not-allowed" }}>
-                  + New session{sessionTarget ? "" : " (set an active program)"}
-                </button>
+                <Button variant="outline" size="sm" onClick={() => setCreatingSession(true)} disabled={!sessionTarget}
+                  title={sessionTarget ? "" : "Set an active program first"}>
+                  New session{sessionTarget ? "" : " (set an active program)"}
+                </Button>
               )}
             </div>
 
             {/* Week grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "8px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "var(--space-2)" }}>
               {days.map((d, i) => {
                 const k = dateKey(d);
                 const items = byDate.get(k) ?? [];
                 const isToday = k === todayKey;
                 return (
-                  <div key={k} style={{ ...card, marginBottom: 0, border: isToday ? "1px solid #F28500" : "1px solid #e5e7eb" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: items.length || addingDate === k ? "10px" : 0 }}>
-                      <div style={{ fontSize: "13px", fontWeight: 600, color: isToday ? "#F28500" : "#111827" }}>
+                  <Card key={k} padding="var(--space-3)" style={{ border: isToday ? "1.5px solid var(--color-brand-primary)" : "var(--border-hairline)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: items.length || addingDate === k ? "var(--gap-inline)" : 0 }}>
+                      <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: isToday ? "var(--color-brand-primary)" : "var(--color-text-primary)" }}>
                         {DAYNAMES[i]} {d.getDate()}/{d.getMonth() + 1}{isToday ? " · Today" : ""}
                       </div>
-                      <button onClick={() => setAddingDate(addingDate === k ? null : k)} style={ghost}>{addingDate === k ? "Cancel" : "+ Add"}</button>
+                      <Button variant="ghost" size="sm" onClick={() => setAddingDate(addingDate === k ? null : k)}>{addingDate === k ? "Cancel" : "Add"}</Button>
                     </div>
 
                     {items.map((s) => (
-                      <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "8px 10px", marginBottom: "6px", opacity: s.completed ? 0.72 : 1 }}>
+                      <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--space-2) var(--gap-inline)", marginBottom: "6px", gap: "var(--space-2)", opacity: s.completed ? 0.72 : 1 }}>
                         {s.completed ? (
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                              <span style={{ fontSize: "13px", fontWeight: 600, color: "#6b7280", textDecoration: "line-through" }}>{s.sessionName}</span>
-                              <span style={completedBadge}>✓ Done</span>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                              <span style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-secondary)", textDecoration: "line-through" }}>{s.sessionName}</span>
+                              <Tag tone="success" size="sm">Done</Tag>
                             </div>
-                            {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
+                            {s.programName && <div style={eyebrow}>{s.programName}</div>}
                           </div>
                         ) : (
-                          <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0 }}>
-                            <div style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>{s.sessionName}</div>
-                            {s.programName && <div style={{ fontSize: "11px", color: "#9ca3af" }}>{s.programName}</div>}
+                          <button type="button" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0, minWidth: 0 }}>
+                            <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{s.sessionName}</div>
+                            {s.programName && <div style={eyebrow}>{s.programName}</div>}
                           </button>
                         )}
-                        <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-                          {s.completed && <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} title="Redo this session" style={reorderBtn(false)}>↻</button>}
-                          <a href={`/api/schedule/${s.id}/ics`} download title="Add to calendar" style={{ ...reorderBtn(false), textDecoration: "none" }}>📅</a>
-                          <button onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" style={reorderBtn(busy || i === 0)}>↑</button>
-                          <button onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" style={reorderBtn(busy || i === 6)}>↓</button>
+                        {/* Mono labels rather than glyphs — this brand has no icon set. */}
+                        <div style={{ display: "flex", gap: "var(--space-1)", flexShrink: 0, alignItems: "center" }}>
+                          {s.completed && <MiniBtn onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} title="Redo this session">REDO</MiniBtn>}
+                          <MiniBtn as="a" href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar">CAL</MiniBtn>
+                          <MiniBtn onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" aria-label="Move to previous day">↑</MiniBtn>
+                          <MiniBtn onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" aria-label="Move to next day">↓</MiniBtn>
                         </div>
                       </div>
                     ))}
 
                     {addingDate === k && (
-                      <div style={{ borderTop: "1px solid #f3f4f6", paddingTop: "8px", marginTop: "4px" }}>
-                        <div style={{ fontSize: "12px", color: "#6b7280", marginBottom: "8px" }}>Add a session:</div>
+                      <div style={{ borderTop: "var(--border-hairline)", paddingTop: "var(--space-2)", marginTop: "var(--space-1)" }}>
+                        <div style={{ ...eyebrow, marginBottom: "var(--space-2)" }}>ADD A SESSION</div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                           {sessions.map((s) => (
-                            <button key={s.id} onClick={() => addSession(s.id, k)} disabled={busy} style={chip}>
-                              {s.name} <span style={{ color: "#9ca3af" }}>· {s.programName}</span>
+                            <button key={s.id} type="button" onClick={() => addSession(s.id, k)} disabled={busy} style={{ background: "transparent", border: "none", padding: 0, cursor: busy ? "not-allowed" : "pointer" }}>
+                              <Tag tone="neutral" size="sm">{s.name} · {s.programName}</Tag>
                             </button>
                           ))}
                         </div>
                       </div>
                     )}
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -287,13 +293,45 @@ export default function CalendarPage() {
   );
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "16px", marginBottom: "12px" };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" };
-const primary: React.CSSProperties = { background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600, padding: "8px 16px", cursor: "pointer" };
-const primarySm: React.CSSProperties = { ...primary, padding: "6px 12px", fontSize: "12px" };
-const chip: React.CSSProperties = { background: "#fff", border: "1px solid #d1d5db", borderRadius: "999px", padding: "8px 12px", fontSize: "12px", color: "#374151", cursor: "pointer" };
-function reorderBtn(disabled: boolean): React.CSSProperties {
-  return { background: "#fff", border: "1px solid #d1d5db", borderRadius: "6px", color: disabled ? "#d1d5db" : "#6b7280", width: "26px", height: "26px", fontSize: "13px", lineHeight: 1, cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 };
+/** Compact mono action used inside a scheduled-session row. */
+function MiniBtn({
+  as,
+  children,
+  disabled,
+  style,
+  ...rest
+}: {
+  as?: "a";
+  children: React.ReactNode;
+  disabled?: boolean;
+} & React.AnchorHTMLAttributes<HTMLAnchorElement> &
+  React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const base: React.CSSProperties = {
+    background: "var(--color-bg-page)",
+    border: "1px solid var(--color-border-strong)",
+    borderRadius: "6px",
+    color: disabled ? "var(--color-border-strong)" : "var(--color-text-secondary)",
+    fontFamily: "var(--font-mono)",
+    fontSize: "var(--text-micro-size)",
+    letterSpacing: "var(--text-micro-tracking)",
+    minWidth: "28px",
+    height: "26px",
+    padding: "0 6px",
+    lineHeight: 1,
+    cursor: disabled ? "not-allowed" : "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textDecoration: "none",
+    transition: "var(--transition-colors)",
+    ...style,
+  };
+  if (as === "a") {
+    return <a style={base} {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}>{children}</a>;
+  }
+  return <button type="button" disabled={disabled} style={base} {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>{children}</button>;
 }
-const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
-const completedBadge: React.CSSProperties = { fontSize: "9px", fontWeight: 700, color: "#16a34a", border: "1px solid #16a34a", borderRadius: "4px", padding: "1px 5px", textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap" };
+
+const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
+const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
+const input: React.CSSProperties = { width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "15px", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };

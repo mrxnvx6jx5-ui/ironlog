@@ -13,6 +13,8 @@ import {
   SEXES,
   LABELS,
 } from "@/lib/onboarding/schema";
+import { Button, Card } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type Form = {
   primaryGoal: string;
@@ -145,12 +147,13 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ maxWidth: "560px", margin: "0 auto", padding: "40px 24px 80px" }}>
-        <h1 style={{ fontSize: "24px", fontWeight: 600, color: "#F28500", marginBottom: "4px" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ maxWidth: "560px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
+        <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "var(--space-2)" }}>SETUP</div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--space-1)" }}>
           Let&apos;s build your training profile
         </h1>
-        <p style={{ color: "#6b7280", fontSize: "14px", marginBottom: "24px" }}>
+        <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--space-4)" }}>
           This personalises the programs the AI coach generates for you.
         </p>
 
@@ -161,20 +164,19 @@ export default function OnboardingPage() {
               <div style={{
                 height: "4px",
                 borderRadius: "2px",
-                background: i <= step ? "#F28500" : "#e5e7eb",
+                background: i <= step ? "var(--color-brand-primary)" : "var(--color-bg-sunken)",
+                transition: "var(--transition-colors)",
               }} />
-              <div style={{ fontSize: "11px", color: i === step ? "#111827" : "#9ca3af", marginTop: "6px", textAlign: "center" }}>
-                {s}
+              <div style={{ ...eyebrow, color: i === step ? "var(--color-text-primary)" : "var(--color-text-muted)", marginTop: "6px", textAlign: "center" }}>
+                {s.toUpperCase()}
               </div>
             </div>
           ))}
         </div>
 
-        {error && (
-          <div style={errorBox}>{error}</div>
-        )}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-        <div style={card}>
+        <Card padding="var(--space-4)">
           {step === 0 && (
             <>
               <Field label="What's your primary goal?">
@@ -184,9 +186,9 @@ export default function OnboardingPage() {
                 <Choices options={[...EXPERIENCE_LEVELS]} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
               </Field>
               <Field label="Qualities to develop (optional)">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                   {TRAINING_QUALITIES.map((q) => (
-                    <button key={q} type="button" onClick={() => toggleQuality(q)}
+                    <button key={q} type="button" onClick={() => toggleQuality(q)} aria-pressed={form.trainingQualities.includes(q)}
                       style={chip(form.trainingQualities.includes(q))}>
                       {LABELS[q]}
                     </button>
@@ -204,20 +206,20 @@ export default function OnboardingPage() {
             <>
               <Field label={`Days per week you can train: ${form.daysPerWeek}`}>
                 <input type="range" min={1} max={7} value={form.daysPerWeek}
-                  onChange={(e) => set("daysPerWeek", Number(e.target.value))} style={{ width: "100%" }} />
+                  onChange={(e) => set("daysPerWeek", Number(e.target.value))} style={range} />
               </Field>
               <Field label={`Typical session length: ${form.sessionLengthMin} min`}>
                 <input type="range" min={15} max={120} step={15} value={form.sessionLengthMin}
-                  onChange={(e) => set("sessionLengthMin", Number(e.target.value))} style={{ width: "100%" }} />
+                  onChange={(e) => set("sessionLengthMin", Number(e.target.value))} style={range} />
               </Field>
               <Field label="What equipment do you have?">
                 <Choices options={[...EQUIPMENT_OPTIONS]} value={form.equipment} onPick={(v) => set("equipment", v)} />
               </Field>
               {form.equipment === "home" && (
                 <Field label="What's in your home gym? (select all that apply)">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                     {HOME_EQUIPMENT.map((e) => (
-                      <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} style={chip(form.homeEquipment.includes(e))}>
+                      <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} aria-pressed={form.homeEquipment.includes(e)} style={chip(form.homeEquipment.includes(e))}>
                         {LABELS[e]}
                       </button>
                     ))}
@@ -230,9 +232,9 @@ export default function OnboardingPage() {
           {step === 2 && (
             <>
               <Field label="Muscle groups to emphasise (optional)">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
                   {MUSCLE_GROUPS.map((m) => (
-                    <button key={m} type="button" onClick={() => toggleMuscle(m)}
+                    <button key={m} type="button" onClick={() => toggleMuscle(m)} aria-pressed={form.focusMuscleGroups.includes(m)}
                       style={chip(form.focusMuscleGroups.includes(m))}>
                       {LABELS[m]}
                     </button>
@@ -288,7 +290,7 @@ export default function OnboardingPage() {
           )}
 
           {step === 4 && (
-            <div style={{ fontSize: "14px", color: "#374151", lineHeight: 1.8 }}>
+            <div style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", lineHeight: 1.8 }}>
               <Review label="Goal" value={LABELS[form.primaryGoal]} />
               <Review label="Experience" value={LABELS[form.experienceLevel]} />
               <Review label="Days / week" value={String(form.daysPerWeek)} />
@@ -310,22 +312,22 @@ export default function OnboardingPage() {
               <Review label="Sex" value={form.sex ? LABELS[form.sex] : "—"} />
             </div>
           )}
-        </div>
+        </Card>
 
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: "24px" }}>
-          <button type="button" disabled={step === 0 || saving}
-            onClick={() => setStep((s) => Math.max(0, s - 1))} style={ghostButton(step === 0 || saving)}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: "var(--space-4)" }}>
+          <Button variant="outline" disabled={step === 0 || saving}
+            onClick={() => setStep((s) => Math.max(0, s - 1))}>
             Back
-          </button>
+          </Button>
           {step < STEPS.length - 1 ? (
-            <button type="button" disabled={!canAdvance()}
-              onClick={() => setStep((s) => s + 1)} style={primaryButton(!canAdvance())}>
+            <Button variant="primary" disabled={!canAdvance()}
+              onClick={() => setStep((s) => s + 1)}>
               Continue
-            </button>
+            </Button>
           ) : (
-            <button type="button" disabled={saving} onClick={handleSubmit} style={primaryButton(saving)}>
+            <Button variant="primary" disabled={saving} onClick={handleSubmit}>
               {saving ? "Saving…" : "Finish & generate"}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -335,8 +337,8 @@ export default function OnboardingPage() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: "20px", flex: 1 }}>
-      <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "#111827", marginBottom: "10px" }}>
+    <div style={{ marginBottom: "var(--gap-section)", flex: 1 }}>
+      <label style={{ display: "block", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)", marginBottom: "var(--gap-inline)" }}>
         {label}
       </label>
       {children}
@@ -346,9 +348,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Choices({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
       {options.map((o) => (
-        <button key={o} type="button" onClick={() => onPick(o)} style={chip(value === o)}>
+        <button key={o} type="button" onClick={() => onPick(o)} aria-pressed={value === o} style={chip(value === o)}>
           {LABELS[o] ?? o}
         </button>
       ))}
@@ -358,79 +360,44 @@ function Choices({ options, value, onPick }: { options: string[]; value: string;
 
 function Review({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "1px solid #f3f4f6", padding: "6px 0" }}>
-      <span style={{ color: "#6b7280" }}>{label}</span>
-      <span style={{ fontWeight: 500, textAlign: "right", maxWidth: "60%" }}>{value}</span>
+    <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--border-hairline)", padding: "6px 0", gap: "var(--space-3)" }}>
+      <span style={{ color: "var(--color-text-muted)" }}>{label}</span>
+      <span style={{ color: "var(--color-text-primary)", fontWeight: 500, textAlign: "right", maxWidth: "60%" }}>{value}</span>
     </div>
   );
 }
 
-const card: React.CSSProperties = {
-  background: "#fff",
-  border: "1px solid #e5e7eb",
-  borderRadius: "12px",
-  padding: "24px",
-};
+/** Pill selector — solid Ochre with Ironbark text when selected, matching Tag. */
+function chip(active: boolean): React.CSSProperties {
+  return {
+    padding: "10px 14px",
+    borderRadius: "var(--radius-full)",
+    border: active ? "1px solid var(--ochre)" : "1px solid var(--color-border-strong)",
+    background: active ? "var(--ochre)" : "var(--color-bg-page)",
+    color: active ? "var(--bark-950)" : "var(--color-text-secondary)",
+    fontFamily: "var(--font-body)",
+    fontSize: "var(--text-label-size)",
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "var(--transition-colors)",
+  };
+}
 
-const errorBox: React.CSSProperties = {
-  background: "rgba(220,38,38,0.08)",
-  border: "1px solid rgba(220,38,38,0.25)",
-  borderRadius: "6px",
-  padding: "12px 14px",
-  color: "#dc2626",
-  fontSize: "13px",
-  marginBottom: "16px",
-};
+const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
 
 const input: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
-  border: "1px solid #d1d5db",
-  borderRadius: "8px",
-  fontSize: "14px",
+  border: "var(--border-default)",
+  borderRadius: "var(--radius-sm)",
+  fontFamily: "var(--font-body)",
+  fontSize: "15px",
+  color: "var(--color-text-primary)",
+  background: "var(--color-bg-page)",
   boxSizing: "border-box",
-  fontFamily: "inherit",
+  outline: "none",
+  transition: "var(--transition-colors)",
 };
 
 const textarea: React.CSSProperties = { ...input, minHeight: "70px", resize: "vertical" };
-
-function chip(active: boolean): React.CSSProperties {
-  return {
-    padding: "10px 14px",
-    borderRadius: "999px",
-    border: `1px solid ${active ? "#F28500" : "#d1d5db"}`,
-    background: active ? "#F28500" : "#fff",
-    color: active ? "#fff" : "#374151",
-    fontSize: "13px",
-    fontWeight: 500,
-    cursor: "pointer",
-  };
-}
-
-function primaryButton(disabled: boolean): React.CSSProperties {
-  return {
-    padding: "12px 24px",
-    background: "#F28500",
-    color: "#fff",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: 600,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
-  };
-}
-
-function ghostButton(disabled: boolean): React.CSSProperties {
-  return {
-    padding: "12px 24px",
-    background: "transparent",
-    color: "#6b7280",
-    border: "1px solid #d1d5db",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: 600,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
-  };
-}
+const range: React.CSSProperties = { width: "100%", accentColor: "var(--color-brand-primary)" };

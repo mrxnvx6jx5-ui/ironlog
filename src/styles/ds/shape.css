@@ -1,0 +1,29 @@
+/* RI Digital Design System — radius, border and elevation tokens.
+   Copied verbatim from the design-system project (tokens/shape.css).
+   Note: --radius-* names are shared with Tailwind's radius scale, which
+   globals.css pins to these same values so the collision is a no-op.
+   Do not hand-edit: re-pull from the project instead. */
+:root{
+/* Radius */
+--radius-none:0;
+--radius-sm:8px;    /* inputs */
+--radius-md:12px;   /* buttons, small tiles */
+--radius-lg:16px;   /* cards, panels */
+--radius-xl:14px;   /* application tiles (business card, social) */
+--radius-full:999px;/* pills, tags */
+
+/* Borders */
+--border-hairline:1px solid var(--color-border-hairline);
+--border-default:1.5px solid var(--color-border-default);
+--border-focus:1.5px solid var(--color-border-focus);
+--border-outline:1.5px solid var(--color-text-primary);
+
+/* Elevation */
+--shadow-none:none;
+--shadow-sm:0 2px 8px rgba(59,52,44,0.08);
+--shadow-card:0 6px 20px rgba(59,52,44,0.06);
+--shadow-md:0 8px 24px rgba(59,52,44,0.14);
+--shadow-lift:0 6px 20px rgba(59,52,44,0.14);
+--shadow-page:0 0 80px rgba(59,52,44,0.12);
+--shadow-press:0 2px 0 rgba(59,52,44,0.15); /* the flat "letterpress" lip under solid buttons */
+}

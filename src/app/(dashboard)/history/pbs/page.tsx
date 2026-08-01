@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { aggregateExercisePBs, type HistoryWorkout } from "@/lib/history/stats";
+import { Button } from "@/components/ds";
 
 export default function PersonalBestsPage() {
   const router = useRouter();
@@ -19,20 +20,20 @@ export default function PersonalBestsPage() {
   const pbs = useMemo(() => aggregateExercisePBs(workouts), [workouts]);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#fff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <button onClick={() => router.push("/history")} style={ghost}>← Back</button>
-        <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: 600 }}>Personal bests</h1>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+        <Button variant="outline" size="sm" onClick={() => router.push("/history")}>Back</Button>
+        <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Personal bests</h1>
       </div>
 
-      <div style={{ maxWidth: "720px", margin: "0 auto", padding: "24px 20px 80px" }}>
+      <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={muted}>Loading…</p>
         ) : pbs.length === 0 ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>No workouts logged yet — your personal bests will appear here.</p>
+          <p style={muted}>No workouts logged yet — your personal bests will appear here.</p>
         ) : (
-          <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", overflow: "hidden" }}>
-            <div style={{ ...row, fontWeight: 600, color: "#6b7280", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", overflow: "hidden" }}>
+            <div style={{ ...row, fontFamily: "var(--font-mono)", fontWeight: 400, color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)", textTransform: "uppercase", letterSpacing: "var(--text-meta-tracking)" }}>
               <span style={{ flex: 2 }}>Exercise</span>
               <span style={col}>Heaviest</span>
               <span style={col}>1RM</span>
@@ -41,14 +42,17 @@ export default function PersonalBestsPage() {
             </div>
             {pbs.map((p) => (
               <div key={p.name} style={row}>
-                <button onClick={() => router.push(`/history/exercise/${encodeURIComponent(p.name)}`)}
-                  style={{ flex: 2, textAlign: "left", background: "transparent", border: "none", color: "#F28500", fontWeight: 600, fontSize: "13px", cursor: "pointer", padding: 0 }}>
-                  {p.name} ↗
+                <button
+                  type="button"
+                  onClick={() => router.push(`/history/exercise/${encodeURIComponent(p.name)}`)}
+                  style={{ flex: 2, textAlign: "left", background: "transparent", border: "none", color: "var(--color-text-link)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--text-label-size)", cursor: "pointer", padding: 0 }}
+                >
+                  {p.name} →
                 </button>
-                <span style={{ ...col, color: "#111827", fontWeight: 600 }}>{p.heaviestLoad}</span>
-                <span style={{ ...col, color: "#374151" }}>{p.best1RM}</span>
-                <span style={{ ...col, color: "#374151" }}>{p.best3RM}</span>
-                <span style={{ ...col, color: p.lastPercentOfPB >= 100 ? "#16a34a" : "#6b7280" }}>{p.lastPercentOfPB}%</span>
+                <span style={{ ...col, color: "var(--color-text-primary)", fontWeight: 600 }}>{p.heaviestLoad}</span>
+                <span style={{ ...col, color: "var(--color-text-secondary)" }}>{p.best1RM}</span>
+                <span style={{ ...col, color: "var(--color-text-secondary)" }}>{p.best3RM}</span>
+                <span style={{ ...col, color: p.lastPercentOfPB >= 100 ? "var(--color-status-success)" : "var(--color-text-secondary)", fontWeight: p.lastPercentOfPB >= 100 ? 600 : 400 }}>{p.lastPercentOfPB}%</span>
               </div>
             ))}
           </div>
@@ -58,6 +62,6 @@ export default function PersonalBestsPage() {
   );
 }
 
-const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px", borderBottom: "1px solid #f3f4f6", fontSize: "13px" };
+const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "12px var(--space-3)", borderBottom: "var(--border-hairline)", fontSize: "var(--text-label-size)" };
 const col: React.CSSProperties = { flex: 1, textAlign: "right" };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", color: "#6b7280", fontSize: "12px", padding: "6px 12px", cursor: "pointer" };
+const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };

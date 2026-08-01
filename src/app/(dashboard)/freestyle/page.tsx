@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
+import { Button, Card, Tag } from "@/components/ds";
+import Notice from "@/components/app/Notice";
 
 type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null };
 type PickedEx = { key: string; libraryExerciseId: string; name: string; muscleGroup: string | null; sets: string; reps: string; load: string; rest: string };
@@ -101,44 +103,44 @@ export default function FreestylePage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
-      <div style={{ maxWidth: "660px", margin: "0 auto", padding: "24px 20px 100px" }}>
-        <h1 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", marginBottom: "4px" }}>Freestyle session</h1>
-        <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "18px" }}>Build the session in sections. Each section has a type — rep-based, superset, AMRAP, or an interval timer.</p>
+      <div style={{ maxWidth: "660px", margin: "0 auto", padding: "var(--space-4) var(--space-4) 100px" }}>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--space-1)" }}>Freestyle session</h1>
+        <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "18px" }}>Build the session in sections. Each section has a type — rep-based, superset, AMRAP, or an interval timer.</p>
 
-        {error && <div style={errorBox}>{error}</div>}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Session name" style={{ ...input, marginBottom: "16px", fontWeight: 600 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Session name" aria-label="Session name" style={{ ...input, marginBottom: "var(--space-3)", fontWeight: 600 }} />
 
         {sections.map((s, idx) => (
-          <div key={s.id} style={card}>
-            <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
-              <span style={{ fontSize: "11px", fontWeight: 700, color: "#9ca3af" }}>#{idx + 1}</span>
-              <input value={s.name} onChange={(e) => patchSection(s.id, { name: e.target.value })} placeholder="Section name" style={{ ...input, fontWeight: 600, flex: 1 }} />
-              <button onClick={() => removeSection(s.id)} title="Remove section" style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "18px" }}>×</button>
+          <Card key={s.id} padding="14px" style={{ marginBottom: "12px" }}>
+            <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--gap-inline)" }}>
+              <span style={{ ...miniLabel, marginBottom: 0 }}>#{idx + 1}</span>
+              <input value={s.name} onChange={(e) => patchSection(s.id, { name: e.target.value })} placeholder="Section name" aria-label={`Section ${idx + 1} name`} style={{ ...input, fontWeight: 600, flex: 1 }} />
+              <button type="button" onClick={() => removeSection(s.id)} title="Remove section" aria-label={`Remove section ${idx + 1}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "18px", lineHeight: 1 }}>×</button>
             </div>
 
             {/* Type selector */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "6px" }}>
               {TYPE_OPTIONS.map((t) => (
-                <button key={t.type} onClick={() => patchSection(s.id, { type: t.type })} title={t.hint}
-                  style={{ padding: "6px 12px", borderRadius: "999px", border: "1px solid", borderColor: s.type === t.type ? "#F28500" : "#d1d5db", background: s.type === t.type ? "#F28500" : "#fff", color: s.type === t.type ? "#fff" : "#374151", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>
-                  {t.label}
+                <button key={t.type} type="button" onClick={() => patchSection(s.id, { type: t.type })} title={t.hint} aria-pressed={s.type === t.type}
+                  style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}>
+                  <Tag tone={s.type === t.type ? "ochre" : "neutral"} size="sm">{t.label}</Tag>
                 </button>
               ))}
             </div>
-            <div style={{ fontSize: "11px", color: "#9ca3af", marginBottom: "10px" }}>{TYPE_OPTIONS.find((t) => t.type === s.type)?.hint}</div>
+            <div style={{ ...miniLabel, textTransform: "none", marginBottom: "var(--gap-inline)" }}>{TYPE_OPTIONS.find((t) => t.type === s.type)?.hint}</div>
 
             {/* Type-specific config */}
             {s.type === "amrap" && (
-              <div style={{ marginBottom: "10px", maxWidth: "160px" }}>
+              <div style={{ marginBottom: "var(--gap-inline)", maxWidth: "160px" }}>
                 <label style={miniLabel}>Time cap (min)</label>
                 <input value={s.timeCapMin} onChange={(e) => patchSection(s.id, { timeCapMin: e.target.value })} inputMode="numeric" style={mini} />
               </div>
             )}
             {s.type === "interval" && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
                 <div><label style={miniLabel}>Work (s)</label><input value={s.work} onChange={(e) => patchSection(s.id, { work: e.target.value })} inputMode="numeric" style={mini} /></div>
                 <div><label style={miniLabel}>Rest (s)</label><input value={s.rest} onChange={(e) => patchSection(s.id, { rest: e.target.value })} inputMode="numeric" style={mini} /></div>
                 <div><label style={miniLabel}>Sets/round</label><input value={s.setsPerRound} onChange={(e) => patchSection(s.id, { setsPerRound: e.target.value })} inputMode="numeric" style={mini} /></div>
@@ -151,10 +153,10 @@ export default function FreestylePage() {
             {s.exercises.map((e) => {
               const showSets = s.type === "reps" || s.type === "superset";
               return (
-                <div key={e.key} style={{ background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "10px", marginBottom: "8px" }}>
+                <div key={e.key} style={{ background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline)", marginBottom: "var(--space-2)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                    <span style={{ fontSize: "13px", fontWeight: 600, color: "#111827" }}>{e.name}{e.muscleGroup ? <span style={{ color: "#9ca3af", fontWeight: 400 }}> · {e.muscleGroup}</span> : null}</span>
-                    <button onClick={() => removeExercise(s.id, e.key)} style={{ background: "transparent", border: "none", color: "#dc2626", cursor: "pointer", fontSize: "15px" }}>×</button>
+                    <span style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{e.name}{e.muscleGroup ? <span style={{ color: "var(--color-text-muted)", fontWeight: 400 }}> · {e.muscleGroup}</span> : null}</span>
+                    <button type="button" onClick={() => removeExercise(s.id, e.key)} aria-label={`Remove ${e.name}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "15px", lineHeight: 1 }}>×</button>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: showSets ? "1fr 1fr 1fr 1fr" : "1fr 1fr", gap: "6px" }}>
                     {showSets && <Field label="Sets"><input value={e.sets} onChange={(ev) => patchExercise(s.id, e.key, { sets: ev.target.value })} inputMode="numeric" style={mini} /></Field>}
@@ -168,20 +170,20 @@ export default function FreestylePage() {
 
             {s.pickerOpen
               ? <LibraryPicker library={library} onPick={(l) => addExercise(s.id, l)} onClose={() => patchSection(s.id, { pickerOpen: false })} />
-              : <button onClick={() => patchSection(s.id, { pickerOpen: true })} style={{ ...ghost, marginTop: "2px" }}>+ Add exercise</button>}
-          </div>
+              : <Button variant="outline" size="sm" onClick={() => patchSection(s.id, { pickerOpen: true })} style={{ marginTop: "2px" }}>Add exercise</Button>}
+          </Card>
         ))}
 
-        <button onClick={addSection} style={{ ...ghost, width: "100%", padding: "12px", borderStyle: "dashed", marginTop: "4px" }}>+ Add section</button>
+        <Button variant="outline" onClick={addSection} fullWidth style={{ borderStyle: "dashed", marginTop: "var(--space-1)" }}>Add section</Button>
       </div>
 
       {/* Sticky start bar */}
-      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "#fff", borderTop: "1px solid #e5e7eb", padding: "12px 20px" }}>
-        <div style={{ maxWidth: "660px", margin: "0 auto", display: "flex", gap: "8px", alignItems: "center" }}>
-          <span style={{ flex: 1, fontSize: "12px", color: "#9ca3af" }}>{sections.length} section{sections.length === 1 ? "" : "s"} · {totalExercises} exercise{totalExercises === 1 ? "" : "s"}</span>
-          <button onClick={start} disabled={starting || totalExercises === 0} style={{ padding: "12px 24px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: 700, cursor: starting || totalExercises === 0 ? "not-allowed" : "pointer", opacity: starting || totalExercises === 0 ? 0.6 : 1 }}>
+      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
+        <div style={{ maxWidth: "660px", margin: "0 auto", display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+          <span style={{ flex: 1, ...miniLabel, marginBottom: 0 }}>{sections.length} SECTION{sections.length === 1 ? "" : "S"} · {totalExercises} EXERCISE{totalExercises === 1 ? "" : "S"}</span>
+          <Button variant="primary" onClick={start} disabled={starting || totalExercises === 0}>
             {starting ? "Starting…" : "Start session"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -197,24 +199,24 @@ function LibraryPicker({ library, onPick, onClose }: { library: LibraryOption[];
   const filtered = library.filter((l) =>
     (!q || l.name.toLowerCase().includes(q.toLowerCase())) && (!muscle || l.muscleGroup === muscle) && (!cat || l.category === cat));
   return (
-    <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", padding: "10px", marginTop: "6px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-        <span style={{ fontSize: "12px", fontWeight: 600, color: "#6b7280" }}>Add from library</span>
-        <button onClick={onClose} style={{ ...ghost, fontSize: "11px" }}>Done</button>
+    <div style={{ border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline)", marginTop: "6px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
+        <span style={{ ...miniLabel, marginBottom: 0 }}>ADD FROM LIBRARY</span>
+        <Button variant="ghost" size="sm" onClick={onClose}>Done</Button>
       </div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercises…" style={{ ...mini, marginBottom: "8px" }} />
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
-        <select value={muscle} onChange={(e) => setMuscle(e.target.value)} style={mini}><option value="">All muscles</option>{muscles.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-        <select value={cat} onChange={(e) => setCat(e.target.value)} style={mini}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercises…" aria-label="Search exercises" style={{ ...mini, marginBottom: "var(--space-2)" }} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+        <select value={muscle} onChange={(e) => setMuscle(e.target.value)} aria-label="Filter by muscle" style={mini}><option value="">All muscles</option>{muscles.map((m) => <option key={m} value={m}>{m}</option>)}</select>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter by category" style={mini}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
       </div>
-      <div style={{ maxHeight: "180px", overflowY: "auto", border: "1px solid #f3f4f6", borderRadius: "6px" }}>
+      <div style={{ maxHeight: "180px", overflowY: "auto", border: "var(--border-hairline)", borderRadius: "6px" }}>
         {filtered.slice(0, 50).map((l) => (
-          <button key={l.id} onClick={() => onPick(l)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderBottom: "1px solid #f3f4f6", padding: "8px 10px", fontSize: "13px", color: "#374151", cursor: "pointer" }}>
-            + {l.name} <span style={{ color: "#9ca3af" }}>· {l.muscleGroup}{l.category ? ` · ${l.category}` : ""}</span>
+          <button key={l.id} type="button" onClick={() => onPick(l)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderBottom: "var(--border-hairline)", padding: "var(--space-2) var(--gap-inline)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", cursor: "pointer", transition: "var(--transition-colors)" }}>
+            {l.name} <span style={{ color: "var(--color-text-muted)" }}>· {l.muscleGroup}{l.category ? ` · ${l.category}` : ""}</span>
           </button>
         ))}
-        {filtered.length === 0 && <div style={{ padding: "10px", color: "#9ca3af", fontSize: "12px" }}>No matches.</div>}
-        {filtered.length > 50 && <div style={{ padding: "8px 10px", color: "#9ca3af", fontSize: "11px" }}>Showing first 50 — refine your search.</div>}
+        {filtered.length === 0 && <div style={{ padding: "var(--gap-inline)", color: "var(--color-text-muted)", fontSize: "var(--text-eyebrow-size)" }}>No matches.</div>}
+        {filtered.length > 50 && <div style={{ padding: "var(--space-2) var(--gap-inline)", color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)" }}>Showing first 50 — refine your search.</div>}
       </div>
     </div>
   );
@@ -224,9 +226,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><label style={miniLabel}>{label}</label>{children}</div>;
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "14px", marginBottom: "12px" };
-const input: React.CSSProperties = { width: "100%", padding: "10px 12px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", fontFamily: "inherit", background: "#fff" };
-const mini: React.CSSProperties = { width: "100%", padding: "7px 8px", border: "1px solid #d1d5db", borderRadius: "6px", fontSize: "13px", boxSizing: "border-box", fontFamily: "inherit", background: "#fff" };
-const miniLabel: React.CSSProperties = { display: "block", fontSize: "10px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "3px" };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #d1d5db", borderRadius: "8px", color: "#6b7280", fontSize: "13px", fontWeight: 600, padding: "8px 14px", cursor: "pointer" };
-const errorBox: React.CSSProperties = { background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.25)", borderRadius: "6px", padding: "12px 14px", color: "#dc2626", fontSize: "13px", marginBottom: "16px" };
+const input: React.CSSProperties = { width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "15px", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
+const mini: React.CSSProperties = { width: "100%", padding: "8px 10px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "var(--text-label-size)", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
+const miniLabel: React.CSSProperties = { display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", color: "var(--color-text-muted)", textTransform: "uppercase", letterSpacing: "var(--text-micro-tracking)", marginBottom: "3px" };

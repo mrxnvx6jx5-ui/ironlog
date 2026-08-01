@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { primeAudio, playRestEnd, playRoundEnd } from "@/lib/sound";
 import { useWakeLock } from "@/lib/useWakeLock";
+import { Button } from "@/components/ds";
 
 export type TimerConfig = {
   work: number; // seconds of work per set
@@ -25,8 +26,14 @@ function fmt(s: number): string {
 const PHASE_LABEL: Record<Phase, string> = {
   idle: "Ready", work: "WORK", rest: "Rest", roundrest: "Round rest", done: "Done",
 };
+// Colour carries the phase — this system uses colour where a product would use
+// an icon. Moss for go, Ochre for the short rest, Eucalypt for the long one.
 const PHASE_COLOR: Record<Phase, string> = {
-  idle: "#6b7280", work: "#16a34a", rest: "#F28500", roundrest: "#4169E1", done: "#111827",
+  idle: "var(--color-text-muted)",
+  work: "var(--color-status-success)",
+  rest: "var(--color-brand-primary)",
+  roundrest: "var(--color-brand-secondary)",
+  done: "var(--color-bg-inverse)",
 };
 
 /** Compute the next state when the current phase's time runs out. */
@@ -103,30 +110,30 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
 
   const numField = (label: string, key: keyof TimerConfig, min: number, max: number, step = 5) => (
     <div style={{ flex: "1 1 90px" }}>
-      <label style={{ display: "block", fontSize: "11px", color: "#6b7280", marginBottom: "4px" }}>{label}</label>
+      <label style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginBottom: "var(--space-1)" }}>{label}</label>
       <input type="number" min={min} max={max} step={step} value={cfg[key]} disabled={!idle}
         onChange={(e) => setCfg((c) => ({ ...c, [key]: Math.max(min, Math.min(max, Number(e.target.value) || 0)) }))}
-        style={{ width: "100%", padding: "8px 10px", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", boxSizing: "border-box", background: idle ? "#fff" : "#f3f4f6" }} />
+        style={{ width: "100%", padding: "10px 12px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--color-text-primary)", boxSizing: "border-box", background: idle ? "var(--color-bg-page)" : "var(--color-bg-sunken)", outline: "none", transition: "var(--transition-colors)" }} />
     </div>
   );
 
   return (
-    <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "16px" }}>
+    <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", padding: "var(--space-3)" }}>
       {/* Live display */}
-      <div style={{ background: idle ? "#f9fafb" : PHASE_COLOR[st.phase], borderRadius: "10px", padding: "20px", textAlign: "center", marginBottom: "14px", transition: "background 0.2s" }}>
-        <div style={{ fontSize: "12px", fontWeight: 700, letterSpacing: "0.08em", color: idle ? "#9ca3af" : "rgba(255,255,255,0.85)" }}>
+      <div style={{ background: idle ? "var(--color-bg-surface)" : PHASE_COLOR[st.phase], borderRadius: "var(--radius-md)", padding: "var(--gap-section)", textAlign: "center", marginBottom: "14px", transition: "var(--transition-colors)" }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: idle ? "var(--color-text-muted)" : "var(--color-text-inverse-muted)" }}>
           {PHASE_LABEL[st.phase].toUpperCase()}
         </div>
-        <div style={{ fontSize: "52px", fontWeight: 800, fontVariantNumeric: "tabular-nums", color: idle ? "#111827" : "#fff", lineHeight: 1.1 }}>
+        <div style={{ fontFamily: "var(--font-display)", fontSize: "60px", fontWeight: 800, letterSpacing: "-1px", fontVariantNumeric: "tabular-nums", color: idle ? "var(--color-text-primary)" : "var(--color-text-inverse)", lineHeight: 1.1 }}>
           {idle ? "00:00" : fmt(st.remaining)}
         </div>
-        <div style={{ fontSize: "13px", color: idle ? "#6b7280" : "rgba(255,255,255,0.9)" }}>
+        <div style={{ fontSize: "var(--text-label-size)", color: idle ? "var(--color-text-secondary)" : "var(--color-text-inverse)" }}>
           {idle ? `${cfg.rounds} rounds × ${cfg.sets} sets` : `Round ${st.round}/${cfg.rounds} · Set ${st.set}/${cfg.sets}`}
         </div>
       </div>
 
       {/* Config */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "14px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "14px" }}>
         {numField("Work (s)", "work", 5, 3600)}
         {numField("Rest (s)", "rest", 0, 3600)}
         {numField("Sets/round", "sets", 1, 50, 1)}
@@ -135,19 +142,17 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
       </div>
 
       {/* Controls */}
-      <div style={{ display: "flex", gap: "8px" }}>
+      <div style={{ display: "flex", gap: "var(--space-2)" }}>
         {!running ? (
-          <button onClick={start} style={{ flex: 1, padding: "14px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: 700, cursor: "pointer" }}>
+          <Button variant="primary" onClick={start} style={{ flex: 1 }}>
             {st.phase === "idle" || st.phase === "done" ? "Start" : "Resume"}
-          </button>
+          </Button>
         ) : (
-          <button onClick={() => setRunning(false)} style={{ flex: 1, padding: "14px", background: "#111827", color: "#fff", border: "none", borderRadius: "8px", fontSize: "15px", fontWeight: 700, cursor: "pointer" }}>
+          <Button variant="outline" onClick={() => setRunning(false)} style={{ flex: 1 }}>
             Pause
-          </button>
+          </Button>
         )}
-        <button onClick={reset} style={{ padding: "14px 18px", background: "transparent", color: "#6b7280", border: "1px solid #d1d5db", borderRadius: "8px", fontSize: "14px", fontWeight: 600, cursor: "pointer" }}>
-          Reset
-        </button>
+        <Button variant="ghost" onClick={reset}>Reset</Button>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { getAdminStatus } from "@/lib/admin/auth";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
-import Link from "next/link";
+import { Button, Card, CardEyebrow } from "@/components/ds";
 import AdminConsole from "./AdminConsole";
 
 export default async function AdminPage() {
@@ -17,25 +17,69 @@ export default async function AdminPage() {
 
 function AdminAccessDenied({ email }: { email: string | null }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-      <div style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "28px", maxWidth: "440px", width: "100%", textAlign: "center" }}>
-        <div style={{ fontSize: "34px" }}>🔒</div>
-        <h1 style={{ fontSize: "18px", fontWeight: 700, color: "#111827", margin: "8px 0 6px" }}>No admin access</h1>
-        <p style={{ color: "#6b7280", fontSize: "13px", lineHeight: 1.7, marginBottom: "20px" }}>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "var(--color-bg-canvas)",
+        fontFamily: "var(--font-body)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "var(--space-4)",
+      }}
+    >
+      <Card
+        style={{ maxWidth: "440px", width: "100%", textAlign: "center" }}
+        padding="var(--pad-panel)"
+      >
+        {/* The system uses a mono label where a product would reach for an
+            icon — there are no icons and no emoji in this brand. */}
+        <CardEyebrow style={{ color: "var(--color-brand-accent)" }}>
+          RESTRICTED
+        </CardEyebrow>
+        <h1
+          style={{
+            fontFamily: "var(--font-display)",
+            fontSize: "var(--text-h2-size)",
+            fontWeight: "var(--text-h2-weight)",
+            color: "var(--color-text-primary)",
+            margin: "0 0 var(--space-2)",
+          }}
+        >
+          No admin access
+        </h1>
+        <p
+          style={{
+            color: "var(--color-text-secondary)",
+            fontSize: "var(--text-body-sm-size)",
+            lineHeight: 1.7,
+            marginBottom: "var(--gap-section)",
+          }}
+        >
           You&apos;re signed in as{" "}
-          <span style={{ color: "#111827", fontWeight: 600 }}>{email ?? "this account"}</span>, but this account isn&apos;t an admin.
+          <span style={{ color: "var(--color-text-primary)", fontWeight: 600 }}>
+            {email ?? "this account"}
+          </span>
+          , but this account isn&apos;t an admin.
         </p>
-        <div style={{ display: "flex", gap: "8px", justifyContent: "center", flexWrap: "wrap" }}>
+        <div
+          style={{
+            display: "flex",
+            gap: "var(--gap-inline)",
+            justifyContent: "center",
+            flexWrap: "wrap",
+          }}
+        >
           <SignOutButton redirectUrl="/admin/sign-in">
-            <button style={{ background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600, padding: "10px 16px", cursor: "pointer" }}>
+            <Button variant="primary" size="sm">
               Sign in as a different account
-            </button>
+            </Button>
           </SignOutButton>
-          <Link href="/today" style={{ background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", color: "#6b7280", fontSize: "13px", fontWeight: 600, padding: "10px 16px", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+          <Button variant="outline" size="sm" href="/today">
             Back to app
-          </Link>
+          </Button>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

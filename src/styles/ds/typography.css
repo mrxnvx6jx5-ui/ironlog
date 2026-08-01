@@ -1,0 +1,74 @@
+/* RI Digital Design System — type tokens.
+   Copied verbatim from the design-system project (tokens/typography.css).
+   The three family vars are re-bound to next/font in ./fonts.css, which is
+   imported after this file. Do not hand-edit: re-pull from the project. */
+:root{
+/* Families */
+--font-display:'Rokkitt',Georgia,'Times New Roman',serif;
+--font-body:'Poppins',system-ui,-apple-system,sans-serif;
+--font-mono:'Space Mono','SFMono-Regular',Menlo,monospace;
+
+/* Weights */
+--weight-light:300;
+--weight-regular:400;
+--weight-medium:500;
+--weight-semibold:600;
+--weight-bold:700;
+--weight-black:800;
+
+/* Roles — exact values from the brand guide */
+--text-display-family:var(--font-display);
+--text-display-size:60px;
+--text-display-weight:800;
+--text-display-line:1;
+--text-display-tracking:-1px;
+
+--text-h1-family:var(--font-display);
+--text-h1-size:36px;
+--text-h1-weight:700;
+--text-h1-line:1.1;
+
+--text-h2-family:var(--font-display);
+--text-h2-size:28px;
+--text-h2-weight:600;
+--text-h2-line:1.15;
+
+--text-h3-family:var(--font-body);
+--text-h3-size:20px;
+--text-h3-weight:600;
+--text-h3-line:1.3;
+
+--text-body-lg-family:var(--font-body);
+--text-body-lg-size:18px;
+--text-body-lg-weight:400;
+--text-body-lg-line:1.6;
+
+--text-body-family:var(--font-body);
+--text-body-size:16px;
+--text-body-weight:400;
+--text-body-line:1.6;
+
+--text-body-sm-size:14px;
+--text-body-sm-line:1.6;
+
+--text-label-family:var(--font-body);
+--text-label-size:13px;
+--text-label-weight:600;
+
+--text-caption-family:var(--font-mono);
+--text-caption-size:12px;
+--text-caption-tracking:1px;
+--text-caption-transform:uppercase;
+
+--text-eyebrow-family:var(--font-mono);
+--text-eyebrow-size:12px;
+--text-eyebrow-tracking:2px;
+
+--text-meta-family:var(--font-mono);
+--text-meta-size:11px;
+--text-meta-tracking:1px;
+
+--text-micro-family:var(--font-mono);
+--text-micro-size:10px;
+--text-micro-tracking:1.5px;
+}

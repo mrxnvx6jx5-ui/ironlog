@@ -41,26 +41,91 @@ export default function AmrapTimer({ seconds, onComplete }: { seconds: number; o
 
   const done = remaining === 0;
   return (
-    <div style={{ background: done ? "#16a34a" : "#111827", color: "#fff", borderRadius: "10px", padding: "16px", textAlign: "center", marginBottom: "10px", transition: "background 0.2s" }}>
-      <div style={{ fontSize: "11px", letterSpacing: "0.08em", color: "rgba(255,255,255,0.75)", fontWeight: 700 }}>{done ? "TIME!" : "AMRAP TIME REMAINING"}</div>
-      <div style={{ fontSize: "44px", fontWeight: 800, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{fmt(remaining)}</div>
-      <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "10px" }}>
+    <div
+      style={{
+        // Ironbark ground as a section treatment; Moss when the cap is reached.
+        background: done ? "var(--color-status-success)" : "var(--color-bg-inverse)",
+        color: "var(--color-text-inverse)",
+        borderRadius: "var(--radius-md)",
+        padding: "var(--space-3)",
+        textAlign: "center",
+        marginBottom: "var(--gap-inline)",
+        transition: "var(--transition-colors)",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "var(--font-mono)",
+          fontSize: "var(--text-meta-size)",
+          letterSpacing: "var(--text-meta-tracking)",
+          color: "var(--color-text-inverse-muted)",
+        }}
+      >
+        {done ? "TIME" : "AMRAP TIME REMAINING"}
+      </div>
+      <div
+        style={{
+          fontFamily: "var(--font-display)",
+          fontSize: "52px",
+          fontWeight: 800,
+          fontVariantNumeric: "tabular-nums",
+          lineHeight: 1.1,
+          letterSpacing: "-1px",
+        }}
+      >
+        {fmt(remaining)}
+      </div>
+      <div style={{ display: "flex", gap: "var(--space-2)", justifyContent: "center", marginTop: "var(--gap-inline)" }}>
         {!running ? (
-          <button onClick={() => { primeAudio(); if (remaining === 0) setRemaining(cap); setRunning(true); }}
-            style={{ padding: "10px 22px", background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+          <button
+            type="button"
+            onClick={() => { primeAudio(); if (remaining === 0) setRemaining(cap); setRunning(true); }}
+            style={onDarkSolid}
+          >
             {remaining === 0 ? "Restart" : remaining === cap ? "Start" : "Resume"}
           </button>
         ) : (
-          <button onClick={() => setRunning(false)}
-            style={{ padding: "10px 22px", background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.4)", borderRadius: "8px", fontSize: "14px", fontWeight: 700, cursor: "pointer" }}>
+          <button type="button" onClick={() => setRunning(false)} style={onDarkOutline}>
             Pause
           </button>
         )}
-        <button onClick={() => { setRunning(false); setRemaining(cap); }}
-          style={{ padding: "10px 16px", background: "transparent", color: "rgba(255,255,255,0.8)", border: "1px solid rgba(255,255,255,0.3)", borderRadius: "8px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>
+        <button
+          type="button"
+          onClick={() => { setRunning(false); setRemaining(cap); }}
+          style={{ ...onDarkOutline, padding: "10px 16px", fontSize: "var(--text-label-size)" }}
+        >
           Reset
         </button>
       </div>
     </div>
   );
 }
+
+/* Buttons on an Ironbark panel. The shared <Button> assumes a light ground, so
+   these keep the same recipe (12px radius, press lip, 600 weight) against dark. */
+const onDarkSolid: React.CSSProperties = {
+  padding: "10px 22px",
+  background: "var(--color-brand-primary)",
+  color: "var(--color-text-on-primary)",
+  border: "none",
+  borderRadius: "var(--radius-md)",
+  boxShadow: "var(--shadow-press)",
+  fontFamily: "var(--font-body)",
+  fontSize: "14px",
+  fontWeight: 600,
+  cursor: "pointer",
+  transition: "var(--transition-colors)",
+};
+
+const onDarkOutline: React.CSSProperties = {
+  padding: "10px 22px",
+  background: "transparent",
+  color: "var(--color-text-inverse)",
+  border: "1.5px solid var(--color-wash-inverse)",
+  borderRadius: "var(--radius-md)",
+  fontFamily: "var(--font-body)",
+  fontSize: "14px",
+  fontWeight: 600,
+  cursor: "pointer",
+  transition: "var(--transition-colors)",
+};

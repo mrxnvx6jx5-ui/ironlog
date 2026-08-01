@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
+import { Button, Card, Tag } from "@/components/ds";
 
 type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 
@@ -55,67 +56,78 @@ export default function TodayPage() {
   const dateLabel = today.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
-      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "24px 20px 80px" }}>
-        <div style={{ fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "2px" }}>Today</div>
-        <h1 style={{ fontSize: "22px", fontWeight: 700, color: "#111827", marginBottom: "20px" }}>{dateLabel}</h1>
+      <div style={{ maxWidth: "620px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+        <div style={eyebrow}>TODAY</div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--gap-section)" }}>{dateLabel}</h1>
 
         {loading ? (
-          <p style={{ color: "#9ca3af", fontSize: "14px" }}>Loading…</p>
+          <p style={muted}>Loading…</p>
         ) : todaysSessions.length > 0 ? (
           <>
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "12px" }}>
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "12px" }}>
               {todaysSessions.length === 1 ? "You have a session scheduled." : `You have ${todaysSessions.length} sessions scheduled.`}
             </p>
             {todaysSessions.map((s) => (
-              <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", opacity: s.completed ? 0.72 : 1 }}>
+              <Card
+                key={s.id}
+                padding="var(--space-3)"
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "12px", opacity: s.completed ? 0.72 : 1 }}
+              >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <div style={{ fontSize: "16px", fontWeight: 600, color: s.completed ? "#6b7280" : "#111827", textDecoration: s.completed ? "line-through" : "none" }}>{s.sessionName}</div>
-                    {s.completed && <span style={completedBadge}>✓ Completed</span>}
+                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                    <div style={{ fontSize: "16px", fontWeight: 600, color: s.completed ? "var(--color-text-secondary)" : "var(--color-text-primary)", textDecoration: s.completed ? "line-through" : "none" }}>{s.sessionName}</div>
+                    {s.completed && <Tag tone="success" size="sm">Completed</Tag>}
                   </div>
-                  {s.programName && <div style={{ fontSize: "12px", color: "#9ca3af" }}>{s.programName}</div>}
+                  {s.programName && <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>{s.programName}</div>}
                 </div>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center", flexShrink: 0 }}>
+                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
                   {s.completed ? (
-                    <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={ghost}>↻ Redo</button>
+                    <Button variant="outline" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Redo</Button>
                   ) : (
                     <>
-                      <a href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar" style={{ ...ghost, textDecoration: "none", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>📅 Add to calendar</a>
-                      <button onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={primary}>Start</button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        href={`/api/schedule/${s.id}/ics`}
+                        download
+                        title="Add this session to your calendar"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
+                        Add to calendar
+                      </Button>
+                      <Button variant="primary" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Start</Button>
                     </>
                   )}
                 </div>
-              </div>
+              </Card>
             ))}
           </>
         ) : (
-          <div style={card}>
-            <div style={{ fontSize: "17px", fontWeight: 600, color: "#111827", marginBottom: "6px" }}>Rest &amp; recovery day 🌱</div>
-            <p style={{ color: "#6b7280", fontSize: "13px", lineHeight: 1.6, marginBottom: "16px" }}>
+          <Card padding="var(--space-3)">
+            <div style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "6px" }}>Rest &amp; recovery day</div>
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", lineHeight: 1.6, marginBottom: "var(--space-3)" }}>
               Nothing scheduled today. Recovery is when your training actually pays off — try one of these:
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "18px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", marginBottom: "18px" }}>
               {recoveryToday.map((t) => (
-                <div key={t} style={{ display: "flex", gap: "10px", alignItems: "center", background: "#f8f9fa", border: "1px solid #eef0f2", borderRadius: "8px", padding: "12px 14px" }}>
-                  <span style={{ color: "#F28500", fontSize: "14px" }}>•</span>
-                  <span style={{ color: "#374151", fontSize: "14px" }}>{t}</span>
+                <div key={t} style={{ display: "flex", gap: "var(--gap-inline)", alignItems: "center", background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "12px 14px" }}>
+                  <span style={{ color: "var(--color-brand-primary)", fontSize: "14px" }}>•</span>
+                  <span style={{ color: "var(--color-text-secondary)", fontSize: "14px" }}>{t}</span>
                 </div>
               ))}
             </div>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => router.push("/programs")} style={primary}>Plan your week</button>
-              <button onClick={() => router.push("/generate")} style={ghost}>New program</button>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <Button variant="primary" size="sm" onClick={() => router.push("/programs")}>Plan your week</Button>
+              <Button variant="outline" size="sm" onClick={() => router.push("/generate")}>New program</Button>
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>
   );
 }
 
-const card: React.CSSProperties = { background: "#fff", border: "1px solid #e5e7eb", borderRadius: "12px", padding: "16px", marginBottom: "12px" };
-const primary: React.CSSProperties = { background: "#F28500", color: "#fff", border: "none", borderRadius: "8px", fontSize: "13px", fontWeight: 600, padding: "10px 18px", cursor: "pointer", flexShrink: 0 };
-const ghost: React.CSSProperties = { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "8px", color: "#6b7280", fontSize: "13px", fontWeight: 600, padding: "10px 16px", cursor: "pointer" };
-const completedBadge: React.CSSProperties = { fontSize: "10px", fontWeight: 700, color: "#16a34a", border: "1px solid #16a34a", borderRadius: "4px", padding: "1px 6px", textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap" };
+const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-brand-accent)", marginBottom: "var(--space-2)" };
+const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };

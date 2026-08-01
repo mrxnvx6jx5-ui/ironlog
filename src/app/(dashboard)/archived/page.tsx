@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { Button, Card } from "@/components/ds";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; };
 type Session = { id: string; name: string; exercises: Exercise[]; };
@@ -43,58 +44,52 @@ export default function ArchivedPage() {
     setActing(null);
   }
 
-  const s = {
-    ghost: { background: "transparent", border: "1px solid #e5e7eb", borderRadius: "6px", fontSize: "12px", color: "#6b7280", padding: "6px 12px", cursor: "pointer" },
-    btn: { background: "#F28500", color: "#fff", border: "none", borderRadius: "6px", fontSize: "12px", fontWeight: "600" as const, padding: "6px 12px", cursor: "pointer" },
-    danger: { background: "transparent", border: "1px solid rgba(220,38,38,0.3)", borderRadius: "6px", fontSize: "12px", color: "#dc2626", padding: "6px 12px", cursor: "pointer" },
-  };
-
   return (
-    <div style={{ minHeight: "100vh", background: "#ffffff", fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ background: "#ffffff", borderBottom: "1px solid #e5e7eb", padding: "16px 20px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <button onClick={() => router.push("/programs")} style={s.ghost}>← Programs</button>
-        <h1 style={{ color: "#111827", fontSize: "16px", fontWeight: "500" }}>Archived programs</h1>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Programs</Button>
+        <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Archived programs</h1>
       </div>
 
       {/* Confirm delete modal */}
       {confirmDelete && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}>
-          <div style={{ background: "#fff", borderRadius: "12px", padding: "24px", maxWidth: "320px", width: "calc(100% - 32px)", boxShadow: "0 20px 60px rgba(0,0,0,0.15)" }}>
-            <h2 style={{ color: "#111827", fontSize: "16px", fontWeight: "600", marginBottom: "8px" }}>Delete program?</h2>
-            <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "20px", lineHeight: "1.6" }}>This will permanently delete the program, all sessions, exercises, and workout history. This cannot be undone.</p>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={() => setConfirmDelete(null)} style={{ ...s.ghost, flex: 1, textAlign: "center" as const }}>Cancel</button>
-              <button onClick={() => deleteProgram(confirmDelete)} disabled={!!acting} style={{ flex: 1, padding: "8px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: "600" as const, cursor: "pointer" }}>
-                {acting === confirmDelete ? "Deleting..." : "Delete"}
-              </button>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "var(--space-3)" }}>
+          <Card padding="var(--space-4)" style={{ maxWidth: "340px", width: "100%", boxShadow: "var(--shadow-md)" }}>
+            <h2 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, marginBottom: "var(--space-2)" }}>Delete program?</h2>
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 }}>This will permanently delete the program, all sessions, exercises, and workout history. This cannot be undone.</p>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <Button variant="outline" size="sm" onClick={() => setConfirmDelete(null)} style={{ flex: 1 }}>Cancel</Button>
+              <Button variant="danger" size="sm" onClick={() => deleteProgram(confirmDelete)} disabled={!!acting} style={{ flex: 1 }}>
+                {acting === confirmDelete ? "Deleting…" : "Delete"}
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
-      <div style={{ padding: "20px", maxWidth: "640px", margin: "0 auto" }}>
+      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto" }}>
         {loading ? (
-          <p style={{ color: "#9ca3af", textAlign: "center", padding: "40px 0" }}>Loading...</p>
+          <p style={{ color: "var(--color-text-muted)", textAlign: "center", padding: "var(--space-6) 0" }}>Loading…</p>
         ) : programs.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 0" }}>
-            <p style={{ color: "#9ca3af", fontSize: "14px", marginBottom: "16px" }}>No archived programs</p>
-            <button onClick={() => router.push("/programs")} style={s.btn}>Back to programs</button>
+          <div style={{ textAlign: "center", padding: "var(--space-8) 0" }}>
+            <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-3)" }}>No archived programs</p>
+            <Button variant="primary" size="sm" onClick={() => router.push("/programs")}>Back to programs</Button>
           </div>
         ) : programs.map(p => (
-          <div key={p.id} style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: "8px", padding: "16px 20px", marginBottom: "10px" }}>
-            <h3 style={{ color: "#111827", fontSize: "15px", fontWeight: "500", marginBottom: "4px" }}>{p.name}</h3>
-            {p.goal && <p style={{ color: "#6b7280", fontSize: "12px", marginBottom: "4px" }}>🎯 {p.goal}</p>}
-            <p style={{ color: "#9ca3af", fontSize: "11px", marginBottom: "10px" }}>
+          <Card key={p.id} tone="surface" padding="var(--space-3) var(--gap-section)" style={{ marginBottom: "var(--gap-inline)" }}>
+            <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, marginBottom: "var(--space-1)" }}>{p.name}</h3>
+            {p.goal && <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-1)" }}>{p.goal}</p>}
+            <p style={{ fontFamily: "var(--font-mono)", color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", marginBottom: "var(--gap-inline)" }}>
               {p.sessions.length} session{p.sessions.length !== 1 ? "s" : ""} · {p.sessions.reduce((a, s) => a + s.exercises.length, 0)} exercises
               {p.completedAt && ` · Completed ${new Date(p.completedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`}
             </p>
             <div style={{ display: "flex", gap: "6px" }}>
-              <button onClick={() => restore(p.id)} disabled={!!acting} style={{ ...s.btn, opacity: acting === p.id ? 0.7 : 1 }}>
-                {acting === p.id ? "Restoring..." : "Restore"}
-              </button>
-              <button onClick={() => setConfirmDelete(p.id)} style={s.danger}>Delete</button>
+              <Button variant="primary" size="sm" onClick={() => restore(p.id)} disabled={!!acting}>
+                {acting === p.id ? "Restoring…" : "Restore"}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmDelete(p.id)} style={{ color: "var(--color-status-danger)" }}>Delete</Button>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

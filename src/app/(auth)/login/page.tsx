@@ -11,41 +11,60 @@ export default function LoginPage() {
     <div
       style={{
         minHeight: "100vh",
-        background: "#ffffff",
+        background: "var(--color-bg-canvas)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "system-ui, sans-serif",
-        padding: "24px",
+        fontFamily: "var(--font-body)",
+        padding: "var(--space-4)",
         gap: "28px",
       }}
     >
       <div style={{ textAlign: "center" }}>
         <h1
           style={{
-            fontSize: "28px",
-            fontWeight: 600,
-            color: "#F28500",
-            letterSpacing: "-0.03em",
+            fontFamily: "var(--font-display)",
+            fontSize: "var(--text-h2-size)",
+            fontWeight: "var(--text-h2-weight)",
+            color: "var(--color-brand-primary)",
+            letterSpacing: "-0.01em",
             margin: 0,
           }}
         >
           GymClub.app
         </h1>
-        <p style={{ color: "#6b7280", fontSize: "14px", marginTop: "8px" }}>
+        <p
+          style={{
+            color: "var(--color-text-secondary)",
+            fontSize: "var(--text-body-sm-size)",
+            marginTop: "var(--space-2)",
+          }}
+        >
           Sign in to track your training
         </p>
       </div>
 
+      {/* Clerk renders in its own tree, so it takes literal values rather than
+          our tokens. These mirror --color-brand-primary and --radius-sm. */}
       <SignIn
         routing="hash"
         fallbackRedirectUrl="/today"
         appearance={{
           variables: {
-            colorPrimary: "#F28500",
+            colorPrimary: "#C6892E", // Ochre
+            colorPrimaryForeground: "#F4EEE1", // Bone
+            colorBackground: "#F4EEE1",
+            colorForeground: "#3B342C", // Ironbark
+            colorMutedForeground: "#5C503F", // Bark
+            colorBorder: "#D9CCB2", // Dune
+            colorInput: "#F4EEE1",
+            colorInputForeground: "#3B342C",
+            colorRing: "#4E827F", // Eucalypt — focus
+            colorDanger: "#A33A28", // Clay
+            colorSuccess: "#5E7343", // Moss
             borderRadius: "8px",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: "var(--font-body)",
           },
         }}
       />
