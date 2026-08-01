@@ -134,6 +134,7 @@ export default function HistoryPage() {
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Workout history</h1>
         <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
           <Button variant="ghost" size="sm" onClick={() => router.push("/history/pbs")}>Personal bests</Button>
+          <Button variant="outline" size="sm" onClick={() => router.push("/history/import")}>Import</Button>
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={workouts.length === 0}>Export CSV</Button>
         </div>
       </div>
