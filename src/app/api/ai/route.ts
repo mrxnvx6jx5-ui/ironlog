@@ -2,6 +2,7 @@ import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
+import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/strength-summary";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -134,12 +135,16 @@ export async function POST(request: Request) {
         .gte("date", fourWeeksAgo.toISOString())
         .order("date", { ascending: false })
         .limit(10),
+      // Exercise names are joined in so logged loads can be turned into a
+      // per-exercise strength picture (see buildStrengthSummary). Without the
+      // join a SetLog is just an anonymous number and the model can't tell how
+      // close a prescription sits to the athlete's best.
       supabase
         .from("WorkoutLog")
-        .select("*, sets:SetLog(*)")
+        .select("id, date, sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name))")
         .eq("userId", userId)
         .order("date", { ascending: false })
-        .limit(5),
+        .limit(30),
       supabase
         .from("UserPreferences")
         .select("*")
@@ -196,6 +201,10 @@ export async function POST(request: Request) {
         pastInjuries: preferences.pastInjuries,
         healthConditions: preferences.healthConditions,
         constraints: preferences.constraints,
+        // sex and ageYears drive the sex/age programming rules in the system
+        // prompt. Both are optional in onboarding and may be null — the prompt
+        // tells the model to fall back to general adult programming, not guess.
+        sex: preferences.sex,
         ageYears: preferences.ageYears,
         bodyweightKg: preferences.bodyweightKg,
       } : null,
@@ -207,6 +216,10 @@ export async function POST(request: Request) {
       recentFeedbackAverage: avgFeedback,
       feedbackEntries: feedback?.length || 0,
       recentWorkouts: recentLogs?.length || 0,
+      // Per-exercise bests and most recent top sets. This is what makes the
+      // "deload after near-PR work" rule actionable — without it the model has
+      // no idea where a prescribed load sits relative to the athlete's PR.
+      strengthHistory: buildStrengthSummary(recentLogs as LoggedWorkoutRow[] | null),
     }, null, 2);
 
     const systemPrompt = `You are an advanced exercise physiologist and personal trainer designing a periodised training BLOCK (a multi-week mesocycle) for one athlete, based on their preferences, current program, recent logged performance, and feedback.
@@ -221,9 +234,38 @@ TAILOR TO PREFERENCES (the "preferences" object) — non-negotiable:
 - NEVER include anything in current injuries or avoidedExercises; substitute safe alternatives. Account for pastInjuries (avoid re-aggravating) and healthConditions (adjust intensity/selection safely). Respect any constraints.
 If preferences are null, infer sensibly from history and use 3-5 sessions/week.
 
+SEX-SPECIFIC PROGRAMMING (preferences.sex — "male" | "female" | "other" | null):
+These are population tendencies, not rules about an individual. Where strengthHistory or recentFeedbackAverage contradicts the default below, THE ATHLETE'S OWN DATA WINS.
+- female: greater fatigue resistance at submaximal loads — tolerates higher weekly sets, higher rep ranges and shorter inter-set rest (60-120s on accessories) than the male default. Upper-body strength is proportionally lower than lower-body, so bias upper-body pressing/pulling toward MORE volume and frequency (aim for the upper half of the set range on upper body). Recovers faster from high-volume/metabolic work, so volume progression can be slightly more aggressive than load progression.
+- male: greater absolute strength; needs longer rest at high intensity (180-300s on main lifts ≥85% 1RM). Fatigues more from very high volume — favour intensity progression over piling on sets, and keep weekly volume in the middle of the range.
+- other / null: do NOT guess. Program from training history, feedback and stated goals only, and say so in the description.
+- If sex is "female" AND ageYears >= 45: treat bone density and lean-mass retention as an explicit block objective — keep genuinely heavy compound work in the program (do not drift to light/high-rep only), and include power or impact work where equipment and injuries allow.
+- Do NOT program around the menstrual cycle. The evidence is mixed and the app holds no cycle data; adjust to reported energy/soreness feedback instead.
+
+AGE-SPECIFIC PROGRAMMING (preferences.ageYears — may be null):
+Age scales four dials: progression increment DOWN, deload frequency UP, per-session volume DOWN, warm-up length UP.
+- under 18: technique and movement quality first. Submaximal loads only — NEVER program near-maximal work or a 1RM/PR attempt. Avoid heavy axial spinal loading. Higher frequency, lower intensity, full range of motion.
+- 18-34: full trainability. Standard increments; deload every 4-6 weeks.
+- 35-49: tendon and connective tissue adapt more slowly than muscle — roughly HALVE the load-progression rate versus a 20-something, extend warm-ups, prefer joint-friendly variations. Deload every 4-5 weeks.
+- 50-64: sarcopenia and bone loss are the priority. Keep meaningful intensity (heavy work preserves bone and motor units — do not water the block down), and ADD power work: fast concentric intent at 40-60% 1RM. More recovery between hard sessions; deload every 3-4 weeks.
+- 65+: prioritise fall prevention — balance, unilateral and power work over maximal strength. Lower per-session volume, higher frequency, long warm-ups. Never program a 1RM/PR attempt. Avoid prolonged breath-holding (Valsalva) cues on loaded work.
+- null age: program as a general adult and avoid maximal testing.
+
+WEEKLY VOLUME: 10-20 hard sets per muscle group per week for hypertrophy; beginners 8-12; 50-64 bias to 10-14; 65+ 8-12. Never raise weekly volume more than ~20% between consecutive weeks.
+
 PERIODISATION: structure the block deliberately (linear for beginners/strength; undulating for intermediate hypertrophy; accumulation→intensification for advanced). Make the final week a deload, or sooner if recent feedback shows soreness > 3.5 / difficulty > 4, or energy/motivation < 2.5.
 
-PROGRESSIVE OVERLOAD: apply correct overload across all blockWeeks and describe it explicitly, week by week, in the "progression" field (e.g. "Wk1 3x8 @RPE7; Wk2 +2.5-5% load; Wk3 add a set; Wk4 deload -40% volume"). Progress via load, reps, sets or density — not everything at once. Use logged loads as the starting point where available.
+NEAR-PR WORK AND MANDATORY DELOAD (use the "strengthHistory" lines, which give best load and estimated 1RM per exercise):
+"Near-PR" means a prescribed top set at >= 90% of that exercise's estimated 1RM, or a load within 2.5% of the best load ever logged for it.
+1. Any week containing near-PR work on ANY main lift MUST be followed immediately by a deload week: volume -40 to -50%, top-set intensity <= 75% of estimated 1RM. State both weeks explicitly in "progression".
+2. NEVER program two consecutive near-PR weeks.
+3. Do not put near-PR work in a block without a lighter lead-in: the week before should drop volume ~30% while holding intensity.
+4. After the deload, resume loading from a NEW baseline of roughly 85-90% of the achieved best — not from the PR itself.
+5. If the block would otherwise END on a near-PR week, either move the peak a week earlier or extend the block by one deload week, so the deload lands INSIDE the block.
+6. Age and sex modulate frequency: 50+ should meet near-PR work at most once per block; under 18 and 65+ never.
+7. If strengthHistory is absent or an exercise has no logged load, treat prescriptions as submaximal — do not assume a PR exists, and do not program a PR attempt on an untested lift.
+
+PROGRESSIVE OVERLOAD: apply correct overload across all blockWeeks and describe it explicitly, week by week, in the "progression" field (e.g. "Wk1 3x8 @RPE7; Wk2 +2.5-5% load; Wk3 add a set; Wk4 deload -40% volume"). Progress via load, reps, sets or density — not everything at once. Anchor starting loads to the "strengthHistory" lines where the exercise appears there, and size the weekly increment to the athlete's age band above.
 
 EXERCISE VARIATION: do NOT reprint the athlete's last block. Rotate a meaningful share of accessories and vary movement patterns/implements versus the current program and recently logged exercises, while keeping the primary compounds the goal requires.
 
