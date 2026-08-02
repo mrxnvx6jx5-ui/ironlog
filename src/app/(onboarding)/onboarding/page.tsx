@@ -2,139 +2,51 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  PRIMARY_GOALS,
-  EXPERIENCE_LEVELS,
-  EQUIPMENT_OPTIONS,
-  REP_RANGE_STYLES,
-  MUSCLE_GROUPS,
-  TRAINING_QUALITIES,
-  HOME_EQUIPMENT,
-  SEXES,
-  LABELS,
-} from "@/lib/onboarding/schema";
+import { LABELS } from "@/lib/onboarding/schema";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
-import { field as input, sectionEyebrow as eyebrow, textarea } from "@/components/ds/text";
+import { FIELD_GROUPS } from "@/components/app/PreferenceFields";
+import { sectionEyebrow as eyebrow } from "@/components/ds/text";
+import {
+  EMPTY_FORM,
+  hasRequired,
+  toPayload,
+  type PreferencesForm,
+} from "@/lib/onboarding/form";
 
-type Form = {
-  primaryGoal: string;
-  experienceLevel: string;
-  daysPerWeek: number;
-  sessionLengthMin: number;
-  equipment: string;
-  homeEquipment: string[];
-  focusMuscleGroups: string[];
-  trainingQualities: string[];
-  improvementFocus: string;
-  preferredExercises: string;
-  avoidedExercises: string;
-  repRangeStyle: string;
-  injuries: string;
-  pastInjuries: string;
-  healthConditions: string;
-  constraints: string;
-  sex: string;
-  ageYears: string;
-  bodyweightKg: string;
-};
-
-const STEPS = ["Goals", "Schedule", "Focus", "Constraints", "Review"];
+/**
+ * First-run setup. Walks the same fields as the settings page — they live in
+ * PreferenceFields — one group per step, with a review before saving.
+ */
+const STEPS = [...FIELD_GROUPS.map((g) => g.title), "Review"];
+const REVIEW_STEP = STEPS.length - 1;
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState<PreferencesForm>(EMPTY_FORM);
 
-  const [form, setForm] = useState<Form>({
-    primaryGoal: "",
-    experienceLevel: "",
-    daysPerWeek: 3,
-    sessionLengthMin: 60,
-    equipment: "",
-    homeEquipment: [],
-    focusMuscleGroups: [],
-    trainingQualities: [],
-    improvementFocus: "",
-    preferredExercises: "",
-    avoidedExercises: "",
-    repRangeStyle: "",
-    injuries: "",
-    pastInjuries: "",
-    healthConditions: "",
-    constraints: "",
-    sex: "",
-    ageYears: "",
-    bodyweightKg: "",
-  });
-
-  function set<K extends keyof Form>(key: K, value: Form[K]) {
+  function set<K extends keyof PreferencesForm>(key: K, value: PreferencesForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function toggleMuscle(m: string) {
-    setForm((f) => ({
-      ...f,
-      focusMuscleGroups: f.focusMuscleGroups.includes(m)
-        ? f.focusMuscleGroups.filter((x) => x !== m)
-        : [...f.focusMuscleGroups, m],
-    }));
-  }
-
-  function toggleQuality(q: string) {
-    setForm((f) => ({
-      ...f,
-      trainingQualities: f.trainingQualities.includes(q)
-        ? f.trainingQualities.filter((x) => x !== q)
-        : [...f.trainingQualities, q],
-    }));
-  }
-
-  function toggleHomeEquipment(e: string) {
-    setForm((f) => ({
-      ...f,
-      homeEquipment: f.homeEquipment.includes(e)
-        ? f.homeEquipment.filter((x) => x !== e)
-        : [...f.homeEquipment, e],
-    }));
-  }
-
+  /** Gate only the steps carrying required fields; the rest are all optional. */
   function canAdvance(): boolean {
     if (step === 0) return !!form.primaryGoal && !!form.experienceLevel;
-    if (step === 1) return form.daysPerWeek >= 1 && form.sessionLengthMin >= 15 && !!form.equipment;
+    if (step === 1) return hasRequired(form);
     return true;
   }
 
   async function handleSubmit() {
     setSaving(true);
     setError(null);
-    const payload = {
-      primaryGoal: form.primaryGoal,
-      experienceLevel: form.experienceLevel,
-      daysPerWeek: form.daysPerWeek,
-      sessionLengthMin: form.sessionLengthMin,
-      equipment: form.equipment,
-      homeEquipment: form.equipment === "home" ? form.homeEquipment : [],
-      focusMuscleGroups: form.focusMuscleGroups,
-      trainingQualities: form.trainingQualities,
-      improvementFocus: form.improvementFocus.trim() || null,
-      preferredExercises: form.preferredExercises.trim() || null,
-      avoidedExercises: form.avoidedExercises.trim() || null,
-      repRangeStyle: form.repRangeStyle || null,
-      injuries: form.injuries.trim() || null,
-      pastInjuries: form.pastInjuries.trim() || null,
-      healthConditions: form.healthConditions.trim() || null,
-      constraints: form.constraints.trim() || null,
-      sex: form.sex || null,
-      ageYears: form.ageYears ? Number(form.ageYears) : null,
-      bodyweightKg: form.bodyweightKg ? Number(form.bodyweightKg) : null,
-    };
 
     const res = await fetch("/api/onboarding", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(toPayload(form)),
     });
 
     if (!res.ok) {
@@ -143,9 +55,10 @@ export default function OnboardingPage() {
       setSaving(false);
       return;
     }
-
     router.push("/today");
   }
+
+  const ActiveGroup = step < REVIEW_STEP ? FIELD_GROUPS[step].Component : null;
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
@@ -178,151 +91,15 @@ export default function OnboardingPage() {
         {error && <Notice tone="danger">{error}</Notice>}
 
         <Card padding="var(--space-4)">
-          {step === 0 && (
-            <>
-              <Field label="What's your primary goal?">
-                <Choices options={[...PRIMARY_GOALS]} value={form.primaryGoal} onPick={(v) => set("primaryGoal", v)} />
-              </Field>
-              <Field label="How would you describe your experience?">
-                <Choices options={[...EXPERIENCE_LEVELS]} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
-              </Field>
-              <Field label="Qualities to develop (optional)">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-                  {TRAINING_QUALITIES.map((q) => (
-                    <button key={q} type="button" onClick={() => toggleQuality(q)} aria-pressed={form.trainingQualities.includes(q)}
-                      style={chip(form.trainingQualities.includes(q))}>
-                      {LABELS[q]}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Anything specific you want to improve? (optional)">
-                <textarea value={form.improvementFocus} onChange={(e) => set("improvementFocus", e.target.value)}
-                  placeholder="e.g. touch my toes, run 5k without stopping, stronger overhead press" style={textarea} />
-              </Field>
-            </>
-          )}
-
-          {step === 1 && (
-            <>
-              <Field label={`Days per week you can train: ${form.daysPerWeek}`}>
-                <input type="range" min={1} max={7} value={form.daysPerWeek}
-                  onChange={(e) => set("daysPerWeek", Number(e.target.value))} style={range} />
-              </Field>
-              <Field label={`Typical session length: ${form.sessionLengthMin} min`}>
-                <input type="range" min={15} max={120} step={15} value={form.sessionLengthMin}
-                  onChange={(e) => set("sessionLengthMin", Number(e.target.value))} style={range} />
-              </Field>
-              <Field label="What equipment do you have?">
-                <Choices options={[...EQUIPMENT_OPTIONS]} value={form.equipment} onPick={(v) => set("equipment", v)} />
-              </Field>
-              {form.equipment === "home" && (
-                <Field label="What's in your home gym? (select all that apply)">
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-                    {HOME_EQUIPMENT.map((e) => (
-                      <button key={e} type="button" onClick={() => toggleHomeEquipment(e)} aria-pressed={form.homeEquipment.includes(e)} style={chip(form.homeEquipment.includes(e))}>
-                        {LABELS[e]}
-                      </button>
-                    ))}
-                  </div>
-                </Field>
-              )}
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <Field label="Muscle groups to emphasise (optional)">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-                  {MUSCLE_GROUPS.map((m) => (
-                    <button key={m} type="button" onClick={() => toggleMuscle(m)} aria-pressed={form.focusMuscleGroups.includes(m)}
-                      style={chip(form.focusMuscleGroups.includes(m))}>
-                      {LABELS[m]}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Preferred rep range (optional)">
-                <Choices options={[...REP_RANGE_STYLES]} value={form.repRangeStyle} onPick={(v) => set("repRangeStyle", v)} />
-              </Field>
-              <Field label="Exercises you love (optional)">
-                <textarea value={form.preferredExercises} onChange={(e) => set("preferredExercises", e.target.value)}
-                  placeholder="e.g. back squat, pull-ups" style={textarea} />
-              </Field>
-              <Field label="Exercises to avoid (optional)">
-                <textarea value={form.avoidedExercises} onChange={(e) => set("avoidedExercises", e.target.value)}
-                  placeholder="e.g. barbell overhead press" style={textarea} />
-              </Field>
-            </>
-          )}
-
-          {step === 3 && (
-            <>
-              <Field label="Current injuries or movements to avoid (optional)">
-                <textarea value={form.injuries} onChange={(e) => set("injuries", e.target.value)}
-                  placeholder="e.g. left shoulder impingement — no heavy pressing" style={textarea} />
-              </Field>
-              <Field label="Past injuries or surgeries (optional)">
-                <textarea value={form.pastInjuries} onChange={(e) => set("pastInjuries", e.target.value)}
-                  placeholder="e.g. ACL reconstruction 2021, healed" style={textarea} />
-              </Field>
-              <Field label="Health conditions (optional)">
-                <textarea value={form.healthConditions} onChange={(e) => set("healthConditions", e.target.value)}
-                  placeholder="e.g. asthma, high blood pressure" style={textarea} />
-              </Field>
-              <Field label="Other constraints (optional)">
-                <textarea value={form.constraints} onChange={(e) => set("constraints", e.target.value)}
-                  placeholder="e.g. travel often, prefer dumbbell-only on weeks away" style={textarea} />
-              </Field>
-              <Field label="Sex (optional — used for energy estimates)">
-                <Choices options={[...SEXES]} value={form.sex} onPick={(v) => set("sex", v === form.sex ? "" : v)} />
-              </Field>
-              <div style={{ display: "flex", gap: "12px" }}>
-                <Field label="Age (optional)">
-                  <input type="number" value={form.ageYears} onChange={(e) => set("ageYears", e.target.value)}
-                    placeholder="years" style={input} />
-                </Field>
-                <Field label="Bodyweight (optional)">
-                  <input type="number" value={form.bodyweightKg} onChange={(e) => set("bodyweightKg", e.target.value)}
-                    placeholder="kg" style={input} />
-                </Field>
-              </div>
-            </>
-          )}
-
-          {step === 4 && (
-            <div style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", lineHeight: 1.8 }}>
-              <Review label="Goal" value={LABELS[form.primaryGoal]} />
-              <Review label="Experience" value={LABELS[form.experienceLevel]} />
-              <Review label="Days / week" value={String(form.daysPerWeek)} />
-              <Review label="Session length" value={`${form.sessionLengthMin} min`} />
-              <Review label="Equipment" value={LABELS[form.equipment]} />
-              {form.equipment === "home" && (
-                <Review label="Home equipment" value={form.homeEquipment.map((e) => LABELS[e]).join(", ") || "—"} />
-              )}
-              <Review label="Focus" value={form.focusMuscleGroups.map((m) => LABELS[m]).join(", ") || "—"} />
-              <Review label="Qualities" value={form.trainingQualities.map((q) => LABELS[q]).join(", ") || "—"} />
-              <Review label="Improve" value={form.improvementFocus || "—"} />
-              <Review label="Rep range" value={form.repRangeStyle ? LABELS[form.repRangeStyle] : "—"} />
-              <Review label="Loves" value={form.preferredExercises || "—"} />
-              <Review label="Avoids" value={form.avoidedExercises || "—"} />
-              <Review label="Current injuries" value={form.injuries || "—"} />
-              <Review label="Past injuries" value={form.pastInjuries || "—"} />
-              <Review label="Health conditions" value={form.healthConditions || "—"} />
-              <Review label="Constraints" value={form.constraints || "—"} />
-              <Review label="Sex" value={form.sex ? LABELS[form.sex] : "—"} />
-            </div>
-          )}
+          {ActiveGroup ? <ActiveGroup form={form} set={set} /> : <Review form={form} />}
         </Card>
 
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: "var(--space-4)" }}>
-          <Button variant="outline" disabled={step === 0 || saving}
-            onClick={() => setStep((s) => Math.max(0, s - 1))}>
+          <Button variant="outline" disabled={step === 0 || saving} onClick={() => setStep((s) => Math.max(0, s - 1))}>
             Back
           </Button>
-          {step < STEPS.length - 1 ? (
-            <Button variant="primary" disabled={!canAdvance()}
-              onClick={() => setStep((s) => s + 1)}>
+          {step < REVIEW_STEP ? (
+            <Button variant="primary" disabled={!canAdvance()} onClick={() => setStep((s) => s + 1)}>
               Continue
             </Button>
           ) : (
@@ -336,54 +113,41 @@ export default function OnboardingPage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ marginBottom: "var(--gap-section)", flex: 1 }}>
-      <label style={{ display: "block", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)", marginBottom: "var(--gap-inline)" }}>
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
+/** Final step: everything captured, in one readable list. */
+function Review({ form }: { form: PreferencesForm }) {
+  const label = (v: string) => LABELS[v] ?? v;
+  const list = (vs: string[]) => vs.map(label).join(", ") || "—";
 
-function Choices({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
+  const rows: [string, string][] = [
+    ["Goal", label(form.primaryGoal)],
+    ["Experience", label(form.experienceLevel)],
+    ["Days / week", String(form.daysPerWeek)],
+    ["Session length", `${form.sessionLengthMin} min`],
+    ["Equipment", label(form.equipment)],
+    ...(form.equipment === "home" ? ([["Home equipment", list(form.homeEquipment)]] as [string, string][]) : []),
+    ["Focus", list(form.focusMuscleGroups)],
+    ["Qualities", list(form.trainingQualities)],
+    ["Improve", form.improvementFocus || "—"],
+    ["Rep range", form.repRangeStyle ? label(form.repRangeStyle) : "—"],
+    ["Loves", form.preferredExercises || "—"],
+    ["Avoids", form.avoidedExercises || "—"],
+    ["Current injuries", form.injuries || "—"],
+    ["Past injuries", form.pastInjuries || "—"],
+    ["Health conditions", form.healthConditions || "—"],
+    ["Constraints", form.constraints || "—"],
+    ["Sex", form.sex ? label(form.sex) : "—"],
+    ["Age", form.ageYears || "—"],
+    ["Bodyweight", form.bodyweightKg ? `${form.bodyweightKg} kg` : "—"],
+  ];
+
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-      {options.map((o) => (
-        <button key={o} type="button" onClick={() => onPick(o)} aria-pressed={value === o} style={chip(value === o)}>
-          {LABELS[o] ?? o}
-        </button>
+    <div style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", lineHeight: 1.8 }}>
+      {rows.map(([k, v]) => (
+        <div key={k} style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--border-hairline)", padding: "6px 0", gap: "var(--space-3)" }}>
+          <span style={{ color: "var(--color-text-muted)" }}>{k}</span>
+          <span style={{ color: "var(--color-text-primary)", fontWeight: 500, textAlign: "right", maxWidth: "60%" }}>{v}</span>
+        </div>
       ))}
     </div>
   );
 }
-
-function Review({ label, value }: { label: string; value: string }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", borderBottom: "var(--border-hairline)", padding: "6px 0", gap: "var(--space-3)" }}>
-      <span style={{ color: "var(--color-text-muted)" }}>{label}</span>
-      <span style={{ color: "var(--color-text-primary)", fontWeight: 500, textAlign: "right", maxWidth: "60%" }}>{value}</span>
-    </div>
-  );
-}
-
-/** Pill selector — solid Ochre with Ironbark text when selected, matching Tag. */
-function chip(active: boolean): React.CSSProperties {
-  return {
-    padding: "10px 14px",
-    borderRadius: "var(--radius-full)",
-    border: active ? "1px solid var(--ochre)" : "1px solid var(--color-border-strong)",
-    background: active ? "var(--ochre)" : "var(--color-bg-page)",
-    color: active ? "var(--bark-950)" : "var(--color-text-secondary)",
-    fontFamily: "var(--font-body)",
-    fontSize: "var(--text-label-size)",
-    fontWeight: 600,
-    cursor: "pointer",
-    transition: "var(--transition-colors)",
-  };
-}
-
-
-
-const range: React.CSSProperties = { width: "100%", accentColor: "var(--color-brand-primary)" };
