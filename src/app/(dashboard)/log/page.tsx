@@ -9,6 +9,7 @@ import { useWakeLock } from "@/lib/useWakeLock";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow as meta, micro, sectionEyebrow as eyebrow } from "@/components/ds/text";
+import Stat from "@/components/app/Stat";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
 type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
@@ -1199,14 +1200,6 @@ function LogWorkoutInner() {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: "26px", fontWeight: 700, color: "var(--color-brand-primary)", lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)" }}>{label}</div>
-    </div>
-  );
-}
 
 // Extract a YouTube video id from watch/youtu.be/embed/shorts URLs. Returns null
 // for anything that can't be embedded as a player (e.g. a legacy search link).

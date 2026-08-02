@@ -7,6 +7,7 @@ import Notice from "@/components/app/Notice";
 import { parseWorkoutSheet } from "@/lib/history/import/parse";
 import { ImportFormatError, type DateOrder, type ParseResult, type Unit } from "@/lib/history/import/types";
 import { eyebrow } from "@/components/ds/text";
+import Stat from "@/components/app/Stat";
 import {
   CONFIDENT_SCORE,
   matchAllNames,
@@ -507,16 +508,6 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: "24px", fontWeight: 700, color: "var(--color-brand-primary)", lineHeight: 1.1 }}>
-        {value}
-      </div>
-      <div style={eyebrow}>{label}</div>
-    </div>
-  );
-}
 
 /** `2026-03-12` → `12 Mar 2026`, read as a calendar day rather than an instant. */
 function formatDay(date: string): string {

@@ -1,6 +1,6 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { authedRoute, parseBody, serverError } from "@/lib/api-route";
 
 const feedbackSchema = z.object({
   workoutLogId: z.string().uuid().optional(),
@@ -12,42 +12,26 @@ const feedbackSchema = z.object({
   notes: z.string().max(500).optional(),
 });
 
-export async function POST(request: Request) {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+/** Record post-session feedback. Feeds the AI coach's deload triggers. */
+export const POST = authedRoute(async ({ userId, db, request }) => {
+  const body = await parseBody(request, feedbackSchema);
+  if (!body.ok) return body.response;
 
-    const body = await request.json();
-    const result = feedbackSchema.safeParse(body);
+  const { data: feedback, error } = await db
+    .from("TrainingFeedback")
+    .insert({
+      userId,
+      workoutLogId: body.data.workoutLogId ?? null,
+      energyLevel: body.data.energyLevel,
+      sleepQuality: body.data.sleepQuality,
+      soreness: body.data.soreness,
+      motivation: body.data.motivation,
+      perceivedDifficulty: body.data.perceivedDifficulty,
+      notes: body.data.notes ?? null,
+    })
+    .select()
+    .single();
 
-    if (!result.success) {
-      return NextResponse.json(
-        { error: "Invalid input", details: result.error.flatten() },
-        { status: 422 }
-      );
-    }
-
-    const { data: feedback, error } = await supabase
-      .from("TrainingFeedback")
-      .insert({
-        userId: userId,
-        workoutLogId: result.data.workoutLogId ?? null,
-        energyLevel: result.data.energyLevel,
-        sleepQuality: result.data.sleepQuality,
-        soreness: result.data.soreness,
-        motivation: result.data.motivation,
-        perceivedDifficulty: result.data.perceivedDifficulty,
-        notes: result.data.notes ?? null,
-      })
-      .select()
-      .single();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json(feedback, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  if (error) return serverError(error.message);
+  return NextResponse.json(feedback, { status: 201 });
+});

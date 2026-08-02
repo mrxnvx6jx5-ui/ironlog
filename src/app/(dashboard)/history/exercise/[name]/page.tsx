@@ -12,6 +12,7 @@ import {
 } from "@/lib/history/stats";
 import { Button, Card } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
+import Stat from "@/components/app/Stat";
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
@@ -58,13 +59,13 @@ export default function ExerciseDetailPage() {
           <>
             {/* PB cards */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--gap-inline)", marginBottom: "var(--gap-inline)" }}>
-              <Stat label="HEAVIEST" value={`${pb.heaviestLoad} kg`} />
-              <Stat label="EST. 1RM" value={`${pb.best1RM} kg`} />
-              <Stat label="EST. 3RM" value={`${pb.best3RM} kg`} />
+              <Stat boxed label="HEAVIEST" value={`${pb.heaviestLoad} kg`} />
+              <Stat boxed label="EST. 1RM" value={`${pb.best1RM} kg`} />
+              <Stat boxed label="EST. 3RM" value={`${pb.best3RM} kg`} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "var(--gap-inline)", marginBottom: "12px" }}>
-              <Stat label="LIFTS RECORDED" value={String(liftsRecorded)} />
-              <Stat label="AVG LIFT WEIGHT" value={`${avgLoad} kg`} />
+              <Stat boxed label="LIFTS RECORDED" value={String(liftsRecorded)} />
+              <Stat boxed label="AVG LIFT WEIGHT" value={`${avgLoad} kg`} />
             </div>
 
             <Card padding="var(--space-3)" style={{ marginBottom: "var(--gap-inline)" }}>
@@ -149,12 +150,4 @@ function WeightChart({ timeline, pbLoad }: { timeline: ExercisePoint[]; pbLoad: 
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <Card tone="surface" padding="var(--space-3)" style={{ textAlign: "center" }}>
-      <div style={eyebrow}>{label}</div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: "28px", fontWeight: 700, color: "var(--color-brand-primary)", marginTop: "var(--space-1)", lineHeight: 1.1 }}>{value}</div>
-    </Card>
-  );
-}
 
