@@ -10,119 +10,18 @@ import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow as meta, micro, sectionEyebrow as eyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
+import {
+  DEFAULT_REST, equipmentSummary, focusSummary, formatTime,
+  roleBadge, sectionsFromSession, youTubeId,
+  type Exercise, type Section, type Session,
+} from "@/lib/workout/session-view";
 
-type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
-type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
-type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; setsPerRound?: number | null; roundRestSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
-type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };
+// Component state — not part of the shared view model.
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
 type LibraryPick = { id: string; name: string; muscleGroup?: string | null; equipment?: string | null };
-
-const DEFAULT_REST = 90;
-
-function formatTime(totalSec: number): string {
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
-
-// Which section an exercise belongs to (warm-up / main lift / superset / finisher / accessories).
-function sectionInfo(ex: Exercise): { key: string; label: string } {
-  if (ex.role === "warmup") return { key: "warmup", label: "Warm-up" };
-  if (ex.role === "core") return { key: "core", label: "Main lift" };
-  if (ex.supersetGroup) return { key: `ss-${ex.supersetGroup}`, label: `Block ${ex.supersetGroup}` };
-  const cat = ex.library?.category;
-  if (cat === "conditioning" || cat === "plyometric") return { key: "finisher", label: "Finisher" };
-  return { key: "accessory", label: "Accessories" };
-}
-
-// Break a session into ordered sections of consecutive same-key exercises.
-function buildSections(exs: Exercise[]): Section[] {
-  const out: Section[] = [];
-  for (const ex of exs) {
-    const info = sectionInfo(ex);
-    const last = out[out.length - 1];
-    if (last && last.key === info.key) last.exercises.push(ex);
-    else out.push({ ...info, exercises: [ex] });
-  }
-  const hasCore = out.some((s) => s.key === "core");
-  for (const s of out) {
-    if (s.key.startsWith("ss-")) s.label = s.exercises.length >= 3 ? `Circuit ${s.key.slice(3)}` : `Superset ${s.key.slice(3)}`;
-    else if (s.key === "accessory" && !hasCore) s.label = out.length === 1 ? "Workout" : "Exercises";
-  }
-  return out;
-}
-
-// Prefer explicit (freestyle/program) sections; fall back to derived grouping.
-function sectionsFromSession(session: Session): Section[] {
-  if (session.sections && session.sections.length > 0) {
-    const byId = new Map<string, Exercise[]>();
-    for (const ex of session.exercises) {
-      const k = ex.sectionId ?? "__none";
-      const arr = byId.get(k) ?? [];
-      arr.push(ex);
-      byId.set(k, arr);
-    }
-    return [...session.sections].sort((a, b) => a.order - b.order).map((s) => ({
-      key: s.id, label: s.name, type: s.type,
-      timeCapSeconds: s.timeCapSeconds, workSeconds: s.workSeconds, restSeconds: s.restSeconds,
-      setsPerRound: s.setsPerRound, roundRestSeconds: s.roundRestSeconds, rounds: s.rounds,
-      exercises: (byId.get(s.id) ?? []).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-    }));
-  }
-  return buildSections(session.exercises);
-}
-
-/** Role marker. Colour carries the meaning here — Eucalypt for warm-up, Ochre
- *  for the main lift — the way this system uses colour in place of icons. */
-function roleBadge(role: string | null): { text: string; tone: "eucalypt" | "ochre" } | null {
-  if (role === "warmup") return { text: "Warm-up", tone: "eucalypt" };
-  if (role === "core") return { text: "Core lift", tone: "ochre" };
-  return null;
-}
-
-const EQUIPMENT_LABELS: Record<string, string> = {
-  barbell: "Barbell", dumbbell: "Dumbbells", kettlebell: "Kettlebell",
-  cable: "Cable", machine: "Machine", bands: "Resistance bands",
-  bodyweight: "Bodyweight", trapbar: "Trap bar", ezbar: "EZ bar",
-  ez_bar: "EZ bar", plate: "Plates",
-};
-
-function titleCase(s: string): string {
-  return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-/** Distinct, human-readable equipment used across a session's exercises. */
-function equipmentSummary(exs: Exercise[]): string[] {
-  const seen = new Set<string>();
-  for (const ex of exs) {
-    const eq = ex.library?.equipment;
-    if (eq) seen.add(EQUIPMENT_LABELS[eq] ?? titleCase(eq));
-  }
-  return [...seen].sort();
-}
-
-/** A concise focus line from the muscle groups worked, capped at 20 words. */
-function focusSummary(exs: Exercise[]): string {
-  const order: string[] = [];
-  const seen = new Set<string>();
-  for (const ex of exs) {
-    if (ex.role === "warmup") continue; // warm-ups don't define the focus
-    const m = ex.library?.muscleGroup;
-    if (m && !seen.has(m)) { seen.add(m); order.push(m); }
-  }
-  if (order.length === 0) return "";
-  const labels = order.map((m) => titleCase(m).toLowerCase());
-  const phrase = labels.length === 1
-    ? labels[0]
-    : `${labels.slice(0, -1).join(", ")} & ${labels[labels.length - 1]}`;
-  const text = `Targets ${phrase}.`;
-  const words = text.split(/\s+/);
-  return words.length <= 20 ? text : words.slice(0, 20).join(" ") + "…";
-}
 
 function LogWorkoutInner() {
   const params = useSearchParams();
@@ -1201,22 +1100,6 @@ function LogWorkoutInner() {
 }
 
 
-// Extract a YouTube video id from watch/youtu.be/embed/shorts URLs. Returns null
-// for anything that can't be embedded as a player (e.g. a legacy search link).
-function youTubeId(url?: string | null): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    const host = u.hostname.replace(/^www\./, "");
-    if (host === "youtu.be") return u.pathname.slice(1).split("/")[0] || null;
-    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
-      if (u.pathname === "/watch") return u.searchParams.get("v");
-      const m = u.pathname.match(/^\/(?:embed|shorts|v)\/([^/?#]+)/);
-      if (m) return m[1];
-    }
-  } catch { /* not a URL */ }
-  return null;
-}
 
 
 const scrim = (z: number): React.CSSProperties => ({
