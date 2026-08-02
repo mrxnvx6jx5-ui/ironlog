@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, Link } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow as meta } from "@/components/ds/text";
 
 type AdminUser = {
   id: string;
@@ -143,12 +144,6 @@ const row: React.CSSProperties = {
   fontSize: "var(--text-body-sm-size)",
 };
 
-const meta: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-meta-size)",
-  letterSpacing: "var(--text-meta-tracking)",
-  color: "var(--color-text-muted)",
-};
 
 const colEmail: React.CSSProperties = { flex: 2, display: "flex", alignItems: "center", gap: "8px", minWidth: 0 };
 const colMeta: React.CSSProperties = { flex: 1 };

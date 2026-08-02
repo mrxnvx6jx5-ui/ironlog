@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
+import { eyebrow, muted } from "@/components/ds/text";
 
 type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 
@@ -129,5 +130,3 @@ export default function TodayPage() {
   );
 }
 
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-brand-accent)", marginBottom: "var(--space-2)" };
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };

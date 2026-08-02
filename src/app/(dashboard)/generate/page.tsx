@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { estimatedProgramCostAUD } from "@/lib/ai-cost";
 import { Button, Card, Input, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow } from "@/components/ds/text";
 
 const PROGRAM_COST_AUD = estimatedProgramCostAUD();
 
@@ -218,4 +219,3 @@ export default function GeneratePage() {
 }
 
 const labelStyle: React.CSSProperties = { display: "block", fontFamily: "var(--font-body)", color: "var(--color-text-secondary)", fontSize: "var(--text-label-size)", fontWeight: 600, marginBottom: "7px" };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };

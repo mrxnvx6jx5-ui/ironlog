@@ -6,6 +6,7 @@ import { Button, Card, Select, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { parseWorkoutSheet } from "@/lib/history/import/parse";
 import { ImportFormatError, type DateOrder, type ParseResult, type Unit } from "@/lib/history/import/types";
+import { eyebrow } from "@/components/ds/text";
 import {
   CONFIDENT_SCORE,
   matchAllNames,
@@ -527,12 +528,6 @@ function formatDay(date: string): string {
   });
 }
 
-const eyebrow: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: "var(--text-meta-size)",
-  letterSpacing: "var(--text-meta-tracking)",
-  color: "var(--color-text-muted)",
-};
 
 const selectStyle: React.CSSProperties = {
   width: "100%",

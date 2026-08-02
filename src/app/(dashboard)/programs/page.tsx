@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow, field as input, muted } from "@/components/ds/text";
 
 type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
 type PickSession = { id: string; name: string; programName: string };
@@ -332,6 +333,3 @@ function MiniBtn({
   return <button type="button" disabled={disabled} style={base} {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}>{children}</button>;
 }
 
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
-const input: React.CSSProperties = { width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "15px", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };

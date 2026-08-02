@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow, field as input, microLabel as miniLabel, muted } from "@/components/ds/text";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
@@ -337,7 +338,3 @@ function ProgramCard({ p, onSelect, onAction, onDelete, acting }: {
   );
 }
 
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
-const input: React.CSSProperties = { width: "100%", background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-sm)", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "15px", padding: "12px 14px", outline: "none", boxSizing: "border-box", transition: "var(--transition-colors)" };
-const miniLabel: React.CSSProperties = { display: "block", fontFamily: "var(--font-mono)", color: "var(--color-text-muted)", fontSize: "var(--text-micro-size)", textTransform: "uppercase", letterSpacing: "var(--text-micro-tracking)", marginBottom: "var(--space-1)" };

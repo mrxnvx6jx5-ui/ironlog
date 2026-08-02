@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { field as input, microLabel as miniLabel } from "@/components/ds/text";
 
 type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null };
 type PickedEx = { key: string; libraryExerciseId: string; name: string; muscleGroup: string | null; sets: string; reps: string; load: string; rest: string };
@@ -226,6 +227,4 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><label style={miniLabel}>{label}</label>{children}</div>;
 }
 
-const input: React.CSSProperties = { width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "15px", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
 const mini: React.CSSProperties = { width: "100%", padding: "8px 10px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "var(--text-label-size)", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
-const miniLabel: React.CSSProperties = { display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", color: "var(--color-text-muted)", textTransform: "uppercase", letterSpacing: "var(--text-micro-tracking)", marginBottom: "3px" };

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { aggregateExercisePBs, type HistoryWorkout } from "@/lib/history/stats";
 import { Button } from "@/components/ds";
+import { muted } from "@/components/ds/text";
 
 export default function PersonalBestsPage() {
   const router = useRouter();
@@ -64,4 +65,3 @@ export default function PersonalBestsPage() {
 
 const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "12px var(--space-3)", borderBottom: "var(--border-hairline)", fontSize: "var(--text-label-size)" };
 const col: React.CSSProperties = { flex: 1, textAlign: "right" };
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { HistoryWorkout } from "@/lib/history/stats";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow, muted } from "@/components/ds/text";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -288,5 +289,3 @@ function groupByExercise(w: HistoryWorkout): { name: string; sets: HistoryWorkou
   return Array.from(m.entries()).map(([name, sets]) => ({ name, sets: sets.sort((a, b) => a.setNumber - b.setNumber) }));
 }
 
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };

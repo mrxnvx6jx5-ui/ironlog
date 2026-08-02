@@ -8,6 +8,7 @@ import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow as meta, micro, sectionEyebrow as eyebrow } from "@/components/ds/text";
 
 type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
 type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
@@ -1224,9 +1225,6 @@ function youTubeId(url?: string | null): string | null {
   return null;
 }
 
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: "var(--color-text-muted)" };
-const meta: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
-const micro: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)", textTransform: "uppercase" };
 
 const scrim = (z: number): React.CSSProperties => ({
   position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)",

@@ -15,6 +15,7 @@ import {
 } from "@/lib/onboarding/schema";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { field as input, textarea } from "@/components/ds/text";
 
 type Form = {
   primaryGoal: string;
@@ -382,11 +383,4 @@ function chip(active: boolean): React.CSSProperties {
   };
 }
 
-const input: React.CSSProperties = {
-  width: "100%", padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)",
-  fontFamily: "var(--font-body)", fontSize: "15px", color: "var(--color-text-primary)",
-  background: "var(--color-bg-page)", boxSizing: "border-box", outline: "none",
-  transition: "var(--transition-colors)",
-};
-const textarea: React.CSSProperties = { ...input, minHeight: "70px", resize: "vertical" };
 const range: React.CSSProperties = { width: "100%", accentColor: "var(--color-brand-primary)" };

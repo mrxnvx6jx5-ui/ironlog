@@ -11,6 +11,7 @@ import {
   type ExercisePoint,
 } from "@/lib/history/stats";
 import { Button, Card } from "@/components/ds";
+import { eyebrow, muted } from "@/components/ds/text";
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
@@ -157,5 +158,3 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const muted: React.CSSProperties = { color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" };
-const eyebrow: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };

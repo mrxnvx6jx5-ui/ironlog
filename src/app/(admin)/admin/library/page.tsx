@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Link, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { eyebrow as meta, field as input } from "@/components/ds/text";
 
 type LibExercise = {
   id: string;
@@ -177,5 +178,3 @@ export default function AdminLibraryPage() {
 
 const tableCard: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", overflow: "hidden" };
 const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: "12px", padding: "11px 18px", borderBottom: "var(--border-hairline)", fontSize: "var(--text-body-sm-size)" };
-const input: React.CSSProperties = { padding: "10px 12px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "var(--text-label-size)", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };
-const meta: React.CSSProperties = { fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)" };
