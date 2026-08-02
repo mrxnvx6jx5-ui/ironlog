@@ -1,4 +1,4 @@
-import { authed } from "@/lib/api-auth";
+import { authedRoute } from "@/lib/api-route";
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -92,11 +92,12 @@ const generatedProgramSchema = z.object({
   })),
 });
 
-export async function POST(request: Request) {
+export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
+  // This route keeps its own catch, unlike the others. A generation failure is
+  // usually the Anthropic call — a 400, a rate limit, an overload — and the
+  // athlete needs to see which one. authedRoute's generic 500 would reduce
+  // every one of those to "Internal server error" with no way to tell them apart.
   try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
-
     const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
     const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
     const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
@@ -416,4 +417,4 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     const message = error instanceof Error ? error.message : "Internal server error";
     return NextResponse.json({ error: message }, { status: 500 });
   }
-}
+});

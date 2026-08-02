@@ -1,6 +1,7 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
+import { assertSessionOwner } from "@/lib/api-session";
 
 const bodySchema = z.object({
   libraryExerciseId: z.string().uuid(),
@@ -17,132 +18,86 @@ const bodySchema = z.object({
  * (closed vocabulary). Returns the created row with its library instructions /
  * video so the client can render it immediately.
  */
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const { id: sessionId } = await params;
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, params }) => {
+  const body = await parseBody(request, bodySchema, "Invalid request");
+  if (!body.ok) return body.response;
 
-    const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid request" }, { status: 422 });
-    }
+  const owns = await assertSessionOwner(db, params.id, userId);
+  if (!owns.ok) return owns.response;
 
-    // Ownership: a session is the user's if they own it directly (freestyle) or
-    // via its program.
-    const { data: sess } = await supabase
-      .from("Session")
-      .select("id, userId, program:Program(userId)")
-      .eq("id", sessionId)
-      .maybeSingle();
-    const sessionRow = sess as unknown as { userId: string | null; program: { userId: string } | null } | null;
-    const ownerId = sessionRow?.userId ?? sessionRow?.program?.userId ?? null;
-    if (!sessionRow || ownerId !== userId) {
-      return NextResponse.json({ error: "Session not found" }, { status: 404 });
-    }
+  // Validate the exercise against the active library.
+  const { data: lib } = await db
+    .from("LibraryExercise")
+    .select("id, name")
+    .eq("id", body.data.libraryExerciseId)
+    .eq("isActive", true)
+    .maybeSingle();
+  if (!lib) return badRequest("That exercise is not in the active library.");
 
-    // Validate the exercise against the active library.
-    const { data: lib } = await supabase
-      .from("LibraryExercise")
-      .select("id, name")
-      .eq("id", parsed.data.libraryExerciseId)
-      .eq("isActive", true)
-      .maybeSingle();
-    if (!lib) {
-      return NextResponse.json({ error: "That exercise is not in the active library." }, { status: 422 });
-    }
+  // Place it after everything else in the session.
+  const { data: last } = await db
+    .from("Exercise")
+    .select("order")
+    .eq("sessionId", params.id)
+    .order("order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const nextOrder = ((last?.order as number | undefined) ?? -1) + 1;
 
-    // Place it after everything else in the session.
-    const { data: last } = await supabase
-      .from("Exercise")
-      .select("order")
-      .eq("sessionId", sessionId)
-      .order("order", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const nextOrder = ((last?.order as number | undefined) ?? -1) + 1;
+  const { data: created, error } = await db
+    .from("Exercise")
+    .insert({
+      sessionId: params.id,
+      sectionId: body.data.sectionId ?? null,
+      libraryExerciseId: body.data.libraryExerciseId,
+      name: lib.name as string,
+      sets: body.data.sets,
+      reps: body.data.reps.trim(),
+      loadTarget: body.data.loadTarget ?? null,
+      restSeconds: body.data.restSeconds ?? null,
+      order: nextOrder,
+      // Mid-workout addition — excluded from the session template so it logs
+      // today but doesn't recur (see GET filters).
+      ephemeral: true,
+    })
+    .select("*, library:LibraryExercise(instructions, videoUrl, category)")
+    .single();
+  if (error) return serverError(error.message);
 
-    const { data: created, error } = await supabase
-      .from("Exercise")
-      .insert({
-        sessionId,
-        sectionId: parsed.data.sectionId ?? null,
-        libraryExerciseId: parsed.data.libraryExerciseId,
-        name: lib.name as string,
-        sets: parsed.data.sets,
-        reps: parsed.data.reps.trim(),
-        loadTarget: parsed.data.loadTarget ?? null,
-        restSeconds: parsed.data.restSeconds ?? null,
-        order: nextOrder,
-        // Mid-workout addition — excluded from the session template so it logs
-        // today but doesn't recur (see GET filters).
-        ephemeral: true,
-      })
-      .select("*, library:LibraryExercise(instructions, videoUrl, category)")
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-    return NextResponse.json(created, { status: 201 });
-  } catch (err) {
-    console.error("POST /api/sessions/[id]/exercises error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  return NextResponse.json(created, { status: 201 });
+});
 
 /**
  * Remove an exercise from a session (e.g. one added mid-workout). Ownership-
  * scoped, and refuses to delete anything with logged sets so workout history is
  * never destroyed. Pass the exercise id as ?exerciseId=…
  */
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const { id: sessionId } = await params;
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const DELETE = authedRoute<{ id: string }>(async ({ userId, db, request, params }) => {
+  const exerciseId = new URL(request.url).searchParams.get("exerciseId");
+  if (!exerciseId) return badRequest("exerciseId is required");
 
-    const exerciseId = new URL(request.url).searchParams.get("exerciseId");
-    if (!exerciseId) return NextResponse.json({ error: "exerciseId is required" }, { status: 422 });
+  const owns = await assertSessionOwner(db, params.id, userId);
+  if (!owns.ok) return owns.response;
 
-    const { data: sess } = await supabase
-      .from("Session")
-      .select("id, userId, program:Program(userId)")
-      .eq("id", sessionId)
-      .maybeSingle();
-    const sessionRow = sess as unknown as { userId: string | null; program: { userId: string } | null } | null;
-    const ownerId = sessionRow?.userId ?? sessionRow?.program?.userId ?? null;
-    if (!sessionRow || ownerId !== userId) {
-      return NextResponse.json({ error: "Session not found" }, { status: 404 });
-    }
+  const { data: ex } = await db
+    .from("Exercise")
+    .select("id")
+    .eq("id", exerciseId)
+    .eq("sessionId", params.id)
+    .maybeSingle();
+  if (!ex) return badRequest("Exercise not found in this session", 404);
 
-    const { data: ex } = await supabase
-      .from("Exercise")
-      .select("id")
-      .eq("id", exerciseId)
-      .eq("sessionId", sessionId)
-      .maybeSingle();
-    if (!ex) return NextResponse.json({ error: "Exercise not found in this session" }, { status: 404 });
-
-    // Never destroy logged history.
-    const { count } = await supabase
-      .from("SetLog")
-      .select("id", { count: "exact", head: true })
-      .eq("exerciseId", exerciseId);
-    if ((count ?? 0) > 0) {
-      return NextResponse.json({ error: "This exercise has logged sets and can't be removed." }, { status: 409 });
-    }
-
-    const { error } = await supabase.from("Exercise").delete().eq("id", exerciseId).eq("sessionId", sessionId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-    return NextResponse.json({ deleted: true });
-  } catch (err) {
-    console.error("DELETE /api/sessions/[id]/exercises error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  // Never destroy logged history.
+  const { count } = await db
+    .from("SetLog")
+    .select("id", { count: "exact", head: true })
+    .eq("exerciseId", exerciseId);
+  if ((count ?? 0) > 0) {
+    return badRequest("This exercise has logged sets and can't be removed.", 409);
   }
-}
+
+  const { error } = await db.from("Exercise").delete().eq("id", exerciseId).eq("sessionId", params.id);
+  if (error) return serverError(error.message);
+
+  return NextResponse.json({ deleted: true });
+});

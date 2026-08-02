@@ -1,23 +1,18 @@
-import { getAdminStatus } from "@/lib/admin/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { adminRoute } from "@/lib/admin/route";
+import { serverError } from "@/lib/api-route";
 
 /**
  * Gaps the AI reported (stimuli it wanted but couldn't find in the library),
  * aggregated across recent generations as suggested catalogue additions.
  */
-export async function GET() {
-  const status = await getAdminStatus();
-  if (!status.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!status.isAllowlisted) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  const admin = createAdminClient();
-  const { data, error } = await admin
+export const GET = adminRoute(async ({ db }) => {
+  const { data, error } = await db
     .from("GenerationLog")
     .select("gaps, createdAt")
     .order("createdAt", { ascending: false })
     .limit(200);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError(error.message);
 
   const counts = new Map<string, { text: string; count: number; lastSeen: string }>();
   for (const row of data ?? []) {
@@ -33,4 +28,4 @@ export async function GET() {
 
   const suggestions = Array.from(counts.values()).sort((a, b) => b.count - a.count);
   return NextResponse.json({ suggestions });
-}
+});

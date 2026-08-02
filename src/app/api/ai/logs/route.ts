@@ -1,21 +1,15 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
+import { authedRoute, serverError } from "@/lib/api-route";
 
-export async function GET() {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+/** Recent generation attempts, for the coach's history panel. */
+export const GET = authedRoute(async ({ userId, db }) => {
+  const { data: logs, error } = await db
+    .from("GenerationLog")
+    .select("id, createdAt, modelVersion, status, programId")
+    .eq("userId", userId)
+    .order("createdAt", { ascending: false })
+    .limit(20);
 
-    const { data: logs, error } = await supabase
-      .from("GenerationLog")
-      .select("id, createdAt, modelVersion, status, programId")
-      .eq("userId", userId)
-      .order("createdAt", { ascending: false })
-      .limit(20);
-
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json(logs);
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  if (error) return serverError(error.message);
+  return NextResponse.json(logs);
+});

@@ -1,5 +1,5 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
+import { authedRoute, serverError } from "@/lib/api-route";
 import { latestSetsByExercise, type SetLogRow } from "@/lib/history/last-sets";
 
 type Row = {
@@ -17,35 +17,23 @@ type Row = {
  * overload) instead of the program target. Scoped to the signed-in user's own
  * WorkoutLogs for this session — only working sets are ever logged.
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const { id } = await params;
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) => {
+  const { data, error } = await db
+    .from("SetLog")
+    .select(`exerciseId, setNumber, reps, load, workoutLogId, workoutLog:WorkoutLog!inner(date)`)
+    .eq("workoutLog.userId", userId)
+    .eq("workoutLog.sessionId", params.id);
 
-    const { data, error } = await supabase
-      .from("SetLog")
-      .select(`exerciseId, setNumber, reps, load, workoutLogId, workoutLog:WorkoutLog!inner(date)`)
-      .eq("workoutLog.userId", userId)
-      .eq("workoutLog.sessionId", id);
+  if (error) return serverError(error.message);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const rows: SetLogRow[] = ((data ?? []) as unknown as Row[]).map((r) => ({
+    exerciseId: r.exerciseId,
+    setNumber: r.setNumber,
+    reps: r.reps,
+    load: r.load,
+    workoutLogId: r.workoutLogId,
+    date: r.workoutLog?.date ?? "",
+  }));
 
-    const rows: SetLogRow[] = ((data ?? []) as unknown as Row[]).map((r) => ({
-      exerciseId: r.exerciseId,
-      setNumber: r.setNumber,
-      reps: r.reps,
-      load: r.load,
-      workoutLogId: r.workoutLogId,
-      date: r.workoutLog?.date ?? "",
-    }));
-
-    return NextResponse.json({ lastByExercise: latestSetsByExercise(rows) });
-  } catch (err) {
-    console.error("GET /api/sessions/[id]/last-sets error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  return NextResponse.json({ lastByExercise: latestSetsByExercise(rows) });
+});

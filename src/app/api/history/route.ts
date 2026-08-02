@@ -1,5 +1,5 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
+import { authedRoute, serverError } from "@/lib/api-route";
 import type { HistoryWorkout } from "@/lib/history/stats";
 
 type RawSet = {
@@ -26,80 +26,59 @@ type RawWorkout = {
   feedback: RawFeedback[] | null;
 };
 
-export async function GET() {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const GET = authedRoute(async ({ userId, db }) => {
+  const { data, error } = await db
+    .from("WorkoutLog")
+    .select(
+      `id, date, notes,
+       session:Session(name),
+       sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name)),
+       feedback:TrainingFeedback(energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes)`,
+    )
+    .eq("userId", userId)
+    .order("date", { ascending: false });
 
-    const { data, error } = await supabase
-      .from("WorkoutLog")
-      .select(
-        `id, date, notes,
-         session:Session(name),
-         sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name)),
-         feedback:TrainingFeedback(energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes)`
-      )
-      .eq("userId", userId)
-      .order("date", { ascending: false });
+  if (error) return serverError(error.message);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+  const workouts: HistoryWorkout[] = ((data ?? []) as unknown as RawWorkout[]).map((w) => {
+    const fb = w.feedback?.[0] ?? null;
+    return {
+      id: w.id,
+      date: w.date,
+      notes: w.notes,
+      sessionName: w.session?.name ?? null,
+      feedback: fb
+        ? {
+            energyLevel: fb.energyLevel,
+            sleepQuality: fb.sleepQuality,
+            soreness: fb.soreness,
+            motivation: fb.motivation,
+            perceivedDifficulty: fb.perceivedDifficulty,
+            notes: fb.notes,
+          }
+        : null,
+      sets: (w.sets ?? []).map((s) => ({
+        exerciseName: s.exercise?.name ?? "",
+        setNumber: s.setNumber,
+        reps: s.reps,
+        load: s.load,
+        rpe: s.rpe,
+      })),
+    };
+  });
 
-    const workouts: HistoryWorkout[] = ((data ?? []) as unknown as RawWorkout[]).map((w) => {
-      const fb = w.feedback?.[0] ?? null;
-      return {
-        id: w.id,
-        date: w.date,
-        notes: w.notes,
-        sessionName: w.session?.name ?? null,
-        feedback: fb
-          ? {
-              energyLevel: fb.energyLevel,
-              sleepQuality: fb.sleepQuality,
-              soreness: fb.soreness,
-              motivation: fb.motivation,
-              perceivedDifficulty: fb.perceivedDifficulty,
-              notes: fb.notes,
-            }
-          : null,
-        sets: (w.sets ?? []).map((s) => ({
-          exerciseName: s.exercise?.name ?? "",
-          setNumber: s.setNumber,
-          reps: s.reps,
-          load: s.load,
-          rpe: s.rpe,
-        })),
-      };
-    });
-
-    return NextResponse.json({ workouts });
-  } catch (error) {
-    console.error("GET /api/history error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  return NextResponse.json({ workouts });
+});
 
 /** Delete all of the user's workout history (logs, sets, and workout feedback). */
-export async function DELETE() {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const DELETE = authedRoute(async ({ userId, db }) => {
+  // Feedback first (its workoutLog FK isn't ON DELETE CASCADE); WorkoutLog
+  // deletion then cascades to SetLog.
+  const { error: fbError } = await db.from("TrainingFeedback").delete().eq("userId", userId);
+  if (fbError) return serverError(fbError.message);
 
-    // Feedback first (its workoutLog FK isn't ON DELETE CASCADE); WorkoutLog
-    // deletion then cascades to SetLog.
-    const { error: fbError } = await supabase.from("TrainingFeedback").delete().eq("userId", userId);
-    if (fbError) {
-      return NextResponse.json({ error: fbError.message }, { status: 500 });
-    }
-    const { error: logError } = await supabase.from("WorkoutLog").delete().eq("userId", userId);
-    if (logError) {
-      return NextResponse.json({ error: logError.message }, { status: 500 });
-    }
+  const { error: logError } = await db.from("WorkoutLog").delete().eq("userId", userId);
+  if (logError) return serverError(logError.message);
 
-    return NextResponse.json({ deleted: true });
-  } catch (error) {
-    console.error("DELETE /api/history error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+  return NextResponse.json({ deleted: true });
+});

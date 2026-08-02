@@ -1,6 +1,6 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { authedRoute, parseBody, serverError } from "@/lib/api-route";
 
 const logSchema = z.object({
   sessionId: z.string().uuid(),
@@ -15,36 +15,37 @@ const logSchema = z.object({
   })),
 });
 
-export async function POST(request: Request) {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
-    const body = await request.json();
-    const result = logSchema.safeParse(body);
-    if (!result.success) {
-      return NextResponse.json({ error: "Invalid input" }, { status: 422 });
-    }
-    const { data: workoutLog, error: logError } = await supabase
-      .from("WorkoutLog")
-      .insert({ sessionId: result.data.sessionId, userId: userId, notes: result.data.notes ?? null, durationSeconds: result.data.durationSeconds ?? null })
-      .select()
-      .single();
-    if (logError) return NextResponse.json({ error: logError.message }, { status: 500 });
-    if (result.data.sets.length > 0) {
-      const { error: setsError } = await supabase.from("SetLog").insert(
-        result.data.sets.map(set => ({
-          workoutLogId: workoutLog.id,
-          exerciseId: set.exerciseId,
-          setNumber: set.setNumber,
-          reps: set.reps,
-          load: set.load,
-          rpe: set.rpe ?? null,
-        }))
-      );
-      if (setsError) return NextResponse.json({ error: setsError.message }, { status: 500 });
-    }
-    return NextResponse.json(workoutLog, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+/** Record a completed workout and its sets. */
+export const POST = authedRoute(async ({ userId, db, request }) => {
+  const body = await parseBody(request, logSchema);
+  if (!body.ok) return body.response;
+
+  const { data: workoutLog, error: logError } = await db
+    .from("WorkoutLog")
+    .insert({
+      sessionId: body.data.sessionId,
+      userId,
+      notes: body.data.notes ?? null,
+      durationSeconds: body.data.durationSeconds ?? null,
+    })
+    .select()
+    .single();
+
+  if (logError) return serverError(logError.message);
+
+  if (body.data.sets.length > 0) {
+    const { error: setsError } = await db.from("SetLog").insert(
+      body.data.sets.map((set) => ({
+        workoutLogId: workoutLog.id,
+        exerciseId: set.exerciseId,
+        setNumber: set.setNumber,
+        reps: set.reps,
+        load: set.load,
+        rpe: set.rpe ?? null,
+      })),
+    );
+    if (setsError) return serverError(setsError.message);
   }
-}
+
+  return NextResponse.json(workoutLog, { status: 201 });
+});

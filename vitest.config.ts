@@ -22,8 +22,8 @@ export default defineConfig({
         // scoping, no-writes-when-signed-out — are asserted behaviourally in
         // src/__tests__/integration/api, which line coverage doesn't capture.
         // This floor is a ratchet: raise it as routes gain happy-path tests,
-        // never lower it. Before this suite existed they were measured at all.
-        "src/app/api/**": { lines: 35, branches: 20 },
+        // never lower it. Before this suite existed they weren't measured at all.
+        "src/app/api/**": { lines: 40, branches: 22 },
       },
       exclude: [
         "node_modules/**",

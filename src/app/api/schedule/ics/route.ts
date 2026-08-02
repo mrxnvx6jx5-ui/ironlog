@@ -1,5 +1,5 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
+import { authedRoute, serverError } from "@/lib/api-route";
 import { buildWorkoutSummary, type SummarySection, type SummaryExercise } from "@/lib/programs/workout-summary";
 import { buildIcsFeed, type CalendarEvent } from "@/lib/calendar/ics";
 
@@ -20,54 +20,45 @@ type ScheduledRow = {
  * Apple / Google / Outlook in one step. Mirrors the per-session route
  * (/api/schedule/[id]/ics) but batches every live-program session.
  */
-export async function GET() {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const GET = authedRoute(async ({ userId, db }) => {
+  const { data, error } = await db
+    .from("ScheduledSession")
+    .select(
+      `id, date, session:Session(name, program:Program(name, isArchived, completedAt), sections:WorkoutSection(*), exercises:Exercise(*))`,
+    )
+    .eq("userId", userId)
+    .order("date", { ascending: true });
 
-    const { data, error } = await supabase
-      .from("ScheduledSession")
-      .select(
-        `id, date, session:Session(name, program:Program(name, isArchived, completedAt), sections:WorkoutSection(*), exercises:Exercise(*))`,
-      )
-      .eq("userId", userId)
-      .order("date", { ascending: true });
+  if (error) return serverError(error.message);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // One shared dtstamp keeps the export deterministic across all events.
+  const dtstamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 
-    // One shared dtstamp keeps the export deterministic across all events.
-    const dtstamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-
-    // Only export sessions from live programs (archived/completed drop off the
-    // calendar), matching what the calendar screen shows.
-    const events: CalendarEvent[] = ((data ?? []) as unknown as ScheduledRow[])
-      .filter((row) => row.session?.program && !row.session.program.isArchived && !row.session.program.completedAt)
-      .map((row) => {
-        const session = row.session!;
-        const title = session.program?.name ? `${session.name} — ${session.program.name}` : session.name;
-        const summary = buildWorkoutSummary(session.sections ?? [], session.exercises ?? []);
-        return {
-          uid: `${row.id}@ironlog`,
-          title,
-          description: summary ? `${session.name}\n\n${summary}` : session.name,
-          date: row.date.slice(0, 10), // DATE column → "YYYY-MM-DD"
-          dtstamp,
-        };
-      });
-
-    const ics = buildIcsFeed(events);
-    const filename = `ironlog-schedule-${dtstamp.slice(0, 8)}.ics`;
-
-    return new NextResponse(ics, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/calendar; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": "no-store",
-      },
+  // Only export sessions from live programs (archived/completed drop off the
+  // calendar), matching what the calendar screen shows.
+  const events: CalendarEvent[] = ((data ?? []) as unknown as ScheduledRow[])
+    .filter((row) => row.session?.program && !row.session.program.isArchived && !row.session.program.completedAt)
+    .map((row) => {
+      const session = row.session!;
+      const title = session.program?.name ? `${session.name} — ${session.program.name}` : session.name;
+      const summary = buildWorkoutSummary(session.sections ?? [], session.exercises ?? []);
+      return {
+        uid: `${row.id}@ironlog`,
+        title,
+        description: summary ? `${session.name}\n\n${summary}` : session.name,
+        date: row.date.slice(0, 10), // DATE column → "YYYY-MM-DD"
+        dtstamp,
+      };
     });
-  } catch (err) {
-    console.error("GET /api/schedule/ics error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
-}
+
+  const filename = `ironlog-schedule-${dtstamp.slice(0, 8)}.ics`;
+
+  return new NextResponse(buildIcsFeed(events), {
+    status: 200,
+    headers: {
+      "Content-Type": "text/calendar; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "no-store",
+    },
+  });
+});

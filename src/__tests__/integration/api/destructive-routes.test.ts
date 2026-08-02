@@ -25,6 +25,11 @@ vi.mock("@/lib/supabase/admin", () => ({
 const history = await import("@/app/api/history/route");
 const feedback = await import("@/app/api/feedback/route");
 
+// These routes take no body and no params, but authedRoute wraps them in Next's
+// (request, context) signature, so the calls still have to supply both.
+const wipeHistory = () => history.DELETE(jsonRequest(undefined, { method: "DELETE" }), undefined);
+const readHistory = () => history.GET(jsonRequest(undefined, { method: "GET" }), undefined);
+
 /** Every delete in the recorded chain, with whether it was scoped to the user. */
 function deletes() {
   return db.queries
@@ -44,7 +49,7 @@ beforeEach(() => {
 
 describe("DELETE /api/history", () => {
   it("scopes every delete to the signed-in athlete", async () => {
-    await history.DELETE();
+    await wipeHistory();
     const issued = deletes();
     expect(issued.length).toBeGreaterThan(0);
     for (const d of issued) {
@@ -53,20 +58,20 @@ describe("DELETE /api/history", () => {
   });
 
   it("deletes feedback before logs, because the feedback FK doesn't cascade", async () => {
-    await history.DELETE();
+    await wipeHistory();
     const order = deletes().map((d) => d.table);
     expect(order.indexOf("TrainingFeedback")).toBeLessThan(order.indexOf("WorkoutLog"));
   });
 
   it("reports success once both deletes land", async () => {
-    const res = await history.DELETE();
+    const res = await wipeHistory();
     expect(res.status).toBe(200);
     expect(await readJson(res)).toEqual({ deleted: true });
   });
 
   it("stops at the first failure rather than reporting success", async () => {
     db = createDbMock({ TrainingFeedback: { error: { message: "fk violation" } } });
-    const res = await history.DELETE();
+    const res = await wipeHistory();
     expect(res.status).toBe(500);
     expect(await readJson(res)).toEqual({ error: "fk violation" });
     // The second delete must not have run — a half-done wipe is worse than none.
@@ -75,14 +80,14 @@ describe("DELETE /api/history", () => {
 
   it("surfaces a failure on the second delete too", async () => {
     db = createDbMock({ WorkoutLog: { error: { message: "deadlock" } } });
-    const res = await history.DELETE();
+    const res = await wipeHistory();
     expect(res.status).toBe(500);
     expect(await readJson(res)).toEqual({ error: "deadlock" });
   });
 
   it("deletes nothing at all when signed out", async () => {
     currentUserId = null;
-    const res = await history.DELETE();
+    const res = await wipeHistory();
     expect(res.status).toBe(401);
     expect(db.queries).toEqual([]);
   });
@@ -91,13 +96,13 @@ describe("DELETE /api/history", () => {
 describe("GET /api/history", () => {
   it("scopes the read to the signed-in athlete", async () => {
     db = createDbMock({ WorkoutLog: { data: [] } });
-    await history.GET();
+    await readHistory();
     expect(db.scopedBy("WorkoutLog", "userId", TEST_USER_ID)).toBe(true);
   });
 
   it("returns a 500 rather than a partial body when the query fails", async () => {
     db = createDbMock({ WorkoutLog: { error: { message: "timeout" } } });
-    expect((await history.GET()).status).toBe(500);
+    expect((await readHistory()).status).toBe(500);
   });
 });
 

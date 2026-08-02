@@ -1,27 +1,17 @@
-import { getAdminStatus } from "@/lib/admin/auth";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-
-async function requireAdmin(): Promise<NextResponse | null> {
-  const status = await getAdminStatus();
-  if (!status.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!status.isAllowlisted) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  return null;
-}
+import { adminRoute } from "@/lib/admin/route";
+import { badRequest, parseBody, serverError } from "@/lib/api-route";
 
 /** Full library (active + inactive) for the admin catalogue manager. */
-export async function GET() {
-  const denied = await requireAdmin();
-  if (denied) return denied;
-  const admin = createAdminClient();
-  const { data, error } = await admin
+export const GET = adminRoute(async ({ db }) => {
+  const { data, error } = await db
     .from("LibraryExercise")
     .select("id, name, category, muscleGroup, equipment, instructions, videoUrl, isActive, createdAt")
     .order("name", { ascending: true });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return serverError(error.message);
   return NextResponse.json({ exercises: data ?? [] });
-}
+});
 
 // name, category, muscleGroup, instructions are mandatory; equipment + video optional.
 const createSchema = z.object({
@@ -34,31 +24,32 @@ const createSchema = z.object({
 });
 
 /** Add a new exercise to the catalogue. */
-export async function POST(request: Request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
-  const parsed = createSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: "Name, category, muscle group and instructions are required." }, { status: 422 });
+export const POST = adminRoute(async ({ db, request }) => {
+  const body = await parseBody(
+    request,
+    createSchema,
+    "Name, category, muscle group and instructions are required.",
+  );
+  if (!body.ok) return body.response;
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
+  const { data, error } = await db
     .from("LibraryExercise")
     .insert({
-      name: parsed.data.name.trim(),
-      category: parsed.data.category.trim(),
-      muscleGroup: parsed.data.muscleGroup.trim(),
-      instructions: parsed.data.instructions.trim(),
-      equipment: parsed.data.equipment || null,
-      videoUrl: parsed.data.videoUrl || null,
+      name: body.data.name.trim(),
+      category: body.data.category.trim(),
+      muscleGroup: body.data.muscleGroup.trim(),
+      instructions: body.data.instructions.trim(),
+      equipment: body.data.equipment || null,
+      videoUrl: body.data.videoUrl || null,
     })
     .select()
     .single();
   if (error) {
     const msg = error.code === "23505" ? "An exercise with that name already exists." : error.message;
-    return NextResponse.json({ error: msg }, { status: 409 });
+    return badRequest(msg, 409);
   }
   return NextResponse.json(data, { status: 201 });
-}
+});
 
 const patchSchema = z.object({
   id: z.string().uuid(),
@@ -71,30 +62,29 @@ const patchSchema = z.object({
 });
 
 /** Toggle active state or edit metadata. */
-export async function PATCH(request: Request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
-  const parsed = patchSchema.safeParse(await request.json());
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 422 });
+export const PATCH = adminRoute(async ({ db, request }) => {
+  const body = await parseBody(request, patchSchema);
+  if (!body.ok) return body.response;
 
-  const { id, ...rest } = parsed.data;
+  const { id, ...rest } = body.data;
   const update: Record<string, unknown> = {};
+  // Only fields actually present are written — an absent key means "leave it",
+  // which is not the same as an explicit null ("clear it").
   if (rest.isActive !== undefined) update.isActive = rest.isActive;
   if (rest.category !== undefined) update.category = rest.category;
   if (rest.muscleGroup !== undefined) update.muscleGroup = rest.muscleGroup;
   if (rest.equipment !== undefined) update.equipment = rest.equipment;
   if (rest.instructions !== undefined) update.instructions = rest.instructions;
   if (rest.videoUrl !== undefined) update.videoUrl = rest.videoUrl;
-  if (Object.keys(update).length === 0) return NextResponse.json({ error: "Nothing to update" }, { status: 422 });
+  if (Object.keys(update).length === 0) return badRequest("Nothing to update");
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
+  const { data, error } = await db
     .from("LibraryExercise")
     .update(update)
     .eq("id", id)
     .select()
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (error) return serverError(error.message);
+  if (!data) return badRequest("Not found", 404);
   return NextResponse.json(data);
-}
+});

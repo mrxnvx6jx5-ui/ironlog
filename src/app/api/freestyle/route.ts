@@ -1,6 +1,6 @@
-import { authed } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 
 const exSchema = z.object({
   libraryExerciseId: z.string().uuid(),
@@ -28,73 +28,65 @@ const bodySchema = z.object({
 });
 
 /** Create a freestyle session with typed sections. Library-only. */
-export async function POST(request: Request) {
-  try {
-    const { error: authError, userId, db: supabase } = await authed();
-    if (authError) return authError;
+export const POST = authedRoute(async ({ userId, db, request }) => {
+  const body = await parseBody(request, bodySchema, "Invalid session");
+  if (!body.ok) return body.response;
 
-    const parsed = bodySchema.safeParse(await request.json());
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid session", issues: parsed.error.flatten() }, { status: 422 });
-    }
+  // Resolve + validate every exercise against the active library (closed vocabulary).
+  const ids = Array.from(
+    new Set(body.data.sections.flatMap((s) => s.exercises.map((e) => e.libraryExerciseId))),
+  );
+  const { data: libRows } = await db
+    .from("LibraryExercise")
+    .select("id, name")
+    .in("id", ids.length ? ids : ["__none__"])
+    .eq("isActive", true);
+  const libName = new Map((libRows ?? []).map((r) => [r.id as string, r.name as string]));
+  if (ids.some((id) => !libName.has(id))) {
+    return badRequest("One or more exercises are not in the active library.");
+  }
 
-    // Resolve + validate every exercise against the active library (closed vocabulary).
-    const ids = Array.from(new Set(parsed.data.sections.flatMap((s) => s.exercises.map((e) => e.libraryExerciseId))));
-    const { data: libRows } = await supabase
-      .from("LibraryExercise")
-      .select("id, name")
-      .in("id", ids.length ? ids : ["__none__"])
-      .eq("isActive", true);
-    const libName = new Map((libRows ?? []).map((r) => [r.id as string, r.name as string]));
-    if (ids.some((id) => !libName.has(id))) {
-      return NextResponse.json({ error: "One or more exercises are not in the active library." }, { status: 422 });
-    }
+  const { data: session, error: sErr } = await db
+    .from("Session")
+    .insert({ userId, isFreestyle: true, name: body.data.name.trim() })
+    .select("id")
+    .single();
+  if (sErr || !session) return serverError(sErr?.message ?? "Could not create session");
 
-    const { data: session, error: sErr } = await supabase
-      .from("Session")
-      .insert({ userId, isFreestyle: true, name: parsed.data.name.trim() })
+  for (let i = 0; i < body.data.sections.length; i++) {
+    const sec = body.data.sections[i];
+    const { data: section, error: secErr } = await db
+      .from("WorkoutSection")
+      .insert({
+        sessionId: session.id,
+        name: sec.name.trim(),
+        type: sec.type,
+        timeCapSeconds: sec.timeCapSeconds ?? null,
+        workSeconds: sec.workSeconds ?? null,
+        restSeconds: sec.restSeconds ?? null,
+        setsPerRound: sec.setsPerRound ?? null,
+        roundRestSeconds: sec.roundRestSeconds ?? null,
+        rounds: sec.rounds ?? null,
+        order: i,
+      })
       .select("id")
       .single();
-    if (sErr || !session) return NextResponse.json({ error: sErr?.message ?? "Could not create session" }, { status: 500 });
+    if (secErr || !section) return serverError(secErr?.message ?? "Could not create section");
 
-    for (let i = 0; i < parsed.data.sections.length; i++) {
-      const sec = parsed.data.sections[i];
-      const { data: section, error: secErr } = await supabase
-        .from("WorkoutSection")
-        .insert({
-          sessionId: session.id,
-          name: sec.name.trim(),
-          type: sec.type,
-          timeCapSeconds: sec.timeCapSeconds ?? null,
-          workSeconds: sec.workSeconds ?? null,
-          restSeconds: sec.restSeconds ?? null,
-          setsPerRound: sec.setsPerRound ?? null,
-          roundRestSeconds: sec.roundRestSeconds ?? null,
-          rounds: sec.rounds ?? null,
-          order: i,
-        })
-        .select("id")
-        .single();
-      if (secErr || !section) return NextResponse.json({ error: secErr?.message ?? "Could not create section" }, { status: 500 });
-
-      const rows = sec.exercises.map((e, j) => ({
-        sessionId: session.id,
-        sectionId: section.id,
-        libraryExerciseId: e.libraryExerciseId,
-        name: libName.get(e.libraryExerciseId) as string,
-        sets: e.sets,
-        reps: e.reps.trim(),
-        loadTarget: e.loadTarget ?? null,
-        restSeconds: e.restSeconds ?? null,
-        order: j,
-      }));
-      const { error: exErr } = await supabase.from("Exercise").insert(rows);
-      if (exErr) return NextResponse.json({ error: exErr.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ sessionId: session.id }, { status: 201 });
-  } catch (error) {
-    console.error("POST /api/freestyle error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    const rows = sec.exercises.map((e, j) => ({
+      sessionId: session.id,
+      sectionId: section.id,
+      libraryExerciseId: e.libraryExerciseId,
+      name: libName.get(e.libraryExerciseId) as string,
+      sets: e.sets,
+      reps: e.reps.trim(),
+      loadTarget: e.loadTarget ?? null,
+      restSeconds: e.restSeconds ?? null,
+      order: j,
+    }));
+    const { error: exErr } = await db.from("Exercise").insert(rows);
+    if (exErr) return serverError(exErr.message);
   }
-}
+
+  return NextResponse.json({ sessionId: session.id }, { status: 201 });
+});
