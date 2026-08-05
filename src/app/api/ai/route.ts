@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/strength-summary";
+import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -123,9 +124,15 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
         .select("id, name, category, muscleGroup, equipment")
         .eq("isActive", true)
         .order("name", { ascending: true }),
+      // Columns are projected, not `*`. Only what buildProgramBrief forwards to
+      // the model is fetched — ids, timestamps and FKs are of no use to it and
+      // would be billed as input on every request. `ephemeral` is read solely
+      // so mid-workout additions can be filtered back out.
       supabase
         .from("Program")
-        .select("*, sessions:Session(*, exercises:Exercise(*))")
+        .select(
+          "name, goal, sessions:Session(name, dayOfWeek, order, exercises:Exercise(name, role, sets, reps, loadTarget, order, ephemeral))",
+        )
         .eq("userId", userId)
         .order("createdAt", { ascending: false })
         .limit(1),
@@ -209,11 +216,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
         ageYears: preferences.ageYears,
         bodyweightKg: preferences.bodyweightKg,
       } : null,
-      currentProgram: currentProgram ? {
-        name: currentProgram.name,
-        goal: currentProgram.goal,
-        sessions: currentProgram.sessions,
-      } : null,
+      currentProgram: buildProgramBrief(currentProgram as ProgramRow),
       recentFeedbackAverage: avgFeedback,
       feedbackEntries: feedback?.length || 0,
       recentWorkouts: recentLogs?.length || 0,
