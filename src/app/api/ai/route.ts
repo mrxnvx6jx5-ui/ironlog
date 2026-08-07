@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/strength-summary";
 import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
+import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -178,9 +179,12 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
 
     const libraryById = new Map(effectiveLibrary.map((e) => [e.id as string, e]));
     const validIds = new Set(libraryById.keys());
-    const catalogue = effectiveLibrary
-      .map((e) => `${e.id} | ${e.name} [${e.muscleGroup ?? "-"} / ${e.equipment ?? "-"}]`)
-      .join("\n");
+    // Short handles ("E42") stand in for row UUIDs in the prompt and are
+    // resolved back before validation. Built from effectiveLibrary in one pass
+    // so the handles the model is shown index the same rows we resolve against.
+    const { text: catalogue, idForHandle } = buildCatalogue(
+      effectiveLibrary as unknown as CatalogueRow[],
+    );
 
     const currentProgram = programs?.[0];
     const avgFeedback = feedback && feedback.length > 0 ? {
@@ -283,12 +287,12 @@ SESSION STRUCTURE — each session is an ordered list of SECTIONS, each with a n
 Section types: "reps" (straight sets), "superset" (sequence), "amrap" (time cap + rounds), "interval" (work/rest × rounds). For amrap/interval exercises, "sets" should be 1 (one round's prescription).
 
 EXERCISE LIBRARY — CLOSED VOCABULARY (ABSOLUTE, NON-NEGOTIABLE):
-You may ONLY select exercises from the LIBRARY listed below. Reference each chosen exercise by its exact "libraryExerciseId" (the id before the "|"). You must NOT invent new exercises, rename existing ones, output free-text exercise names, or substitute similar-sounding variants. If no library exercise fits an intended stimulus, pick the CLOSEST available one AND add a short description of what was missing to the top-level "gaps" array (e.g. "no leg abduction machine"). Never fabricate an id. Any id you use MUST appear in the list below.
+You may ONLY select exercises from the LIBRARY listed below. Reference each chosen exercise by its exact reference code — the "E" code before the "|", e.g. "E42" — and put that code in the "libraryExerciseId" field. You must NOT invent new exercises, rename existing ones, output free-text exercise names, or substitute similar-sounding variants. If no library exercise fits an intended stimulus, pick the CLOSEST available one AND add a short description of what was missing to the top-level "gaps" array (e.g. "no leg abduction machine"). Never fabricate a code. Every code you use MUST appear verbatim in the list below — a code that is not in the list will cause the entire program to be rejected.
 
-LIBRARY (format: libraryExerciseId | name [muscle / equipment]):
+LIBRARY (format: code | name [muscle / equipment]):
 ${catalogue}
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact id from the LIBRARY), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,
@@ -325,8 +329,9 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       // doesn't invalidate the cache. Repeat generations on the same model within
       // the cache window read this prefix at ~0.1x input cost. Cache is
       // model-scoped, so quick (Haiku) and detailed (Opus) cache separately.
-      // The prefix is ~22k tokens, comfortably over Haiku 4.5's 4096-token
-      // minimum cacheable prefix (higher than the Opus/Sonnet models').
+      // The prefix is ~14k tokens (it was ~22k before the catalogue moved to
+      // short handles), comfortably over Haiku 4.5's 4096-token minimum
+      // cacheable prefix (higher than the Opus/Sonnet models').
       system: [
         { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
       ],
@@ -346,6 +351,12 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
     } catch {
       return NextResponse.json({ error: "AI returned invalid program structure" }, { status: 500 });
     }
+
+    // Turn the prompt's short handles back into real library ids. A handle that
+    // doesn't resolve is left as the model wrote it, so it fails the check
+    // below rather than being guessed at — an unknown handle is rejected on
+    // exactly the same path as a fabricated id.
+    parsed = resolveProgramHandles(parsed, idForHandle);
 
     const gaps = parsed.gaps ?? [];
 
