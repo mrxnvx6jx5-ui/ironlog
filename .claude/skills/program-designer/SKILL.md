@@ -136,6 +136,8 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
 3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
 
+**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 45, and hardcoding them would override the other athletes using the app. Change the route and this section together.
+
 ### Athlete: `hamish.ridland@icloud.com`
 
 | Parameter | Value |
