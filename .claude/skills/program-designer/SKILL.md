@@ -1,6 +1,6 @@
 ---
 name: program-designer
-description: Methodology for designing a periodised strength/hypertrophy training block as an advanced exercise physiologist — used both by the IronLog AI Coach (src/app/api/ai/route.ts) and when hand-designing programs. Covers preference intake, sex- and age-specific programming, periodisation, progressive overload, weekly volume, mandatory deloads after near-PR work, exercise variation from prior blocks/history, weekly-repeating sessions, and calendar scheduling with rest days.
+description: Methodology for designing a periodised strength/hypertrophy training block as an advanced exercise physiologist — used both by the IronLog AI Coach (src/app/api/ai/route.ts) and when hand-designing programs. Covers preference intake, sex- and age-specific programming, periodisation, progressive overload, weekly volume, mandatory deloads after near-PR work, exercise variation from prior blocks/history, weekly-repeating sessions, calendar scheduling with rest days, and per-athlete standing briefs that fix session count, duration, frequency, cardio and key-lift progression.
 ---
 
 # Program designer — advanced exercise physiologist
@@ -16,6 +16,8 @@ Before designing anything, read:
 
 ## 2. Capture the block intent
 
+**First check §13 for a standing brief matching this athlete.** If one exists, its parameters are already settled — take them from there instead of asking, and capture only what it leaves open.
+
 For each new block, capture (ask if not provided):
 - **Block goal** — e.g. strength, hypertrophy, fat loss, peaking, general.
 - **Duration** — number of weeks (typically 4–8; deload usually the last week).
@@ -29,6 +31,7 @@ For each new block, capture (ask if not provided):
 - `experienceLevel` sets complexity and volume (beginners: simpler, lower volume, more technique work).
 - Emphasise `focusMuscleGroups` and this block's focus; lean on preferred exercises; honour `repRangeStyle`.
 - **NEVER** include anything in current `injuries` or `avoidedExercises`; substitute safe alternatives. Account for `pastInjuries` (avoid re-aggravating) and `healthConditions` (adjust intensity/selection safely).
+- Where a §13 standing brief names a parameter (session count, duration, frequency, key lifts), it **replaces** the stored preference for that parameter. It never overrides the injury, health or age rules above.
 
 ## 4. Sex-specific programming (`sex`)
 
@@ -125,6 +128,43 @@ Each session is an ordered list of **sections**, each with a `name` and a `type`
 3. **Accessories** — one or more sections: `superset` for exercises performed back-to-back (2 = superset, 3+ = circuit), otherwise `reps`.
 4. **Finisher** (optional) — a conditioning section, `amrap` (set `timeCapSeconds`) or `interval` (set `workSeconds`, `restBetweenRoundsSeconds`, `rounds`). For amrap/interval, exercise `sets` = 1 (one round's prescription).
 
-## 13. Output contract (app)
+## 13. Athlete-specific standing briefs
+
+A standing brief fixes the parameters of an individual athlete's block so they don't have to be restated every time. It is **additive**: every other section of this file still applies in full. Precedence is:
+
+1. **Safety always wins.** Current `injuries`, `avoidedExercises`, `healthConditions` (§3), the age rules (§5) and the near-PR deload rules (§6) are never overridden by a brief. If a brief's parameters cannot be met without breaking one of these, meet the safety rule and say in `description` which parameter you had to bend and why.
+2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
+3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
+
+### Athlete: `hamish.ridland@icloud.com`
+
+| Parameter | Value |
+| --- | --- |
+| Strength sessions | **4 per week** |
+| Session duration | **45 minutes** (warm-up + strength work; see cardio below) |
+| Muscle-group frequency | **every major group trained twice per week** |
+| Cardio | **30 minutes per week** |
+| Progression focus | **deadlift, chin-up, squat, bench press** |
+
+**Structure that satisfies both the 4-session and twice-weekly constraints.** Four distinct main lifts across four sessions does *not* by itself hit every group twice — the accessories are what close the gap. Use a two-lower / two-upper split where each session's accessories cover the *other* session's primary emphasis:
+
+| Session | Main lift (§12 "Main lift" section) | Accessories cover |
+| --- | --- | --- |
+| Lower A | **Squat** | posterior chain, glutes, calves, core |
+| Upper A | **Bench press** | back, rear delts, biceps |
+| Lower B | **Deadlift** | quads, glutes, calves, core |
+| Upper B | **Chin-up** | chest, shoulders, triceps |
+
+That gives quads, posterior chain, chest, back, shoulders and arms two exposures each per week — one as a main lift, one as accessory work.
+
+**The four key lifts each own one session's "Main lift" slot** and carry ramp-up `warmupSets` (§12). Give each its own week-by-week line in `progression` (§8), anchored to `strengthHistory` where the lift appears there. The near-PR and mandatory-deload rules in §6 apply **per lift**, not to the block as a whole — squat and deadlift will usually reach a near-PR week at different times, and each forces its own deload.
+
+**Chin-up progresses differently.** It is bodyweight-anchored, so `loadTarget` is added load, not total load. Progress in this order: reps at bodyweight → added load once ~8 clean reps are held → back down in reps at the new load. If the athlete can't yet do working sets unassisted, progress assisted/eccentric variations from the library toward that point and say so in `progression`.
+
+**Volume under a 45-minute cap.** A 45-minute session realistically holds a warm-up, one ramped main lift and 3–4 accessories. With twice-weekly frequency that lands most groups at roughly **8–12 hard sets per week** — the lower end of the §8 hypertrophy range, and correct here. Do **not** inflate set counts to reach the middle of that table, and do **not** overrun the time cap to fit them; the session count and duration are fixed parameters, the volume figure is a consequence of them. Strength progression on the four key lifts is the goal this block is being judged on.
+
+**Delivering the 30 minutes of cardio.** Default to **2 × 15-minute conditioning finishers** (§12 `interval` or `amrap` sections) on **Upper A and Upper B**, keeping them off the squat and deadlift days where they would compete with heavy lower-body work for recovery. The 45-minute cap covers the strength portion; state the resulting session total in `description`. If the athlete prefers cardio separated from lifting, a single standalone 30-minute session is equally acceptable — but keep the total at 30 minutes either way, since it is a fixed parameter, not a floor.
+
+## 14. Output contract (app)
 
 JSON block: `name`, `description`, `blockWeeks` (int), `progression` (text), `gaps` (string[], [] if none), and `sessions[]` each `{ name, sections[] }`. Each section: `{ name, type, optional timeCapSeconds (amrap), optional workSeconds/restBetweenRoundsSeconds/rounds (interval), exercises[] }`. Each exercise: `libraryExerciseId` (exact id from the injected library), `sets`, `warmupSets` (2–4 on the main lift, else 0), `reps`, optional `loadTarget`, `restSeconds`, optional `notes`. On accept the app creates a `WorkoutSection` per section and resolves each `libraryExerciseId`→`LibraryExercise` (name copied from the library). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
