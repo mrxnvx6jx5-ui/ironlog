@@ -136,7 +136,11 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
 3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
 
-**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 45, and hardcoding them would override the other athletes using the app. Change the route and this section together.
+**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 45, and hardcoding them would override the other athletes using the app.
+
+The **free-weight preference is also not mirrored**, for a different reason — it is genuinely athlete-specific rather than universally better. Two of the four athletes using the app train at `home` equipment, and two are `beginner`, for whom machine-stabilised work is often the *correct* first choice. Making it an unconditional default would prescribe barbells to people who don't own any. The per-athlete channel for it already exists and already reaches the model: `UserPreferences.preferredExercises`, which the prompt sends and instructs the model to lean on. Put it there rather than in the route.
+
+Change the route and this section together.
 
 ### Athlete: `hamish.ridland@icloud.com`
 
@@ -147,6 +151,7 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 | Muscle-group frequency | **every major group trained twice per week** |
 | Cardio | **30 minutes per week** |
 | Progression focus | **deadlift, chin-up, squat, bench press** |
+| Implement | **free weights preferred over machines** (see below) |
 
 **Structure that satisfies both the 4-session and twice-weekly constraints.** Four distinct main lifts across four sessions does *not* by itself hit every group twice — the accessories are what close the gap. Use a two-lower / two-upper split where each session's accessories cover the *other* session's primary emphasis:
 
@@ -160,6 +165,14 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 That gives quads, posterior chain, chest, back, shoulders and arms two exposures each per week — one as a main lift, one as accessory work.
 
 **The four key lifts each own one session's "Main lift" slot** and carry ramp-up `warmupSets` (§12). Give each its own week-by-week line in `progression` (§8), anchored to `strengthHistory` where the lift appears there. The near-PR and mandatory-deload rules in §6 apply **per lift**, not to the block as a whole — squat and deadlift will usually reach a near-PR week at different times, and each forces its own deload.
+
+**Free weights in preference to machines.** Where the active library offers both, choose the barbell, dumbbell or kettlebell version over the machine, Smith or cable equivalent — barbell row over machine row, dumbbell Romanian deadlift over lying leg curl, barbell hip thrust over machine hip thrust, dumbbell press over chest-press machine. Free weights demand stabilisation and carry over to the four key lifts; machines mostly don't. This applies hardest to the main lift and the primary accessory of each session, and loosens for the last isolation slot.
+
+This is a **preference, and it ranks below both safety and the library**:
+
+- **Current injuries win (§3, §13 rule 1).** A machine chosen specifically to work around an injury stays — grip-sparing where forearm or elbow tendinopathy is active, chest-supported where the spine needs unloading, machine-stabilised where a joint won't tolerate a free path. State the reason in `description` so it reads as a deliberate accommodation and not a lapse. **This currently binds:** with left elbow tendonitis and right forearm flexor soreness active, grip-heavy free-weight pulling and direct elbow-flexor work are correctly replaced by neutral-grip and machine alternatives, and heavy holds are strapped. Revisit when the elbow is quiet.
+- **The closed vocabulary wins (§11).** If no free-weight version of a needed stimulus is in the active library, use what is there and record the shortfall in `gaps[]`.
+- **Cables keep their place where the resistance profile is the point** — face pulls, rear-delt work, lateral raises, triceps pushdowns and cable rows for the mid-back are not "machine substitutes" in the sense meant here, because the free-weight version trains a different strength curve rather than the same one worse.
 
 **Chin-up progresses differently.** It is bodyweight-anchored, so `loadTarget` is added load, not total load. Progress in this order: reps at bodyweight → added load once ~8 clean reps are held → back down in reps at the new load. If the athlete can't yet do working sets unassisted, progress assisted/eccentric variations from the library toward that point and say so in `progression`.
 
