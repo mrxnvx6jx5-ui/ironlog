@@ -34,7 +34,7 @@ export default function TodayPage() {
   const todayKey = dateKey(today);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/schedule");
+    const res = await fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`);
     if (res.status === 401) { router.push("/login"); return; }
     const data = await res.json().catch(() => ({}));
     setScheduled(data.scheduled ?? []);

@@ -1,22 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { primeAudio, playRestEnd, playRoundEnd } from "@/lib/sound";
+import { primeAudio, playRestEnd, playRestStart, playRoundEnd } from "@/lib/sound";
 import { useWakeLock } from "@/lib/useWakeLock";
 import { Button } from "@/components/ds";
+import {
+  idleState,
+  nextState,
+  normaliseConfig,
+  roundGapIsPlainRest,
+  startState,
+  type Phase,
+  type TimerConfig,
+  type TimerState,
+} from "@/lib/workout/interval-timer";
 
-export type TimerConfig = {
-  work: number; // seconds of work per set
-  rest: number; // seconds of rest between sets
-  sets: number; // sets per round
-  rounds: number; // number of rounds
-  roundRest: number; // seconds of rest between rounds
-};
-
-type Phase = "idle" | "work" | "rest" | "roundrest" | "done";
-type State = { phase: Phase; remaining: number; set: number; round: number };
-
-const DEFAULTS: TimerConfig = { work: 30, rest: 15, sets: 3, rounds: 3, roundRest: 60 };
+export type { TimerConfig };
 
 function fmt(s: number): string {
   const m = Math.floor(s / 60);
@@ -36,41 +35,15 @@ const PHASE_COLOR: Record<Phase, string> = {
   done: "var(--color-bg-inverse)",
 };
 
-/** Compute the next state when the current phase's time runs out. */
-function nextState(s: State, cfg: TimerConfig): State {
-  if (s.phase === "work") {
-    if (s.set < cfg.sets) {
-      return cfg.rest > 0
-        ? { phase: "rest", remaining: cfg.rest, set: s.set, round: s.round }
-        : { phase: "work", remaining: cfg.work, set: s.set + 1, round: s.round };
-    }
-    // last set of the round done
-    if (s.round < cfg.rounds) {
-      return { phase: "roundrest", remaining: Math.max(1, cfg.roundRest), set: cfg.sets, round: s.round };
-    }
-    return { phase: "done", remaining: 0, set: s.set, round: s.round };
-  }
-  if (s.phase === "rest") {
-    return { phase: "work", remaining: cfg.work, set: s.set + 1, round: s.round };
-  }
-  if (s.phase === "roundrest") {
-    return { phase: "work", remaining: cfg.work, set: 1, round: s.round + 1 };
-  }
-  return s;
-}
-
 function transitionSound(from: Phase, to: Phase) {
-  if (to === "roundrest" || (from === "work" && to === "done")) {
-    playRoundEnd(); // end of a round
-    return;
-  }
-  if (to === "work") { playRestEnd(); return; } // work start (bell)
-  if (from === "work" && to === "rest") { playRestEnd(); return; } // work stop (bell)
+  if (to === "roundrest" || (from === "work" && to === "done")) { playRoundEnd(); return; }
+  if (to === "work") { playRestEnd(); return; }
+  if (from === "work" && to === "rest") { playRestStart(); return; }
 }
 
 export default function RoundTimer({ initial, onComplete }: { initial?: Partial<TimerConfig>; onComplete?: () => void }) {
-  const [cfg, setCfg] = useState<TimerConfig>({ ...DEFAULTS, ...initial });
-  const [st, setSt] = useState<State>({ phase: "idle", remaining: 0, set: 1, round: 1 });
+  const [cfg, setCfg] = useState<TimerConfig>(() => normaliseConfig(initial ?? {}));
+  const [st, setSt] = useState<TimerState>(idleState);
   const [running, setRunning] = useState(false);
   const stRef = useRef(st);
   const cfgRef = useRef(cfg);
@@ -94,16 +67,24 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
     return () => clearInterval(id);
   }, [running, onComplete]);
 
-  function start() {
-    primeAudio();
-    const begin: State = { phase: "work", remaining: cfg.work, set: 1, round: 1 };
-    playRestEnd(); // work start bell
-    setSt(begin);
+  /**
+   * Start a fresh run, or resume a paused one.
+   *
+   * These used to be the same path: the button read "Resume" mid-run but called
+   * the same code as "Start", throwing away every completed round. Pausing now
+   * only stops the tick — the state is left exactly where it was.
+   */
+  function startOrResume() {
+    primeAudio(); // a tap, so this is where audio gets unlocked
+    if (st.phase === "idle" || st.phase === "done") {
+      playRestEnd();
+      setSt(startState(cfg));
+    }
     setRunning(true);
   }
   function reset() {
     setRunning(false);
-    setSt({ phase: "idle", remaining: 0, set: 1, round: 1 });
+    setSt(idleState());
   }
 
   const idle = st.phase === "idle" || st.phase === "done";
@@ -122,7 +103,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
       {/* Live display */}
       <div style={{ background: idle ? "var(--color-bg-surface)" : PHASE_COLOR[st.phase], borderRadius: "var(--radius-md)", padding: "var(--gap-section)", textAlign: "center", marginBottom: "14px", transition: "var(--transition-colors)" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: idle ? "var(--color-text-muted)" : "var(--color-text-inverse-muted)" }}>
-          {PHASE_LABEL[st.phase].toUpperCase()}
+          {(st.phase === "roundrest" && roundGapIsPlainRest(cfg) ? "Rest" : PHASE_LABEL[st.phase]).toUpperCase()}
         </div>
         <div style={{ fontFamily: "var(--font-display)", fontSize: "60px", fontWeight: 800, letterSpacing: "-1px", fontVariantNumeric: "tabular-nums", color: idle ? "var(--color-text-primary)" : "var(--color-text-inverse)", lineHeight: 1.1 }}>
           {idle ? "00:00" : fmt(st.remaining)}
@@ -144,7 +125,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
       {/* Controls */}
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
         {!running ? (
-          <Button variant="primary" onClick={start} style={{ flex: 1 }}>
+          <Button variant="primary" onClick={startOrResume} style={{ flex: 1 }}>
             {st.phase === "idle" || st.phase === "done" ? "Start" : "Resume"}
           </Button>
         ) : (

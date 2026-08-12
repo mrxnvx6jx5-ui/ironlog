@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
+import { completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
 
 type RawScheduled = {
   id: string;
@@ -12,7 +13,12 @@ type RawScheduled = {
   } | null;
 };
 
-export const GET = authedRoute(async ({ userId, db }) => {
+export const GET = authedRoute(async ({ userId, db, request }) => {
+  // The athlete's IANA zone, sent by the client. Completion compares a UTC
+  // timestamp against a local calendar day, so without it a morning session
+  // in UTC+10 lands on the previous UTC day and never marks its scheduled slot.
+  const tz = safeTimeZone(new URL(request.url).searchParams.get("tz"));
+
   const { data, error } = await db
     .from("ScheduledSession")
     .select(`id, date, sessionId, session:Session(name, program:Program(name, isArchived, completedAt))`)
@@ -28,9 +34,7 @@ export const GET = authedRoute(async ({ userId, db }) => {
     .from("WorkoutLog")
     .select("sessionId, date")
     .eq("userId", userId);
-  const doneKeys = new Set(
-    (logs ?? []).map((l: { sessionId: string; date: string }) => `${l.sessionId}|${String(l.date).slice(0, 10)}`),
-  );
+  const doneKeys = completionKeys(logs as Array<{ sessionId: string; date: string }> | null, tz);
 
   // Only show sessions from live programs — archived/completed programs drop
   // off the calendar.
@@ -42,7 +46,7 @@ export const GET = authedRoute(async ({ userId, db }) => {
       sessionId: r.sessionId,
       sessionName: r.session?.name ?? "Session",
       programName: r.session?.program?.name ?? null,
-      completed: doneKeys.has(`${r.sessionId}|${r.date}`),
+      completed: isCompleted(doneKeys, r.sessionId, r.date),
     }));
 
   return NextResponse.json({ scheduled });

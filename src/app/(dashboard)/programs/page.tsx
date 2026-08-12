@@ -46,7 +46,7 @@ export default function CalendarPage() {
   const [newSessionName, setNewSessionName] = useState("");
 
   const load = useCallback(async () => {
-    const [schedRes, progRes] = await Promise.all([fetch("/api/schedule"), fetch("/api/programs")]);
+    const [schedRes, progRes] = await Promise.all([fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), fetch("/api/programs")]);
     if (schedRes.status === 401 || progRes.status === 401) { router.push("/login"); return; }
     const schedData = await schedRes.json().catch(() => ({}));
     const progData = await progRes.json().catch(() => []);
