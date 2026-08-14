@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Rokkitt, Poppins, Space_Mono } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 
 /* RI Digital's three families, self-hosted by next/font. The design system
@@ -43,7 +44,12 @@ export default function RootLayout({
         lang="en"
         className={`${rokkitt.variable} ${poppins.variable} ${spaceMono.variable}`}
       >
-        <body className="antialiased">{children}</body>
+        <body className="antialiased">
+          {children}
+          {/* Real-user Core Web Vitals. Inert outside Vercel — the script only
+              loads on a Vercel deployment, so local dev and tests are unaffected. */}
+          <SpeedInsights />
+        </body>
       </html>
     </ClerkProvider>
   );
