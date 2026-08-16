@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   axisTicks,
   buildAdherenceSeries,
+  chooseMetric,
+  hasLoadTarget,
   midpointReps,
   prescribedVolume,
   summarise,
@@ -185,11 +187,69 @@ describe("summarise", () => {
     expect(summarise(series).adherencePct).toBeNull();
   });
 
+  it("reports achieved load against the prescription", () => {
+    // The case from the brief: programmed 100kg, lifted 90kg.
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })],
+      [{ sessionId: "sess-1", date: "2026-08-13" }],
+      loggedSets(3, { load: 90 }),
+      SYDNEY, "2026-08-16",
+    );
+    expect(series[0]).toMatchObject({ programmedLoad: 100, completedLoad: 90, completedAvgLoad: 90 });
+    const s = summarise(series);
+    expect(s.loadAdherencePct).toBe(90);
+    expect(s.latestProgrammedLoad).toBe(100);
+    expect(s.latestCompletedLoad).toBe(90);
+  });
+
+  it("takes the heaviest set as the achieved load, and reports the average too", () => {
+    const mixed = [
+      ...loggedSets(1, { load: 100 }),
+      ...loggedSets(2, { load: 90 }),
+    ];
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })],
+      [{ sessionId: "sess-1", date: "2026-08-13" }],
+      mixed, SYDNEY, "2026-08-16",
+    );
+    // Top set says the target was touched; the average shows most of the work
+    // was under it. Both are surfaced rather than picking one and hiding it.
+    expect(series[0].completedLoad).toBe(100);
+    expect(series[0].completedAvgLoad).toBeCloseTo(93.3, 1);
+  });
+
+  it("averages load adherence per session rather than summing kilos", () => {
+    // One good day must not cancel out two light ones.
+    const occ = [
+      { sessionId: "sess-1", date: "2026-08-10" },
+      { sessionId: "sess-1", date: "2026-08-11" },
+    ];
+    const logged = [
+      ...loggedSets(1, { load: 100, timestamp: "2026-08-09T22:00:00.000Z" }), // 10 Aug Sydney
+      ...loggedSets(1, { load: 50, timestamp: "2026-08-10T22:00:00.000Z" }),  // 11 Aug Sydney
+    ];
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })], occ, logged, SYDNEY, "2026-08-16",
+    );
+    expect(summarise(series).loadAdherencePct).toBe(75); // (100% + 50%) / 2
+  });
+
+  it("has no load percentage for bodyweight work rather than reporting zero", () => {
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: null })],
+      [{ sessionId: "sess-1", date: "2026-08-13" }],
+      loggedSets(3, { load: 0 }), SYDNEY, "2026-08-16",
+    );
+    expect(series[0].programmedLoad).toBeNull();
+    expect(summarise(series).loadAdherencePct).toBeNull();
+  });
+
   it("totals across the series", () => {
     const series = buildAdherenceSeries([prescription({ sets: 4 })], occurrences, loggedSets(3), SYDNEY);
     expect(summarise(series)).toEqual({
       programmedSets: 8, completedSets: 3, adherencePct: 38,
       sessionsPlanned: 2, sessionsTrained: 1, sessionsUpcoming: 0,
+      loadAdherencePct: 100, latestProgrammedLoad: 80, latestCompletedLoad: 80,
     });
   });
 
@@ -203,11 +263,59 @@ describe("summarise", () => {
   });
 });
 
+describe("chooseMetric", () => {
+  const occ = [{ sessionId: "sess-1", date: "2026-08-13" }];
+
+  it("uses load when the programming prescribes one", () => {
+    const series = buildAdherenceSeries([prescription({ loadTarget: 100 })], occ, [], SYDNEY);
+    expect(hasLoadTarget(series)).toBe(true);
+    expect(chooseMetric(series)).toBe("load");
+  });
+
+  it("falls back to sets for bodyweight work, which has no target weight", () => {
+    const series = buildAdherenceSeries([prescription({ loadTarget: null })], occ, [], SYDNEY);
+    expect(chooseMetric(series)).toBe("sets");
+  });
+});
+
+describe("toStackedBars in kilos", () => {
+  const occ = [{ sessionId: "sess-1", date: "2026-08-13" }];
+
+  it("splits the bar at the achieved load", () => {
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })], occ, loggedSets(3, { load: 90 }), SYDNEY, "2026-08-16",
+    );
+    const { bars, max, unit } = toStackedBars(series, "load");
+    expect(unit).toBe("kg");
+    expect(max).toBe(100);
+    expect(bars[0].completed).toBeCloseTo(0.9);
+    expect(bars[0].missed).toBeCloseTo(0.1);
+    expect(bars[0].extra).toBe(0);
+  });
+
+  it("puts an over-target lift above the prescription", () => {
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })], occ, loggedSets(1, { load: 110 }), SYDNEY, "2026-08-16",
+    );
+    const { bars, max } = toStackedBars(series, "load");
+    expect(max).toBe(110);
+    expect(bars[0].extra).toBeCloseTo(10 / 110);
+  });
+
+  it("shows no shortfall for a session that isn't due yet", () => {
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })],
+      [{ sessionId: "sess-1", date: "2026-08-25" }], [], SYDNEY, "2026-08-16",
+    );
+    expect(toStackedBars(series, "load").bars[0].missed).toBe(0);
+  });
+});
+
 describe("toStackedBars", () => {
   it("scales every bar against the tallest so heights stay comparable", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 10, completedSets: 5, extraSets: 0, missedSets: 5, programmedVolume: 0, completedVolume: 0, isUpcoming: false },
-      { date: "b", sessionName: "s", programmedSets: 2, completedSets: 2, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, isUpcoming: false },
+      { date: "a", sessionName: "s", programmedSets: 10, completedSets: 5, extraSets: 0, missedSets: 5, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
+      { date: "b", sessionName: "s", programmedSets: 2, completedSets: 2, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars, max } = toStackedBars(points);
     expect(max).toBe(10);
@@ -218,7 +326,7 @@ describe("toStackedBars", () => {
 
   it("never stacks past the taller of programmed and completed", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 4, completedSets: 6, extraSets: 2, missedSets: 0, programmedVolume: 0, completedVolume: 0, isUpcoming: false },
+      { date: "a", sessionName: "s", programmedSets: 4, completedSets: 6, extraSets: 2, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars } = toStackedBars(points);
     expect(bars[0].completed + bars[0].missed + bars[0].extra).toBeCloseTo(1);
@@ -226,7 +334,7 @@ describe("toStackedBars", () => {
 
   it("handles an all-zero series without dividing by zero", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 0, completedSets: 0, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, isUpcoming: false },
+      { date: "a", sessionName: "s", programmedSets: 0, completedSets: 0, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars, max } = toStackedBars(points);
     expect(max).toBe(0);

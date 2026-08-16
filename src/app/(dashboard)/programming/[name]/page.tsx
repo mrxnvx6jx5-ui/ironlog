@@ -6,6 +6,7 @@ import { Button, Card } from "@/components/ds";
 import { eyebrow, muted, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import AdherenceChart from "@/components/app/AdherenceChart";
+import { hasLoadTarget } from "@/lib/progress/adherence";
 import type { AdherencePoint, AdherenceSummary, Prescription } from "@/lib/progress/adherence";
 
 type Payload = {
@@ -35,6 +36,7 @@ export default function ProgrammingDetailPage() {
   }, [router, name]);
 
   const s = data?.summary;
+  const loaded = hasLoadTarget(data?.series ?? []);
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
@@ -59,7 +61,24 @@ export default function ProgrammingDetailPage() {
           <>
             {/* Headline adherence */}
             <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-4)" }}>
-              <Stat boxed label="Adherence" value={s?.adherencePct === null || s === undefined ? "—" : `${s.adherencePct}%`} />
+              {loaded ? (
+                <>
+                  <Stat
+                    boxed label="Load achieved"
+                    value={s?.loadAdherencePct == null ? "—" : `${s.loadAdherencePct}%`}
+                  />
+                  <Stat
+                    boxed label="Latest vs target"
+                    value={
+                      s?.latestProgrammedLoad == null
+                        ? "—"
+                        : `${s.latestCompletedLoad ?? 0}/${s.latestProgrammedLoad}kg`
+                    }
+                  />
+                </>
+              ) : (
+                <Stat boxed label="Adherence" value={s?.adherencePct == null ? "—" : `${s.adherencePct}%`} />
+              )}
               <Stat boxed label="Sets done" value={`${s?.completedSets ?? 0}/${s?.programmedSets ?? 0}`} />
               <Stat boxed label="Sessions done" value={`${s?.sessionsTrained ?? 0}/${s?.sessionsPlanned ?? 0}`} />
               {(s?.sessionsUpcoming ?? 0) > 0 && (
@@ -69,7 +88,9 @@ export default function ProgrammingDetailPage() {
 
             {/* The comparison */}
             <Card>
-              <div style={{ ...sectionEyebrow, marginBottom: "var(--space-3)" }}>PROGRAMMED VS COMPLETED</div>
+              <div style={{ ...sectionEyebrow, marginBottom: "var(--space-3)" }}>
+                {loaded ? "PROGRAMMED VS LIFTED" : "PROGRAMMED VS COMPLETED"}
+              </div>
               <AdherenceChart points={data.series} />
             </Card>
 
@@ -92,9 +113,11 @@ export default function ProgrammingDetailPage() {
 
             {data.series.length > 0 && (
               <p style={{ ...muted, marginTop: "var(--space-3)" }}>
-                Each bar is one scheduled session. A session counts as done when sets were logged
-                against it on the day it was planned. Sessions still ahead are shown as a dashed
-                outline and don&rsquo;t count against adherence.
+                Each bar is one scheduled session.{" "}
+                {loaded
+                  ? "Height is the working load — the solid part is the heaviest set actually lifted, the gap above it is the shortfall against the prescribed weight."
+                  : "This exercise has no prescribed weight, so the bars count working sets instead."}{" "}
+                Sessions still ahead are shown as a dashed outline and don&rsquo;t count against adherence.
               </p>
             )}
           </>

@@ -2,6 +2,7 @@
 
 import {
   axisTicks,
+  chooseMetric,
   toStackedBars,
   type AdherencePoint,
 } from "@/lib/progress/adherence";
@@ -10,10 +11,15 @@ import { micro, microLabel } from "@/components/ds/text";
 /**
  * Programmed vs completed, as stacked bars.
  *
+ * Measured in KILOS where the programming sets a load — prescribed 100kg,
+ * lifted 90kg, and the 10kg gap is the top of the bar. Sets are the fallback
+ * for bodyweight and mobility work, which has no target weight to fall short
+ * of; a kilo chart there would be blank rather than informative.
+ *
  * Each bar is one planned occurrence. The stack reads bottom-up:
- *   completed (Eucalypt)  — work that was written down and done
- *   missed    (hairline)  — written down and not done
- *   extra     (Ochre)     — done beyond what was written
+ *   completed (Eucalypt)  — what was actually lifted
+ *   missed    (hairline)  — the gap to the prescribed load
+ *   extra     (Ochre)     — lifted beyond the prescription
  *
  * Completed and missed together make the prescription, so the solid portion of
  * a bar is literally the fraction of the session that happened. Extra sits on
@@ -41,7 +47,12 @@ function shortDate(iso: string): string {
 }
 
 export default function AdherenceChart({ points }: { points: AdherencePoint[] }) {
-  const { bars, max } = toStackedBars(points);
+  const metric = chooseMetric(points);
+  const { bars, max, unit } = toStackedBars(points, metric);
+  const value = (p: AdherencePoint) =>
+    metric === "load"
+      ? { prog: p.programmedLoad ?? 0, done: p.completedLoad ?? 0 }
+      : { prog: p.programmedSets, done: p.completedSets };
 
   if (points.length === 0) {
     return (
@@ -57,13 +68,16 @@ export default function AdherenceChart({ points }: { points: AdherencePoint[] })
 
   return (
     <div>
+      <div style={{ ...microLabel, marginBottom: "var(--space-1)" }}>
+        {metric === "load" ? "Working load (kg)" : "Working sets"}
+      </div>
       {/* Wide series scroll inside the card rather than pushing the page sideways. */}
       <div style={{ overflowX: "auto", paddingBottom: "var(--space-1)" }}>
         <svg
           width={Math.max(width, 260)}
           height={H}
           role="img"
-          aria-label={`Programmed versus completed sets across ${points.length} scheduled sessions`}
+          aria-label={`Programmed versus completed ${unit} across ${points.length} scheduled sessions`}
           style={{ display: "block" }}
         >
           {/* Gridlines + y-axis */}
@@ -92,7 +106,7 @@ export default function AdherenceChart({ points }: { points: AdherencePoint[] })
             const hMissed = bar.missed * plotH;
             const hExtra = bar.extra * plotH;
             // Upcoming bars draw their prescription as an outline only.
-            const hPlanned = max === 0 ? 0 : (bar.point.programmedSets / max) * plotH;
+            const hPlanned = max === 0 ? 0 : (value(bar.point).prog / max) * plotH;
 
             // Painted bottom-up: completed sits on the axis, missed continues
             // the prescription above it, extra tops the whole thing off.
@@ -128,8 +142,12 @@ export default function AdherenceChart({ points }: { points: AdherencePoint[] })
                 <title>
                   {`${shortDate(bar.point.date)} · ${bar.point.sessionName}\n`}
                   {bar.point.isUpcoming
-                    ? `${bar.point.programmedSets} sets programmed — not due yet`
-                    : `programmed ${bar.point.programmedSets} sets, completed ${bar.point.completedSets}`}
+                    ? `${value(bar.point).prog}${unit === "kg" ? "kg" : " sets"} programmed — not due yet`
+                    : metric === "load"
+                      ? `programmed ${bar.point.programmedLoad}kg, lifted ${bar.point.completedLoad ?? 0}kg` +
+                        (bar.point.completedAvgLoad !== null ? ` (avg ${bar.point.completedAvgLoad}kg)` : "") +
+                        `\n${bar.point.completedSets}/${bar.point.programmedSets} sets`
+                      : `programmed ${bar.point.programmedSets} sets, completed ${bar.point.completedSets}`}
                 </title>
                 <text
                   x={x + BAR_W / 2} y={plotH + 16} textAnchor="middle"
@@ -143,7 +161,7 @@ export default function AdherenceChart({ points }: { points: AdherencePoint[] })
                   fontSize={10} fill="var(--color-text-secondary)"
                   style={{ fontFamily: "var(--font-mono)" }}
                 >
-                  {bar.point.isUpcoming ? "—" : `${bar.point.completedSets}/${bar.point.programmedSets}`}
+                  {bar.point.isUpcoming ? "—" : `${value(bar.point).done}/${value(bar.point).prog}`}
                 </text>
               </g>
             );
@@ -155,9 +173,9 @@ export default function AdherenceChart({ points }: { points: AdherencePoint[] })
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
-        <Key fill={FILL.completed} label="Completed" />
-        <Key fill="var(--color-bg-sunken)" outlined label="Not done" />
-        <Key fill={FILL.extra} label="Beyond program" />
+        <Key fill={FILL.completed} label={metric === "load" ? "Lifted" : "Completed"} />
+        <Key fill="var(--color-bg-sunken)" outlined label={metric === "load" ? "Short of target" : "Not done"} />
+        <Key fill={FILL.extra} label={metric === "load" ? "Above target" : "Beyond program"} />
         <Key fill="transparent" outlined label="Upcoming" />
       </div>
     </div>

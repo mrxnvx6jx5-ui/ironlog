@@ -50,6 +50,12 @@ export type AdherencePoint = {
   missedSets: number;
   programmedVolume: number;
   completedVolume: number;
+  /** Prescribed working load, kg. Null for bodyweight/mobility work. */
+  programmedLoad: number | null;
+  /** Heaviest set actually logged that day — "what I lifted". */
+  completedLoad: number | null;
+  /** Mean load across the day's sets; catches a single heavy set carrying a light session. */
+  completedAvgLoad: number | null;
   /** Scheduled later than today — not yet due, so not a shortfall. */
   isUpcoming: boolean;
 };
@@ -63,6 +69,15 @@ export type AdherenceSummary = {
   sessionsTrained: number;
   /** Occurrences still ahead, excluded from the figures above. */
   sessionsUpcoming: number;
+  /**
+   * Achieved load as a percentage of prescribed, averaged over sessions that
+   * had both. Null when nothing loaded has come due — a bodyweight exercise
+   * has no target to hit, and reporting 0% would be wrong, not strict.
+   */
+  loadAdherencePct: number | null;
+  /** Most recent prescribed / achieved pair, for the headline comparison. */
+  latestProgrammedLoad: number | null;
+  latestCompletedLoad: number | null;
 };
 
 /** Prescribed volume for one occurrence: sets × midpoint reps × target load. */
@@ -129,9 +144,19 @@ export function buildAdherenceSeries(
     const programmedSets = pres.reduce((a, p) => a + Math.max(0, p.sets), 0);
     const programmedVolume = pres.reduce((a, p) => a + prescribedVolume(p), 0);
 
+    // The session's working load. Where a session prescribes the same exercise
+    // more than once, the heaviest target is the one being trained toward.
+    const targets = pres.map((p) => p.loadTarget).filter((l): l is number => typeof l === "number" && l > 0);
+    const programmedLoad = targets.length > 0 ? Math.max(...targets) : null;
+
     const done = loggedByKey.get(`${occ.sessionId}|${day}`) ?? [];
     const completedSets = done.length;
     const completedVolume = Math.round(done.reduce((a, s) => a + s.reps * s.load, 0));
+
+    const loads = done.map((s) => s.load).filter((l) => l > 0);
+    const completedLoad = loads.length > 0 ? Math.max(...loads) : null;
+    const completedAvgLoad =
+      loads.length > 0 ? Math.round((loads.reduce((a, b) => a + b, 0) / loads.length) * 10) / 10 : null;
 
     const isUpcoming = todayKey ? day > todayKey : false;
 
@@ -148,6 +173,9 @@ export function buildAdherenceSeries(
       missedSets: isUpcoming ? 0 : Math.max(0, programmedSets - completedSets),
       programmedVolume,
       completedVolume,
+      programmedLoad,
+      completedLoad,
+      completedAvgLoad,
       isUpcoming,
     });
   }
@@ -169,7 +197,43 @@ export function summarise(points: AdherencePoint[]): AdherenceSummary {
     sessionsPlanned: due.length,
     sessionsTrained: due.filter((p) => p.completedSets > 0).length,
     sessionsUpcoming: points.length - due.length,
+    ...loadSummary(due),
   };
+}
+
+/** Load figures, over the due sessions that actually prescribed a load. */
+function loadSummary(due: AdherencePoint[]) {
+  const loaded = due.filter((p) => p.programmedLoad !== null && p.programmedLoad > 0);
+  const trained = loaded.filter((p) => p.completedLoad !== null);
+
+  // Averaged per session rather than summed: each session is one attempt at
+  // hitting its target, and summing would let one heavy day mask several light
+  // ones.
+  const ratios = trained.map((p) => (p.completedLoad as number) / (p.programmedLoad as number));
+
+  // The most recent session actually trained, not merely the most recent one
+  // prescribed. A block whose next session is still ahead should show the last
+  // real attempt, not an empty comparison against a session nobody has done.
+  const latest = trained.length > 0 ? trained[trained.length - 1] : loaded[loaded.length - 1] ?? null;
+
+  return {
+    loadAdherencePct:
+      ratios.length > 0 ? Math.round((ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100) : null,
+    latestProgrammedLoad: latest?.programmedLoad ?? null,
+    latestCompletedLoad: latest?.completedLoad ?? null,
+  };
+}
+
+/** Whether any occurrence prescribes a load — decides which metric the chart shows. */
+export function hasLoadTarget(points: AdherencePoint[]): boolean {
+  return points.some((p) => p.programmedLoad !== null && p.programmedLoad > 0);
+}
+
+export type Metric = "load" | "sets";
+
+/** Load where the programming defines one, sets otherwise. */
+export function chooseMetric(points: AdherencePoint[]): Metric {
+  return hasLoadTarget(points) ? "load" : "sets";
 }
 
 /** A stacked bar, in the drawing order the chart paints. */
@@ -187,20 +251,42 @@ export type StackedBar = {
  * The scale is shared across every bar so heights stay comparable — scaling
  * each bar to its own total would make a 2-set day look like a 12-set one.
  */
-export function toStackedBars(points: AdherencePoint[]): { bars: StackedBar[]; max: number } {
-  const max = points.reduce((m, p) => Math.max(m, p.programmedSets, p.completedSets), 0);
-  if (max === 0) return { bars: points.map((point) => ({ point, completed: 0, missed: 0, extra: 0 })), max: 0 };
+export function toStackedBars(
+  points: AdherencePoint[],
+  metric: Metric = "sets",
+): { bars: StackedBar[]; max: number; unit: string } {
+  const unit = metric === "load" ? "kg" : "sets";
+
+  // Programmed and achieved for each bar, in the chosen metric.
+  const pair = (p: AdherencePoint): [number, number] =>
+    metric === "load"
+      ? [p.programmedLoad ?? 0, p.completedLoad ?? 0]
+      : [p.programmedSets, p.completedSets];
+
+  const max = points.reduce((m, p) => {
+    const [prog, done] = pair(p);
+    return Math.max(m, prog, done);
+  }, 0);
+
+  if (max === 0) {
+    return { bars: points.map((point) => ({ point, completed: 0, missed: 0, extra: 0 })), max: 0, unit };
+  }
 
   return {
     max,
-    bars: points.map((point) => ({
-      point,
-      // Completed is capped at programmed; anything beyond is the extra segment,
-      // so the three never sum past the taller of the two totals.
-      completed: Math.min(point.completedSets, point.programmedSets) / max,
-      missed: point.missedSets / max,
-      extra: point.extraSets / max,
-    })),
+    unit,
+    bars: points.map((point) => {
+      const [prog, done] = pair(point);
+      // An upcoming session is not a shortfall, so it contributes no missed
+      // segment however far short its (absent) result falls.
+      const missed = point.isUpcoming ? 0 : Math.max(0, prog - done);
+      return {
+        point,
+        completed: Math.min(done, prog) / max,
+        missed: missed / max,
+        extra: Math.max(0, done - prog) / max,
+      };
+    }),
   };
 }
 
