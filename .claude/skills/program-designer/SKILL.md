@@ -152,6 +152,9 @@ Change the route and this section together.
 | Cardio | **30 minutes per week** |
 | Progression focus | **deadlift, chin-up, squat, bench press** |
 | Implement | **free weights preferred over machines** (see below) |
+| Main-lift rest | **max 180s** |
+| Warm-up sets | **never more than the working sets** |
+| Warm-up ramp | reps down from working reps; load up to the working weight in 5/10/15kg steps, first set no lighter than **50kg** |
 
 **Structure that satisfies both the 4-session and twice-weekly constraints.** Four distinct main lifts across four sessions does *not* by itself hit every group twice — the accessories are what close the gap. Use a two-lower / two-upper split where each session's accessories cover the *other* session's primary emphasis:
 
@@ -173,6 +176,21 @@ This is a **preference, and it ranks below both safety and the library**:
 - **Current injuries win (§3, §13 rule 1).** A machine chosen specifically to work around an injury stays — grip-sparing where forearm or elbow tendinopathy is active, chest-supported where the spine needs unloading, machine-stabilised where a joint won't tolerate a free path. State the reason in `description` so it reads as a deliberate accommodation and not a lapse. **This currently binds:** with left elbow tendonitis and right forearm flexor soreness active, grip-heavy free-weight pulling and direct elbow-flexor work are correctly replaced by neutral-grip and machine alternatives, and heavy holds are strapped. Revisit when the elbow is quiet.
 - **The closed vocabulary wins (§11).** If no free-weight version of a needed stimulus is in the active library, use what is there and record the shortfall in `gaps[]`.
 - **Cables keep their place where the resistance profile is the point** — face pulls, rear-delt work, lateral raises, triceps pushdowns and cable rows for the mid-back are not "machine substitutes" in the sense meant here, because the free-weight version trains a different strength curve rather than the same one worse.
+
+**Main-lift rest is capped at 3 minutes.** This overrides the 180–300s male default in §4. The session budget is 45 minutes and rest is what spends it: three warm-ups and three working sets at 300s is 30 minutes of standing still. Where a load genuinely needs more than 180s to repeat, drop the load rather than extending the rest.
+
+**Warm-up sets never outnumber the working sets.** A ramp longer than the work is a warm-up that has become the session. With 3×5 working, ramp in at most 3.
+
+**Ramp reps down as load goes up.** The first warm-up matches the working reps, then each drops by one — 3×5 @122.5kg ramps 5, 4, 3. Load climbs to the working weight in steps of 5, 10 or 15kg, chosen to span the gap evenly, and the first warm-up starts no lighter than **50kg** (from the bar instead where the working weight is at or under 50kg). So:
+
+| | Deadlift 3×5 @122.5kg | Bench 3×5 @77.5kg |
+| --- | --- | --- |
+| W1 | 5 × 77.5kg | 5 × 50kg |
+| W2 | 4 × 92.5kg | 4 × 57.5kg |
+| W3 | 3 × 107.5kg | 3 × 67.5kg |
+| Work | 5 × 122.5kg | 5 × 77.5kg |
+
+The app computes this from the working weight (`src/lib/workout/warmup.ts`) and pre-fills the logger, so a block only needs to prescribe the warm-up **count** — the reps and loads follow. Anchored to the load actually being attempted: the last recorded top set where there is one, the program target otherwise.
 
 **Chin-up progresses differently.** It is bodyweight-anchored, so `loadTarget` is added load, not total load. Progress in this order: reps at bodyweight → added load once ~8 clean reps are held → back down in reps at the new load. If the athlete can't yet do working sets unassisted, progress assisted/eccentric variations from the library toward that point and say so in `progression`.
 

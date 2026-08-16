@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
+import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
@@ -130,7 +131,23 @@ function LogWorkoutInner() {
         const progReps = ex.reps.split("-")[0];
         const progLoad = ex.loadTarget?.toString() || "";
         // Warm-ups are always program-based (history only records working sets).
-        const warm: SetEntry[] = Array.from({ length: ex.warmupSets ?? 0 }, () => ({ reps: progReps, load: "", done: false, warmup: true }));
+        // Ramped rather than repeated: reps come down as load goes up, so the
+        // last warm-up rehearses the working set instead of adding fatigue.
+        // Anchored to the working weight actually being attempted — the last
+        // recorded load where there is one, the program target otherwise —
+        // because a ramp to a number the athlete isn't lifting is no use.
+        const recordedTop = lastByExercise[ex.id]?.[0]?.load ?? null;
+        const rampTo = recordedTop && recordedTop > 0 ? recordedTop : ex.loadTarget ?? null;
+        const warm: SetEntry[] = warmupRamp(
+          leadReps(ex.reps) ?? 5,
+          rampTo,
+          cappedWarmupSets(ex.warmupSets, ex.sets),
+        ).map((w) => ({
+          reps: String(w.reps),
+          load: w.load !== null ? String(w.load) : "",
+          done: false,
+          warmup: true,
+        }));
         // Working sets: prefill from last recorded performance when we have it
         // (Rule 2 — carries forward any weight the user added last time),
         // otherwise from the program (Rule 1 — first time this exercise runs).
