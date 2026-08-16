@@ -16,7 +16,7 @@
  */
 
 /** A workout log, as selected for the completion check. */
-export type LoggedDay = { sessionId: string; date: string };
+export type LoggedDay = { id?: string; sessionId: string; date: string };
 
 /**
  * The calendar day an instant falls on in `timeZone`, as YYYY-MM-DD.
@@ -53,6 +53,26 @@ export function completionKeys(
     keys.add(`${log.sessionId}|${localDayKey(log.date, timeZone)}`);
   }
   return keys;
+}
+
+/**
+ * The same keys, mapped to the log that produced them.
+ *
+ * Lets a completed row link straight to its summary instead of the client
+ * having to search history for "the workout on this session on this day".
+ * Where a session was logged twice in a day the later log wins — that is the
+ * one an athlete means by "the session I just did".
+ */
+export function completionIndex(
+  logs: LoggedDay[] | null | undefined,
+  timeZone?: string | null,
+): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const log of logs ?? []) {
+    if (!log?.sessionId || !log?.date || !log?.id) continue;
+    index.set(`${log.sessionId}|${localDayKey(log.date, timeZone)}`, log.id);
+  }
+  return index;
 }
 
 /** Whether a scheduled session has a matching logged workout. */

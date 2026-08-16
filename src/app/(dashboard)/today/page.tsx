@@ -12,6 +12,7 @@ type Scheduled = {
   programName: string | null; completed: boolean;
   week: number | null; totalWeeks: number | null;
   focus: string | null; focusDetail: string | null;
+  workoutLogId: string | null;
 };
 
 function dateKey(d: Date): string {
@@ -110,7 +111,16 @@ export default function TodayPage() {
                 </div>
                 <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
                   {s.completed ? (
-                    <Button variant="outline" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Redo</Button>
+                    <>
+                      {/* Primary action once done is reading it back, not doing
+                          it again — Redo stays available but steps down. */}
+                      {s.workoutLogId && (
+                        <Button variant="primary" size="sm" onClick={() => router.push(`/workouts/${s.workoutLogId}`)}>
+                          Summary
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Redo</Button>
+                    </>
                   ) : (
                     <>
                       <Button

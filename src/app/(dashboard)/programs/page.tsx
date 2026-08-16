@@ -13,6 +13,7 @@ type Scheduled = {
   programName: string | null; completed: boolean;
   week: number | null; totalWeeks: number | null;
   focus: string | null; focusDetail: string | null;
+  workoutLogId: string | null;
 };
 type PickSession = { id: string; name: string; programName: string };
 type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
@@ -297,6 +298,9 @@ export default function CalendarPage() {
                         )}
                         {/* Mono labels rather than glyphs — this brand has no icon set. */}
                         <div style={{ display: "flex", gap: "var(--space-1)", flexShrink: 0, alignItems: "center" }}>
+                          {s.completed && s.workoutLogId && (
+                            <MiniBtn onClick={() => router.push(`/workouts/${s.workoutLogId}`)} title="View what you did">SUMMARY</MiniBtn>
+                          )}
                           {s.completed && <MiniBtn onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} title="Redo this session">REDO</MiniBtn>}
                           <MiniBtn as="a" href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar">CAL</MiniBtn>
                           <MiniBtn onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" aria-label="Move to previous day">↑</MiniBtn>

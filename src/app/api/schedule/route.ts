@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
-import { completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
+import { completionIndex, completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
 import { focusForDate, weeksForProgram } from "@/lib/programs/week-focus";
 
 type RawScheduled = {
@@ -40,9 +40,11 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
   // weekly-repeating session only marks the day it was actually done.
   const { data: logs } = await db
     .from("WorkoutLog")
-    .select("sessionId, date")
+    .select("id, sessionId, date")
     .eq("userId", userId);
-  const doneKeys = completionKeys(logs as Array<{ sessionId: string; date: string }> | null, tz);
+  const logRows = logs as Array<{ id: string; sessionId: string; date: string }> | null;
+  const doneKeys = completionKeys(logRows, tz);
+  const logIds = completionIndex(logRows, tz);
 
   // Only show sessions from live programs — archived/completed programs drop
   // off the calendar.
@@ -81,6 +83,7 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
       sessionName: r.session?.name ?? "Session",
       programName: prog.name ?? null,
       completed: isCompleted(doneKeys, r.sessionId, r.date),
+      workoutLogId: logIds.get(`${r.sessionId}|${day}`) ?? null,
       week: focus?.week ?? null,
       totalWeeks: focus?.totalWeeks ?? null,
       focus: focus?.label ?? null,
