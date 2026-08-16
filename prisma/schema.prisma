@@ -69,6 +69,10 @@ model Program {
   isActive    Boolean   @default(false)
   isArchived  Boolean   @default(false)
   completedAt DateTime?
+  /// Per-week focus declared by the generator: [{ week, focus, detail }].
+  /// Nullable on purpose — programs accepted before this shipped derive their
+  /// focus from the progression text instead (lib/programs/week-focus.ts).
+  weekFocus   Json?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

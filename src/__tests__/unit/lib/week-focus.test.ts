@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyWeek,
+  parseStoredWeekFocus,
+  weeksForProgram,
   focusForDate,
   parseWeekFocus,
   progressionFromDescription,
@@ -164,5 +166,71 @@ describe("progressionFromDescription", () => {
 
   it("handles an absent description", () => {
     expect(progressionFromDescription(null)).toBe("");
+  });
+});
+
+describe("parseStoredWeekFocus — the generator's declared plan", () => {
+  const declared = [
+    { week: 1, focus: "Accumulation", detail: "Add a set to the main lift." },
+    { week: 2, focus: "Deload", detail: "Drop volume 40%." },
+  ];
+
+  it("reads a well-formed declaration", () => {
+    expect(parseStoredWeekFocus(declared)).toEqual([
+      { week: 1, label: "Accumulation", detail: "Add a set to the main lift." },
+      { week: 2, label: "Deload", detail: "Drop volume 40%." },
+    ]);
+  });
+
+  it("drops entries that aren't valid, rather than trusting the column", () => {
+    // JSONB holds whatever was written; this is read straight onto a calendar.
+    const messy = [
+      ...declared,
+      { week: 0, focus: "Deload", detail: "" },
+      { week: 3, focus: "Yolo", detail: "" },
+      { week: "four", focus: "Peak", detail: "" },
+      null,
+      "not an object",
+    ];
+    expect(parseStoredWeekFocus(messy).map((w) => w.week)).toEqual([1, 2]);
+  });
+
+  it("keeps the first entry when a week is declared twice", () => {
+    const dupes = [
+      { week: 1, focus: "Peak", detail: "first" },
+      { week: 1, focus: "Deload", detail: "second" },
+    ];
+    expect(parseStoredWeekFocus(dupes)).toEqual([{ week: 1, label: "Peak", detail: "first" }]);
+  });
+
+  it("is empty for anything that isn't an array", () => {
+    for (const v of [null, undefined, {}, "[]", 7]) expect(parseStoredWeekFocus(v)).toEqual([]);
+  });
+});
+
+describe("weeksForProgram", () => {
+  const declared = [{ week: 1, focus: "Peak", detail: "Heaviest week." }];
+  const prose = "Wk1: deload, drop volume.";
+
+  it("prefers what the generator declared over what the prose implies", () => {
+    // The two disagree on purpose: declared is the generator stating intent,
+    // prose is us inferring it, so declared has to win.
+    expect(weeksForProgram(declared, prose)).toEqual([
+      { week: 1, label: "Peak", detail: "Heaviest week." },
+    ]);
+  });
+
+  it("falls back to the prose for programs accepted before this existed", () => {
+    expect(weeksForProgram(null, prose)).toEqual([
+      { week: 1, label: "Deload", detail: "deload, drop volume." },
+    ]);
+  });
+
+  it("falls back when the declaration is present but unusable", () => {
+    expect(weeksForProgram([{ week: 1, focus: "Nonsense", detail: "" }], prose)[0].label).toBe("Deload");
+  });
+
+  it("is empty when there is neither", () => {
+    expect(weeksForProgram(null, null)).toEqual([]);
   });
 });

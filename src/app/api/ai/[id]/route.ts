@@ -3,6 +3,14 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { blockSchedule, nextMonday } from "@/lib/programs/schedule";
+import { parseStoredWeekFocus } from "@/lib/programs/week-focus";
+
+/** Re-validate the draft's declared week focus before it reaches the column. */
+function normaliseWeekFocus(raw: unknown): Array<{ week: number; focus: string; detail: string }> | null {
+  const weeks = parseStoredWeekFocus(raw);
+  if (weeks.length === 0) return null; // fall back to parsing the progression text
+  return weeks.map((w) => ({ week: w.week, focus: w.label, detail: w.detail }));
+}
 
 const decisionSchema = z.object({
   action: z.enum(["accept", "reject"]),
@@ -60,6 +68,9 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       description: parsed.progression
         ? `${parsed.description}\n\nProgression:\n${parsed.progression}`
         : parsed.description,
+      // Validated on the way in rather than trusted: the draft JSON is the
+      // model's output, and this column is read straight back onto the calendar.
+      weekFocus: normaliseWeekFocus(parsed.weekFocus),
       isActive: true,
     })
     .select()

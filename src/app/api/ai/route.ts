@@ -71,6 +71,18 @@ const generatedProgramSchema = z.object({
   description: z.string(),
   blockWeeks: z.number().int().min(1).max(16),
   progression: z.string(),
+  // Declared rather than inferred from the progression prose. Optional so a
+  // model that omits it still produces a usable block — the read path falls
+  // back to parsing, which is what every pre-existing program relies on.
+  weekFocus: z
+    .array(
+      z.object({
+        week: z.number().int().min(1).max(16),
+        focus: z.enum(["Technique", "Accumulation", "Intensification", "Peak", "Deload", "Progression"]),
+        detail: z.string().max(200),
+      }),
+    )
+    .optional(),
   gaps: z.array(z.string()).optional(),
   sessions: z.array(z.object({
     name: z.string(),
@@ -300,7 +312,9 @@ You may ONLY select exercises from the LIBRARY listed below. Reference each chos
 LIBRARY (format: code | name [muscle / equipment]):
 ${catalogue}
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
+WEEK FOCUS: return a "weekFocus" array with exactly blockWeeks entries, one per week, each { week (1-based integer), focus, detail }. "focus" must be exactly one of: "Technique" (learning or grooving patterns), "Accumulation" (adding sets/volume), "Intensification" (adding load/intensity), "Peak" (heaviest or testing week), "Deload" (planned back-off), "Progression" (steady progress, nothing more specific). "detail" is ONE short line an athlete reads before training — what to do differently this week, e.g. "Add a set to the main lift; hold load." Every deload week required by the rules above MUST be marked "Deload" here, and the labels must agree with the week-by-week plan in "progression".
+
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,
@@ -388,6 +402,7 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
       description: parsed.description,
       blockWeeks: parsed.blockWeeks,
       progression: parsed.progression,
+      weekFocus: parsed.weekFocus ?? null,
       gaps,
       sessions: parsed.sessions.map((s) => ({
         name: s.name,

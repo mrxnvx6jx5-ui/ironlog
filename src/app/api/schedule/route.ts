@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
-import {
-  focusForDate,
-  parseWeekFocus,
-  progressionFromDescription,
-} from "@/lib/programs/week-focus";
+import { focusForDate, weeksForProgram } from "@/lib/programs/week-focus";
 
 type RawScheduled = {
   id: string;
@@ -18,6 +14,7 @@ type RawScheduled = {
       id: string;
       name: string;
       description: string | null;
+      weekFocus: unknown;
       isArchived: boolean;
       completedAt: string | null;
     } | null;
@@ -32,7 +29,7 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
 
   const { data, error } = await db
     .from("ScheduledSession")
-    .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, isArchived, completedAt))`)
+    .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, "weekFocus", isArchived, completedAt))`)
     .eq("userId", userId)
     .order("date", { ascending: true });
 
@@ -64,11 +61,13 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
     const current = blockStart.get(id);
     if (!current || day < current) blockStart.set(id, day);
   }
-  const weeksByProgram = new Map<string, ReturnType<typeof parseWeekFocus>>();
+  const weeksByProgram = new Map<string, ReturnType<typeof weeksForProgram>>();
   for (const r of live) {
     const prog = r.session!.program!;
     if (weeksByProgram.has(prog.id)) continue;
-    weeksByProgram.set(prog.id, parseWeekFocus(progressionFromDescription(prog.description)));
+    // Declared beats derived; the parser only runs for programs accepted
+    // before the generator started stating this outright.
+    weeksByProgram.set(prog.id, weeksForProgram(prog.weekFocus, prog.description));
   }
 
   const scheduled = live.map((r) => {

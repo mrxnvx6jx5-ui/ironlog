@@ -158,3 +158,57 @@ export function progressionFromDescription(description: string | null | undefine
   const marked = text.match(/progression\s*:?\s*\n?([\s\S]*)$/i);
   return (marked ? marked[1] : text).trim();
 }
+
+/** The labels the generator may declare. Kept in step with FocusLabel. */
+export const FOCUS_LABELS: FocusLabel[] = [
+  "Technique", "Accumulation", "Intensification", "Peak", "Deload", "Progression",
+];
+
+function isFocusLabel(v: unknown): v is FocusLabel {
+  return typeof v === "string" && (FOCUS_LABELS as string[]).includes(v);
+}
+
+/**
+ * Read a generator-declared week focus.
+ *
+ * The column is JSON, so it is whatever was written into it — validated here
+ * rather than trusted. An entry that isn't a positive week with a known label
+ * is dropped; if nothing survives, the caller falls back to parsing.
+ */
+export function parseStoredWeekFocus(stored: unknown): WeekFocus[] {
+  if (!Array.isArray(stored)) return [];
+  const out: WeekFocus[] = [];
+  for (const raw of stored) {
+    if (!raw || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    const week = Number(row.week);
+    if (!Number.isInteger(week) || week < 1 || week > 52) continue;
+    if (!isFocusLabel(row.focus)) continue;
+    out.push({
+      week,
+      label: row.focus,
+      detail: typeof row.detail === "string" ? tidy(row.detail) : "",
+    });
+  }
+  // Later duplicates lose to the first, matching the parser's behaviour.
+  const seen = new Set<number>();
+  return out.filter((w) => (seen.has(w.week) ? false : (seen.add(w.week), true)))
+    .sort((a, b) => a.week - b.week);
+}
+
+/**
+ * The week plan for a program: what the generator declared, or failing that
+ * what its progression text says.
+ *
+ * Declared always wins. It is the generator stating intent rather than us
+ * inferring it from prose, so it is right even when the prose is phrased in a
+ * way the parser doesn't recognise.
+ */
+export function weeksForProgram(
+  storedWeekFocus: unknown,
+  description: string | null | undefined,
+): WeekFocus[] {
+  const declared = parseStoredWeekFocus(storedWeekFocus);
+  if (declared.length > 0) return declared;
+  return parseWeekFocus(progressionFromDescription(description));
+}
