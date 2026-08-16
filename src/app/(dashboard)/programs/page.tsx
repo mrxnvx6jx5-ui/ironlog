@@ -5,9 +5,15 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 import { eyebrow, field as input, muted } from "@/components/ds/text";
 
-type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
+type Scheduled = {
+  id: string; date: string; sessionId: string; sessionName: string;
+  programName: string | null; completed: boolean;
+  week: number | null; totalWeeks: number | null;
+  focus: string | null; focusDetail: string | null;
+};
 type PickSession = { id: string; name: string; programName: string };
 type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
 type SessionTarget = { id: string; name: string };
@@ -229,6 +235,34 @@ export default function CalendarPage() {
                 </Button>
               )}
             </div>
+
+            {/* One chip per distinct focus in view. Two programs running at
+                once each keep their own week count, so they are listed rather
+                than collapsed into a single misleading number. */}
+            {(() => {
+              const inView = days.flatMap((d) => byDate.get(dateKey(d)) ?? []);
+              const focuses = Array.from(
+                new Map(
+                  inView
+                    .filter((s) => s.focus && s.week !== null)
+                    .map((s) => [`${s.programName}|${s.week}|${s.focus}`, s]),
+                ).values(),
+              );
+              if (focuses.length === 0) return null;
+              return (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+                  {focuses.map((s) => (
+                    <WeekFocusBadge
+                      key={s.id}
+                      variant="chip"
+                      week={s.week}
+                      totalWeeks={s.totalWeeks}
+                      focus={s.focus}
+                    />
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* Week grid */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "var(--space-2)" }}>

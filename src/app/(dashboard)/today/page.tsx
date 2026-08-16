@@ -5,8 +5,14 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
+import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 
-type Scheduled = { id: string; date: string; sessionId: string; sessionName: string; programName: string | null; completed: boolean };
+type Scheduled = {
+  id: string; date: string; sessionId: string; sessionName: string;
+  programName: string | null; completed: boolean;
+  week: number | null; totalWeeks: number | null;
+  focus: string | null; focusDetail: string | null;
+};
 
 function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -67,6 +73,25 @@ export default function TodayPage() {
           <p style={muted}>Loading…</p>
         ) : todaysSessions.length > 0 ? (
           <>
+            {/* One banner for the day. Where two programs collide, each keeps
+                its own week count, so they are shown separately rather than
+                averaged into something true of neither. */}
+            {Array.from(
+              new Map(
+                todaysSessions
+                  .filter((s) => s.focus && s.week !== null)
+                  .map((s) => [`${s.programName}|${s.week}|${s.focus}`, s]),
+              ).values(),
+            ).map((s) => (
+              <WeekFocusBadge
+                key={s.id}
+                variant="banner"
+                week={s.week}
+                totalWeeks={s.totalWeeks}
+                focus={s.focus}
+                detail={s.focusDetail}
+              />
+            ))}
             <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "12px" }}>
               {todaysSessions.length === 1 ? "You have a session scheduled." : `You have ${todaysSessions.length} sessions scheduled.`}
             </p>

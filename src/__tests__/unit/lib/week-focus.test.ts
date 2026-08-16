@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import {
+  classifyWeek,
+  focusForDate,
+  parseWeekFocus,
+  progressionFromDescription,
+  weekNumberFor,
+} from "@/lib/programs/week-focus";
+
+/**
+ * The three real progression plans currently running in the database. Parsing
+ * derived text is only worth doing if it works on what the coach actually
+ * writes, so these are used verbatim rather than idealised.
+ */
+const REAL_BEGINNER =
+  "Wk1: learn technique, 3 working sets, moderate load @RPE6-7 (leave 3-4 reps in reserve). " +
+  "Wk2: same sets/reps, +2.5-5% load on main compounds where form is solid @RPE7. " +
+  "Wk3: add 1 set to the main lift and one accessory (density/volume bump) @RPE7-8, conditioning +1 round or +30s cap. " +
+  "Wk4 (deload): drop to 2 working sets and reduce load ~40%, keep mobility, RPE5-6 to recover.";
+
+const REAL_HOME =
+  "Wk1: Establish baseline technique, 2x10-12 on main lifts @RPE5-6, moderate accessory volume. " +
+  "Wk2: Add 1 set to main lifts (3x10-12) and add a small load increase (~5%) where technique is solid. " +
+  "Wk3: Peak week - increase load ~5-10% on main lifts, maintain 3x10-12. " +
+  "Wk4: Deload - cut sets by ~40%, reduce load ~20-30%, keep movement patterns identical.";
+
+/** Per-lift plan: each week is named more than once, under a different lift. */
+const REAL_PER_LIFT =
+  "DEADLIFT (anchor est1RM 148.5kg): Wk1 3x5 @122.5kg (~82%), Wk2 3x5 @127.5kg, " +
+  "Wk3 4x4 @130kg (top load held, add a set), Wk4 3x5 @125kg. " +
+  "BENCH: Wk1 3x5 @77.5kg, Wk2 3x5 @80kg, Wk3 4x4 @82.5kg, Wk4 deload 2x5 @65kg.";
+
+describe("classifyWeek", () => {
+  it("recognises a deload however it is spelled", () => {
+    for (const s of ["deload week", "de-load", "back-off week", "recovery week", "unload"]) {
+      expect(classifyWeek(s)).toBe("Deload");
+    }
+  });
+
+  it("puts deload ahead of the load language in the same sentence", () => {
+    // "Deload - reduce load ~20-30%" matches intensification patterns too.
+    // Getting this one wrong has an actual training cost.
+    expect(classifyWeek("Deload - cut sets by ~40%, reduce load ~20-30%")).toBe("Deload");
+  });
+
+  it("puts peak ahead of the load increase it describes", () => {
+    expect(classifyWeek("Peak week - increase load ~5-10% on main lifts")).toBe("Peak");
+  });
+
+  it("reads technique work", () => {
+    expect(classifyWeek("learn technique, moderate load")).toBe("Technique");
+    expect(classifyWeek("Establish baseline technique")).toBe("Technique");
+  });
+
+  it("reads a load increase as intensification, including ranges", () => {
+    expect(classifyWeek("+2.5-5% load on main compounds")).toBe("Intensification");
+    expect(classifyWeek("a small load increase (~5%)")).toBe("Intensification");
+    expect(classifyWeek("go heavier on the top set")).toBe("Intensification");
+  });
+
+  it("prefers the instruction over an incidental mention of technique", () => {
+    // "where technique is solid" is a qualifier, not the point of the week.
+    expect(classifyWeek("Add 1 set to main lifts where technique is solid")).toBe("Accumulation");
+  });
+
+  it("reads added sets as accumulation", () => {
+    expect(classifyWeek("add 1 set to the main lift (density/volume bump)")).toBe("Accumulation");
+  });
+
+  it("falls back to a neutral label rather than nothing", () => {
+    expect(classifyWeek("same as last week")).toBe("Progression");
+  });
+});
+
+describe("parseWeekFocus on real plans", () => {
+  it("reads the beginner block end to end", () => {
+    const weeks = parseWeekFocus(REAL_BEGINNER);
+    expect(weeks.map((w) => [w.week, w.label])).toEqual([
+      [1, "Technique"], [2, "Intensification"], [3, "Accumulation"], [4, "Deload"],
+    ]);
+  });
+
+  it("reads the home block, including its peak week", () => {
+    expect(parseWeekFocus(REAL_HOME).map((w) => [w.week, w.label])).toEqual([
+      [1, "Technique"], [2, "Accumulation"], [3, "Peak"], [4, "Deload"],
+    ]);
+  });
+
+  it("merges a week named once per lift into a single entry", () => {
+    const weeks = parseWeekFocus(REAL_PER_LIFT);
+    expect(weeks.map((w) => w.week)).toEqual([1, 2, 3, 4]);
+    // The deload is only mentioned under BENCH, but week 4 is still a deload.
+    expect(weeks.find((w) => w.week === 4)?.label).toBe("Deload");
+  });
+
+  it("handles the spellings the coach mixes", () => {
+    const weeks = parseWeekFocus("Week 1 - technique. Wk 2: add a set. wk3 deload.");
+    expect(weeks.map((w) => [w.week, w.label])).toEqual([
+      [1, "Technique"], [2, "Accumulation"], [3, "Deload"],
+    ]);
+  });
+
+  it("returns nothing when no week is named, rather than labelling week one", () => {
+    expect(parseWeekFocus("Progress load steadily throughout.")).toEqual([]);
+    expect(parseWeekFocus("")).toEqual([]);
+    expect(parseWeekFocus(null)).toEqual([]);
+  });
+
+  it("trims a long week description without cutting mid-word", () => {
+    const long = `Wk1: ${"work ".repeat(60)}`;
+    const detail = parseWeekFocus(long)[0].detail;
+    expect(detail.length).toBeLessThanOrEqual(141);
+    expect(detail.endsWith("…")).toBe(true);
+  });
+});
+
+describe("weekNumberFor", () => {
+  it("counts whole weeks from the block start", () => {
+    expect(weekNumberFor("2026-08-13", "2026-08-13")).toBe(1);
+    expect(weekNumberFor("2026-08-19", "2026-08-13")).toBe(1); // day 6, still week 1
+    expect(weekNumberFor("2026-08-20", "2026-08-13")).toBe(2);
+    expect(weekNumberFor("2026-09-03", "2026-08-13")).toBe(4);
+  });
+
+  it("is null before the block starts", () => {
+    expect(weekNumberFor("2026-08-12", "2026-08-13")).toBeNull();
+  });
+
+  it("is null for an unparseable date rather than throwing", () => {
+    expect(weekNumberFor("nonsense", "2026-08-13")).toBeNull();
+  });
+});
+
+describe("focusForDate", () => {
+  const weeks = parseWeekFocus(REAL_BEGINNER);
+
+  it("gives the label for the week a date falls in", () => {
+    expect(focusForDate("2026-09-03", "2026-08-13", weeks)).toMatchObject({
+      week: 4, label: "Deload", totalWeeks: 4,
+    });
+  });
+
+  it("is null past the end of the plan, rather than repeating the last week", () => {
+    // Week 6 of a 4-week plan: the block has run over, and inventing a focus
+    // would tell the athlete to deload again.
+    expect(focusForDate("2026-09-17", "2026-08-13", weeks)).toBeNull();
+  });
+
+  it("is null when the plan couldn't be parsed", () => {
+    expect(focusForDate("2026-08-13", "2026-08-13", [])).toBeNull();
+  });
+});
+
+describe("progressionFromDescription", () => {
+  it("pulls the plan out from under the Progression heading", () => {
+    expect(progressionFromDescription("A four-day block.\n\nProgression:\nWk1: technique.")).toBe(
+      "Wk1: technique.",
+    );
+  });
+
+  it("falls back to the whole description when there is no heading", () => {
+    expect(progressionFromDescription("Wk1: technique.")).toBe("Wk1: technique.");
+  });
+
+  it("handles an absent description", () => {
+    expect(progressionFromDescription(null)).toBe("");
+  });
+});

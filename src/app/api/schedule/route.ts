@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
+import {
+  focusForDate,
+  parseWeekFocus,
+  progressionFromDescription,
+} from "@/lib/programs/week-focus";
 
 type RawScheduled = {
   id: string;
@@ -9,7 +14,13 @@ type RawScheduled = {
   sessionId: string;
   session: {
     name: string;
-    program: { name: string; isArchived: boolean; completedAt: string | null } | null;
+    program: {
+      id: string;
+      name: string;
+      description: string | null;
+      isArchived: boolean;
+      completedAt: string | null;
+    } | null;
   } | null;
 };
 
@@ -21,7 +32,7 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
 
   const { data, error } = await db
     .from("ScheduledSession")
-    .select(`id, date, sessionId, session:Session(name, program:Program(name, isArchived, completedAt))`)
+    .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, isArchived, completedAt))`)
     .eq("userId", userId)
     .order("date", { ascending: true });
 
@@ -38,16 +49,45 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
 
   // Only show sessions from live programs — archived/completed programs drop
   // off the calendar.
-  const scheduled = ((data ?? []) as unknown as RawScheduled[])
-    .filter((r) => r.session?.program && !r.session.program.isArchived && !r.session.program.completedAt)
-    .map((r) => ({
+  const live = ((data ?? []) as unknown as RawScheduled[]).filter(
+    (r) => r.session?.program && !r.session.program.isArchived && !r.session.program.completedAt,
+  );
+
+  // Week focus is derived per program: the plan is parsed once, and week 1 is
+  // the week containing that program's earliest scheduled day. Parsing happens
+  // here rather than on the client so the whole progression text — which can
+  // run to several hundred words — never crosses the wire.
+  const blockStart = new Map<string, string>();
+  for (const r of live) {
+    const id = r.session!.program!.id;
+    const day = String(r.date).slice(0, 10);
+    const current = blockStart.get(id);
+    if (!current || day < current) blockStart.set(id, day);
+  }
+  const weeksByProgram = new Map<string, ReturnType<typeof parseWeekFocus>>();
+  for (const r of live) {
+    const prog = r.session!.program!;
+    if (weeksByProgram.has(prog.id)) continue;
+    weeksByProgram.set(prog.id, parseWeekFocus(progressionFromDescription(prog.description)));
+  }
+
+  const scheduled = live.map((r) => {
+    const prog = r.session!.program!;
+    const day = String(r.date).slice(0, 10);
+    const focus = focusForDate(day, blockStart.get(prog.id) ?? day, weeksByProgram.get(prog.id) ?? []);
+    return {
       id: r.id,
       date: r.date, // YYYY-MM-DD
       sessionId: r.sessionId,
       sessionName: r.session?.name ?? "Session",
-      programName: r.session?.program?.name ?? null,
+      programName: prog.name ?? null,
       completed: isCompleted(doneKeys, r.sessionId, r.date),
-    }));
+      week: focus?.week ?? null,
+      totalWeeks: focus?.totalWeeks ?? null,
+      focus: focus?.label ?? null,
+      focusDetail: focus?.detail ?? null,
+    };
+  });
 
   return NextResponse.json({ scheduled });
 });
