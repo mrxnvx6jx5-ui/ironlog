@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { authedRoute, badRequest, serverError } from "@/lib/api-route";
 import { localDayKey, safeTimeZone } from "@/lib/schedule/completion";
+import { focusForDate, progressionFromDescription, weeksForProgram } from "@/lib/programs/week-focus";
+import { upcomingWeeks, weeklyPlanFor } from "@/lib/programs/weekly-plan";
 import {
   buildAdherenceSeries,
   summarise,
@@ -17,7 +19,11 @@ type ExerciseRow = {
   loadTarget: number | null;
   restSeconds: number | null;
   role: string | null;
-  session: { id: string; name: string; program: { name: string } | null } | null;
+  session: {
+    id: string;
+    name: string;
+    program: { id: string; name: string; description: string | null; weekFocus: unknown } | null;
+  } | null;
 };
 
 type SetRow = {
@@ -43,7 +49,7 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
   const { data: exRows, error: exErr } = await db
     .from("Exercise")
     .select(
-      "id, name, sets, reps, loadTarget, restSeconds, role, session:Session!inner(id, name, program:Program!inner(name, isArchived, userId))",
+      "id, name, sets, reps, loadTarget, restSeconds, role, session:Session!inner(id, name, program:Program!inner(id, name, description, \"weekFocus\", isArchived, userId))",
     )
     .eq("name", name)
     .eq("session.program.userId", userId)
@@ -73,6 +79,7 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
       prescriptions: [],
       series: [],
       summary: summarise([]),
+      coming: [],
     });
   }
 
@@ -109,5 +116,25 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
   const todayKey = localDayKey(new Date().toISOString(), tz);
   const series = buildAdherenceSeries(prescriptions, occurrences, logged, tz, todayKey);
 
-  return NextResponse.json({ name, prescriptions, series, summary: summarise(series) });
+  // What is coming: the week-by-week load ladder for this lift, from the week
+  // the athlete is in onward. The standing loadTarget is a single number and
+  // cannot express "122.5kg then 127.5kg" — that schedule only exists in the
+  // progression plan, so it is read from there.
+  const program = ((exRows ?? []) as unknown as ExerciseRow[])[0]?.session?.program ?? null;
+  const blockStart = occurrences.length > 0
+    ? occurrences.map((o) => o.date).sort()[0]
+    : null;
+  const currentWeek = blockStart
+    ? focusForDate(todayKey, blockStart, weeksForProgram(program?.weekFocus, program?.description))?.week ?? null
+    : null;
+  const weeks = weeksForProgram(program?.weekFocus, program?.description);
+  // Extracted first: passing the whole description could let the
+  // "Progression:" heading itself be read as a lift.
+  const ladder = weeklyPlanFor(name, progressionFromDescription(program?.description));
+  const coming = upcomingWeeks(ladder, currentWeek).map((w) => ({
+    ...w,
+    focus: weeks.find((f) => f.week === w.week)?.label ?? null,
+  }));
+
+  return NextResponse.json({ name, prescriptions, series, summary: summarise(series), coming });
 });

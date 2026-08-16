@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import { eyebrow, muted, pageTitle } from "@/components/ds/text";
 
@@ -33,7 +34,9 @@ export default function ProgrammingPage() {
   const shown = needle ? exercises.filter((e) => e.name.toLowerCase().includes(needle)) : exercises;
 
   return (
-    <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
+      <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
       <h1 style={pageTitle}>Programming</h1>
       <p style={{ ...muted, marginBottom: "var(--space-4)" }}>
         What each exercise is prescribed to do, and how much of it you actually did.
@@ -95,6 +98,7 @@ export default function ProgrammingPage() {
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

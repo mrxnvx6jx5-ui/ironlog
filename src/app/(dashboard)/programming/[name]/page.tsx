@@ -2,18 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Button, Card } from "@/components/ds";
+import AppHeader from "@/components/app/AppHeader";
+import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import AdherenceChart from "@/components/app/AdherenceChart";
 import { hasLoadTarget } from "@/lib/progress/adherence";
 import type { AdherencePoint, AdherenceSummary, Prescription } from "@/lib/progress/adherence";
 
+type ComingWeek = { week: number; load: number | null; note: string; focus: string | null };
+
 type Payload = {
   name: string;
   prescriptions: Prescription[];
   series: AdherencePoint[];
   summary: AdherenceSummary;
+  coming: ComingWeek[];
 };
 
 export default function ProgrammingDetailPage() {
@@ -40,6 +44,7 @@ export default function ProgrammingDetailPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
         <Button variant="outline" size="sm" onClick={() => router.push("/programming")}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>
@@ -93,6 +98,45 @@ export default function ProgrammingDetailPage() {
               </div>
               <AdherenceChart points={data.series} />
             </Card>
+
+            {/* What is coming */}
+            {(data.coming?.length ?? 0) > 0 && (
+              <>
+                <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>COMING WEEKS</div>
+                <Card>
+                  <div style={{ display: "grid", gap: "var(--space-1)" }}>
+                    {data.coming.map((w, i) => (
+                      <div
+                        key={w.week}
+                        style={{
+                          display: "flex", alignItems: "baseline", gap: "var(--space-2)",
+                          flexWrap: "wrap",
+                          padding: "var(--space-2) 0",
+                          borderTop: i === 0 ? "none" : "var(--border-hairline)",
+                        }}
+                      >
+                        <span style={{ ...eyebrow, minWidth: "52px" }}>WK {w.week}</span>
+                        <span
+                          style={{
+                            fontFamily: "var(--font-display)", fontSize: "20px", fontWeight: 700,
+                            fontVariantNumeric: "tabular-nums", color: "var(--color-text-primary)",
+                            minWidth: "78px",
+                          }}
+                        >
+                          {w.load !== null ? `${w.load}kg` : "BW"}
+                        </span>
+                        {w.focus && <Tag tone={w.focus === "Deload" ? "eucalypt" : "neutral"} size="sm">{w.focus}</Tag>}
+                        <span style={{ ...muted, flex: "1 1 140px" }}>{w.note}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ ...muted, marginTop: "var(--space-2)" }}>
+                    Read from the block&rsquo;s progression plan. &ldquo;BW&rdquo; is bodyweight —
+                    that lift progresses by reps rather than load.
+                  </p>
+                </Card>
+              </>
+            )}
 
             {/* What is actually prescribed */}
             <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>THE PROGRAMMING</div>

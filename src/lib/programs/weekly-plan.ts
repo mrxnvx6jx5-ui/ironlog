@@ -1,0 +1,151 @@
+/**
+ * The week-by-week load plan for one exercise.
+ *
+ * A program's sessions are a weekly template, so `Exercise.loadTarget` is a
+ * single standing number — it cannot say "122.5kg in week 1, 127.5kg in week 2".
+ * That schedule only exists in the progression plan, written per lift:
+ *
+ *   DEADLIFT (Lower B main, anchor est1RM 148.5kg): Wk1 3x5 @122.5kg (~82%);
+ *   Wk2 3x5 @127.5kg; Wk3 4x4 @130kg; … Wk6 deload 2x4 @105kg (~70%).
+ *
+ * This pulls that out so the programming screen can show what is coming rather
+ * than only what has been. Conservative throughout: an exercise it cannot
+ * confidently find a heading for gets no plan, because showing an athlete the
+ * wrong lift's numbers is worse than showing none.
+ */
+
+export type WeekPlanEntry = {
+  week: number;
+  /** Prescribed load in kg, where the plan names one. Null for bodyweight work. */
+  load: number | null;
+  /** The week's line for this lift, e.g. "3x5 @127.5kg". */
+  note: string;
+};
+
+/**
+ * Words that identify a movement, versus words that only describe the
+ * implement or the setup. "Barbell Bench Press" and "Bench" are the same lift;
+ * "Barbell Bench Press" and "Barbell Hip Thrust" are not, and matching on
+ * "barbell" would conflate them.
+ */
+const GENERIC = new Set([
+  "barbell", "dumbbell", "machine", "cable", "smith", "band", "resistance",
+  "kettlebell", "bodyweight", "seated", "standing", "lying", "bent", "over",
+  "single", "arm", "neutral", "close", "wide", "grip", "incline", "decline",
+  "flat", "front", "back", "high", "low", "the", "a", "with", "and",
+  "conventional", "paused", "tempo", "assisted", "chest", "supported",
+]);
+
+function significantTokens(name: string): string[] {
+  return String(name ?? "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1 && !GENERIC.has(w));
+}
+
+/** A heading in the plan and the span of text belonging to it. */
+type Section = { heading: string; body: string };
+
+/**
+ * Split the plan into per-lift sections.
+ *
+ * A section starts at a heading immediately followed by week markers — that is
+ * the shape the coach writes, and requiring the markers stops prose like
+ * "Weekly volume never rises >20%" from being read as a lift.
+ */
+export function planSections(progression: string): Section[] {
+  const text = String(progression ?? "");
+  // A colon followed by a week marker ends a heading. The heading itself runs
+  // back to the previous sentence break.
+  const headingEnd = /:\s*(?=wk|week)/gi;
+  const marks: Array<{ colonAt: number }> = [];
+  for (let m = headingEnd.exec(text); m !== null; m = headingEnd.exec(text)) {
+    marks.push({ colonAt: m.index });
+  }
+  if (marks.length === 0) return [];
+
+  return marks.map((mark, i) => {
+    const prevEnd = i === 0 ? 0 : marks[i - 1].colonAt;
+    // Drop the "(…)" qualifier BEFORE looking for the sentence break. It is
+    // full of decimals — "(Lower B main, anchor est1RM 148.5kg)" — and the dot
+    // in 148.5 otherwise reads as the end of the previous sentence, leaving a
+    // heading of "5kg)".
+    const before = text.slice(prevEnd, mark.colonAt).replace(/\([^)]*\)?/g, " ");
+    const start = Math.max(before.lastIndexOf("."), before.lastIndexOf(";"), before.lastIndexOf("|"));
+    const heading = before.slice(start + 1).trim();
+    const bodyEnd = i + 1 < marks.length ? marks[i + 1].colonAt : text.length;
+    return { heading, body: text.slice(mark.colonAt + 1, bodyEnd) };
+  });
+}
+
+/** Score how well a section heading names this exercise. */
+function score(exerciseTokens: string[], heading: string): number {
+  const headingTokens = significantTokens(heading);
+  if (headingTokens.length === 0) return 0;
+  return headingTokens.filter((h) => exerciseTokens.includes(h)).length;
+}
+
+/** Pull "@122.5kg" out of a week's text. */
+function loadFrom(text: string): number | null {
+  const m = text.match(/@\s*(\d+(?:\.\d+)?)\s*kg/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * The week-by-week plan for one exercise, or an empty list when the plan
+ * doesn't name it.
+ */
+export function weeklyPlanFor(
+  exerciseName: string,
+  progression: string | null | undefined,
+): WeekPlanEntry[] {
+  const tokens = significantTokens(exerciseName);
+  if (tokens.length === 0) return [];
+
+  const sections = planSections(String(progression ?? ""));
+  if (sections.length === 0) return [];
+
+  // Best-matching heading wins, and a section that shares no distinctive word
+  // with the exercise is not a match at all.
+  let best: Section | null = null;
+  let bestScore = 0;
+  for (const section of sections) {
+    const s = score(tokens, section.heading);
+    if (s > bestScore) {
+      bestScore = s;
+      best = section;
+    }
+  }
+  if (!best || bestScore === 0) return [];
+
+  const marker = /\b(?:wk|week)\s*\.?\s*(\d{1,2})\b/gi;
+  const hits: Array<{ week: number; at: number; end: number }> = [];
+  for (let m = marker.exec(best.body); m !== null; m = marker.exec(best.body)) {
+    hits.push({ week: Number(m[1]), at: m.index, end: m.index + m[0].length });
+  }
+
+  const byWeek = new Map<number, WeekPlanEntry>();
+  hits.forEach((hit, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1].at : best!.body.length;
+    const note = best!.body
+      .slice(hit.end, end)
+      .replace(/^[\s:;,\-–—]+/, "")
+      .replace(/[\s;.,]+$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    // First mention wins, matching how the focus parser merges repeats.
+    if (!byWeek.has(hit.week)) {
+      byWeek.set(hit.week, { week: hit.week, load: loadFrom(note), note });
+    }
+  });
+
+  return Array.from(byWeek.values()).sort((a, b) => a.week - b.week);
+}
+
+/** Only the weeks still ahead, for the "what's coming" panel. */
+export function upcomingWeeks(plan: WeekPlanEntry[], currentWeek: number | null): WeekPlanEntry[] {
+  if (currentWeek === null) return plan;
+  return plan.filter((w) => w.week >= currentWeek);
+}

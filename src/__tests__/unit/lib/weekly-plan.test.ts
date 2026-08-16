@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { planSections, upcomingWeeks, weeklyPlanFor } from "@/lib/programs/weekly-plan";
+
+/** The athlete's actual Block 1 progression text, verbatim. */
+const REAL =
+  "Overload via load/reps, one variable at a time, halved increments for the 35-49 band. " +
+  "DEADLIFT (Lower B main, anchor est1RM 148.5kg): Wk1 3x5 @122.5kg (~82%); Wk2 3x5 @127.5kg; " +
+  "Wk3 4x4 @130kg (~87.5%, top load held, add a set); Wk4 3x5 @125kg (volume/intensity dip, hold pattern); " +
+  "Wk5 4x4 @130kg reps quality focus; Wk6 deload 2x4 @105kg (~70%). " +
+  "SQUAT (Lower A main, est1RM 92.4kg): Wk1 3x5 @72.5kg (~78%); Wk2 3x5 @75kg; Wk3 4x4 @77.5kg; " +
+  "Wk4 3x5 @75kg; Wk5 4x4 @80kg (~87%); Wk6 deload 2x4 @62.5kg. " +
+  "BENCH (Upper A main, est1RM 99kg, AC joint - stay moderate): Wk1 3x5 @77.5kg (~78%); Wk2 3x5 @80kg; " +
+  "Wk3 4x4 @82.5kg; Wk4 3x5 @80kg; Wk5 4x4 @85kg (~86%); Wk6 deload 2x4 @67.5kg. " +
+  "CHIN-UP (Upper B main, bodyweight-anchored toward 10 reps): Wk1 4 working sets x5-6 bodyweight; " +
+  "Wk2 4x6; Wk3 4x7; Wk4 4x6 (quality/tempo); Wk5 4x8 bodyweight; Wk6 deload 3x5 bodyweight. " +
+  "Accessories progress reps within the given range week to week. Weekly volume never rises >20% between weeks.";
+
+describe("planSections", () => {
+  it("finds one section per lift", () => {
+    const headings = planSections(REAL).map((s) => s.heading);
+    expect(headings).toEqual(["DEADLIFT", "SQUAT", "BENCH", "CHIN-UP"]);
+  });
+
+  it("ignores prose that isn't a lift heading", () => {
+    // "Weekly volume never rises >20%" must not become a section.
+    expect(planSections("Weekly volume never rises >20% between weeks.")).toEqual([]);
+  });
+
+  it("is empty for a plan with no per-lift headings", () => {
+    expect(planSections("Wk1: technique. Wk2: add a set.")).toEqual([]);
+  });
+});
+
+describe("weeklyPlanFor on the real plan", () => {
+  it("reads the deadlift ladder", () => {
+    const plan = weeklyPlanFor("Conventional Barbell Deadlift", REAL);
+    expect(plan.map((w) => [w.week, w.load])).toEqual([
+      [1, 122.5], [2, 127.5], [3, 130], [4, 125], [5, 130], [6, 105],
+    ]);
+  });
+
+  it("matches an exercise whose name is longer than the heading", () => {
+    expect(weeklyPlanFor("Barbell Bench Press", REAL).map((w) => w.load)).toEqual([
+      77.5, 80, 82.5, 80, 85, 67.5,
+    ]);
+    expect(weeklyPlanFor("Back Squat", REAL).map((w) => w.load)).toEqual([
+      72.5, 75, 77.5, 75, 80, 62.5,
+    ]);
+  });
+
+  it("keeps the week note alongside the load", () => {
+    const wk3 = weeklyPlanFor("Back Squat", REAL).find((w) => w.week === 3);
+    expect(wk3?.note).toBe("4x4 @77.5kg");
+  });
+
+  it("returns weeks with no load for bodyweight work rather than nothing", () => {
+    const plan = weeklyPlanFor("Chin-up", REAL);
+    expect(plan.map((w) => w.week)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(plan.every((w) => w.load === null)).toBe(true);
+    expect(plan[1].note).toBe("4x6");
+  });
+
+  it("does not attribute another lift's numbers to an exercise the plan omits", () => {
+    // The single most important property: showing an athlete the wrong lift's
+    // loads is worse than showing none.
+    expect(weeklyPlanFor("Barbell Hip Thrust", REAL)).toEqual([]);
+    expect(weeklyPlanFor("Lying Machine Leg Curl", REAL)).toEqual([]);
+  });
+
+  it("is not fooled by shared equipment words", () => {
+    // "Barbell Hip Thrust" shares "barbell" with several headings and must
+    // still find no match, because equipment is not identity.
+    expect(weeklyPlanFor("Barbell Row", REAL)).toEqual([]);
+  });
+
+  it("is empty when there is no plan text", () => {
+    expect(weeklyPlanFor("Back Squat", null)).toEqual([]);
+    expect(weeklyPlanFor("Back Squat", "")).toEqual([]);
+    expect(weeklyPlanFor("", REAL)).toEqual([]);
+  });
+
+  it("is empty when the exercise name is only generic words", () => {
+    expect(weeklyPlanFor("Barbell Machine", REAL)).toEqual([]);
+  });
+});
+
+describe("upcomingWeeks", () => {
+  const plan = weeklyPlanFor("Back Squat", REAL);
+
+  it("keeps the current week and everything after it", () => {
+    // The current week is still ahead in the sense that matters: the athlete
+    // has not finished it, so its target is still what they are working to.
+    expect(upcomingWeeks(plan, 4).map((w) => w.week)).toEqual([4, 5, 6]);
+  });
+
+  it("returns the whole plan when the current week is unknown", () => {
+    expect(upcomingWeeks(plan, null)).toHaveLength(6);
+  });
+
+  it("is empty once the block has run out", () => {
+    expect(upcomingWeeks(plan, 9)).toEqual([]);
+  });
+});
