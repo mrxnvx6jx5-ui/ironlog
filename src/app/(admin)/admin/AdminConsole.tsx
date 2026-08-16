@@ -67,6 +67,7 @@ export default function AdminConsole() {
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>Admin console</h1>
           <div style={{ display: "flex", gap: "12px", alignItems: "baseline" }}>
             <Link href="/admin/library" arrow style={{ fontSize: "var(--text-label-size)" }}>Exercise library</Link>
+            <Link href="/admin/coaching" arrow style={{ fontSize: "var(--text-label-size)" }}>AI coaching</Link>
             <span style={meta}>{users.length} user{users.length === 1 ? "" : "s"}</span>
           </div>
         </div>

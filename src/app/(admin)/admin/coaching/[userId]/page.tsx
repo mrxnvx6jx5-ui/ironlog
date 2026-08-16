@@ -1,0 +1,168 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Button, Card, Tag } from "@/components/ds";
+import Notice from "@/components/app/Notice";
+import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
+import Stat from "@/components/app/Stat";
+import type { WeekFocus } from "@/lib/programs/week-focus";
+
+type Payload = {
+  userId: string;
+  email: string | null;
+  hasPreferences: boolean;
+  resolved: Record<string, unknown>;
+  overrides: Record<string, string | null>;
+  blocks: Array<{ id: string; name: string; isActive: boolean; weeks: WeekFocus[] }>;
+};
+
+const OVERRIDE_LABELS: Array<[keyof Payload["overrides"] & string, string, boolean]> = [
+  ["injuries", "Current injuries", true],
+  ["healthConditions", "Health conditions", true],
+  ["avoidedExercises", "Avoided exercises", true],
+  ["pastInjuries", "Past injuries", false],
+  ["preferredExercises", "Standing brief / preferred", false],
+  ["constraints", "Other constraints", false],
+];
+
+function show(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+  return String(v);
+}
+
+/**
+ * How the coaching methodology resolves for one athlete.
+ *
+ * The all-users screen shows the rules; this shows what they come out as for a
+ * given person. Injury and health text is shown in full here, unlike the
+ * register — those fields override every other rule in the methodology, so
+ * checking the coach's behaviour means seeing what it is working around.
+ */
+export default function AdminAthleteCoachingPage() {
+  const router = useRouter();
+  const params = useParams();
+  const userId = decodeURIComponent(String(params.userId ?? ""));
+
+  const [data, setData] = useState<Payload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/admin/coaching/${encodeURIComponent(userId)}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          setError(d.error || `Failed to load (${res.status})`);
+          return null;
+        }
+        return res.json();
+      })
+      .then((d) => { if (d) setData(d); setLoading(false); })
+      .catch(() => { setError("Failed to load"); setLoading(false); });
+  }, [userId]);
+
+  const r = data?.resolved ?? {};
+  const activeOverrides = OVERRIDE_LABELS.filter(([k]) => data?.overrides?.[k]?.trim());
+
+  return (
+    <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+      <div style={{ marginBottom: "var(--space-2)" }}>
+        <Button variant="outline" size="sm" onClick={() => router.push("/admin/coaching")}>Back</Button>
+      </div>
+
+      <h1 style={pageTitle}>{data?.email ?? userId}</h1>
+      <p style={{ ...muted, marginBottom: "var(--space-4)" }}>
+        How the coaching methodology resolves for this athlete.
+      </p>
+
+      {error && <Notice tone="danger">{error}</Notice>}
+
+      {loading ? (
+        <p style={muted}>Loading…</p>
+      ) : !data?.hasPreferences ? (
+        <Card>
+          <p style={muted}>
+            This athlete has no stored preferences, so the coach programs them as a general adult
+            and avoids maximal testing.
+          </p>
+        </Card>
+      ) : (
+        <>
+          {/* The dials the methodology turns */}
+          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-4)" }}>
+            <Stat boxed label="Age band" value={show(r.ageBand)} />
+            <Stat boxed label="Deload cadence" value={show(r.deloadCadence)} />
+            <Stat boxed label="Sex rules" value={show(r.sex)} />
+            <Stat boxed label="Sessions" value={r.daysPerWeek ? `${r.daysPerWeek} × ${show(r.sessionLengthMin)}min` : "—"} />
+          </div>
+
+          {/* Overrides first: these outrank everything else in the prompt. */}
+          <div style={sectionEyebrow}>OVERRIDES</div>
+          <p style={{ ...muted, marginBottom: "var(--space-2)" }}>
+            These outrank every default in the methodology. Current injuries and health conditions
+            are absolute — the coach substitutes rather than programs around them.
+          </p>
+          {activeOverrides.length === 0 ? (
+            <Card><p style={muted}>No injuries, conditions or constraints recorded.</p></Card>
+          ) : (
+            activeOverrides.map(([key, label, absolute]) => (
+              <Card key={key} style={{ marginBottom: "var(--space-2)" }}>
+                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-text-primary)" }}>{label}</span>
+                  {absolute && <Tag tone="sunburn" size="sm">Absolute</Tag>}
+                </div>
+                <p style={{ ...muted, margin: "var(--space-1) 0 0" }}>{data.overrides[key]}</p>
+              </Card>
+            ))
+          )}
+
+          {/* Everything else the prompt is given */}
+          <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>PROMPT INPUTS</div>
+          <Card>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(120px, auto) 1fr", gap: "var(--space-1) var(--space-3)" }}>
+              {[
+                ["Primary goal", r.primaryGoal], ["Experience", r.experienceLevel],
+                ["Equipment", r.equipment], ["Home equipment", r.homeEquipment],
+                ["Rep range style", r.repRangeStyle], ["Focus muscles", r.focusMuscleGroups],
+                ["Qualities", r.trainingQualities], ["Bodyweight", r.bodyweightKg ? `${r.bodyweightKg}kg` : null],
+              ].map(([label, value]) => (
+                <div key={String(label)} style={{ display: "contents" }}>
+                  <span style={eyebrow}>{String(label).toUpperCase()}</span>
+                  <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)" }}>{show(value)}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Live blocks and their week plan */}
+          <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>LIVE BLOCKS</div>
+          {data.blocks.length === 0 ? (
+            <Card><p style={muted}>No live block.</p></Card>
+          ) : (
+            data.blocks.map((b) => (
+              <Card key={b.id} style={{ marginBottom: "var(--space-2)" }}>
+                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>{b.name}</span>
+                  {b.isActive && <Tag tone="eucalypt" size="sm">Active</Tag>}
+                </div>
+                {b.weeks.length === 0 ? (
+                  <p style={{ ...muted, margin: "var(--space-2) 0 0" }}>No week plan could be read for this block.</p>
+                ) : (
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
+                    {b.weeks.map((w) => (
+                      <Tag key={w.week} tone={w.label === "Deload" ? "eucalypt" : "neutral"} size="sm">
+                        W{w.week} {w.label}
+                      </Tag>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            ))
+          )}
+        </>
+      )}
+    </div>
+  );
+}
