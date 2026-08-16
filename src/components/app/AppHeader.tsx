@@ -133,6 +133,9 @@ export default function AppHeader() {
                   Freestyle session
                 </MenuItem>
                 <MenuItem onClick={() => go("/timer")}>Round timer</MenuItem>
+                <MenuItem onClick={() => go("/programming")}>
+                  Programming
+                </MenuItem>
                 <MenuItem onClick={() => go("/history")}>
                   Workout history
                 </MenuItem>
