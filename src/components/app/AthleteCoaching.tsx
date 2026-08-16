@@ -107,6 +107,16 @@ export default function AthleteCoaching({
             ))
           )}
 
+          {/* The athlete's own stated goals — what they judge a block by. */}
+          {typeof r.improvementFocus === "string" && r.improvementFocus.trim() && (
+            <>
+              <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>IMPROVEMENT TARGETS</div>
+              <Card>
+                <p style={{ ...muted, margin: 0, lineHeight: 1.6 }}>{r.improvementFocus as string}</p>
+              </Card>
+            </>
+          )}
+
           {/* Everything else the prompt is given */}
           <div style={{ ...sectionEyebrow, margin: "var(--space-4) 0 var(--space-2)" }}>PROMPT INPUTS</div>
           <Card>

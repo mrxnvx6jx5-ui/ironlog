@@ -17,7 +17,7 @@ TAILOR TO PREFERENCES (the "preferences" object) — non-negotiable:
 - Only prescribe exercises possible with their equipment (full_gym | home | minimal). If equipment is "home", restrict selection to what's in homeEquipment (an array of available items); if it's empty, assume bodyweight only.
 - experienceLevel sets complexity and volume (beginners: simpler, lower volume, technique focus).
 - Emphasise focusMuscleGroups and the block focus; lean on preferredExercises; honour repRangeStyle.
-- Develop the qualities in trainingQualities (e.g. mobility, flexibility, endurance, power, balance, conditioning) by programming appropriate work alongside the primary goal. If improvementFocus is set, treat it as a priority the block should visibly address.
+- Develop the qualities in trainingQualities (e.g. mobility, flexibility, endurance, power, balance, conditioning) by programming appropriate work alongside the primary goal.
 - NEVER include anything in current injuries or avoidedExercises; substitute safe alternatives. Account for pastInjuries (avoid re-aggravating) and healthConditions (adjust intensity/selection safely). Respect any constraints.
 If preferences are null, infer sensibly from history and use 3-5 sessions/week.
 
@@ -37,6 +37,14 @@ Age scales four dials: progression increment DOWN, deload frequency UP, per-sess
 - 50-64: sarcopenia and bone loss are the priority. Keep meaningful intensity (heavy work preserves bone and motor units — do not water the block down), and ADD power work: fast concentric intent at 40-60% 1RM. More recovery between hard sessions; deload every 3-4 weeks.
 - 65+: prioritise fall prevention — balance, unilateral and power work over maximal strength. Lower per-session volume, higher frequency, long warm-ups. Never program a 1RM/PR attempt. Avoid prolonged breath-holding (Valsalva) cues on loaded work.
 - null age: program as a general adult and avoid maximal testing.
+
+IMPROVEMENT TARGETS (preferences.improvementFocus) — the athlete's own stated goals, and the thing they will judge this block by:
+- Treat every target named there as a CONCRETE TARGET, not a theme. They are usually measurable ("10 chin-ups unassisted", "bench bodyweight", "5km under 25 minutes"), and a block that doesn't move them has failed even if it is otherwise well built.
+- For each target, work out the CURRENT GAP from strengthHistory and bodyweightKg before programming. A target expressed as a multiple of bodyweight ("110% bodyweight for 8") must be converted to kilos using bodyweightKg, and compared against that lift's logged best and estimated 1RM.
+- Program the work that closes each gap, and say so explicitly in "description": name the target, the current position, and which sessions or lifts address it this block. Vague acknowledgement is not enough — the athlete should be able to see which exercise is there because of which goal.
+- If a target is ALREADY MET on the evidence, say so in "description" and propose the next rung rather than silently continuing to program for it.
+- A target needing a quality the block can't reach in its length (an endurance or running goal inside a strength block) still gets a stated plan — a maintenance dose now, and what the next block should do — rather than being dropped.
+- Targets NEVER override §3 injuries/avoided exercises, the age rules or the near-PR deload rules. Where a target and a constraint collide, meet the constraint and say in "description" how the target is being approached around it.
 
 WEEKLY VOLUME: 10-20 hard sets per muscle group per week for hypertrophy; beginners 8-12; 50-64 bias to 10-14; 65+ 8-12. Never raise weekly volume more than ~20% between consecutive weeks.
 

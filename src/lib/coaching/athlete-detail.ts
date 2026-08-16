@@ -27,6 +27,7 @@ export type AthleteCoaching = {
     repRangeStyle: string | null;
     focusMuscleGroups: string[] | null;
     trainingQualities: string[] | null;
+    improvementFocus: string | null;
     bodyweightKg: number | null;
   };
   overrides: {
@@ -100,6 +101,7 @@ export async function buildAthleteCoaching(
       repRangeStyle: (p?.repRangeStyle as string | null) ?? null,
       focusMuscleGroups: (p?.focusMuscleGroups as string[] | null) ?? null,
       trainingQualities: (p?.trainingQualities as string[] | null) ?? null,
+      improvementFocus: (p?.improvementFocus as string | null) ?? null,
       bodyweightKg: (p?.bodyweightKg as number | null) ?? null,
     },
     overrides: {

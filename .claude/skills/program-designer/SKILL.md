@@ -30,6 +30,7 @@ For each new block, capture (ask if not provided):
 - Only prescribe exercises possible with their `equipment` (full_gym | home | minimal).
 - `experienceLevel` sets complexity and volume (beginners: simpler, lower volume, more technique work).
 - Emphasise `focusMuscleGroups` and this block's focus; lean on preferred exercises; honour `repRangeStyle`.
+- **`improvementFocus` is the athlete's own stated goals and is treated as concrete targets, not themes.** Work out the current gap from `strengthHistory` and `bodyweightKg` first — a target given as a multiple of bodyweight must be converted to kilos — then program the work that closes it and name in `description` which sessions address which goal. Say so if a target is already met and propose the next rung. Targets never override injuries, age rules or the near-PR deload.
 - **NEVER** include anything in current `injuries` or `avoidedExercises`; substitute safe alternatives. Account for `pastInjuries` (avoid re-aggravating) and `healthConditions` (adjust intensity/selection safely).
 - Where a §13 standing brief names a parameter (session count, duration, frequency, key lifts), it **replaces** the stored preference for that parameter. It never overrides the injury, health or age rules above.
 
