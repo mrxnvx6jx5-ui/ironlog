@@ -6,6 +6,7 @@ import { Button, Card, Link, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
 import type { MethodologySection } from "@/lib/coaching/methodology";
+import { isPrimaryAthlete } from "@/lib/coaching/primary-athlete";
 
 type Athlete = {
   userId: string;
@@ -82,7 +83,15 @@ export default function AdminCoachingPage() {
             <button
               key={a.userId}
               type="button"
-              onClick={() => router.push(`/admin/coaching/${encodeURIComponent(a.userId)}`)}
+              onClick={() =>
+                router.push(
+                  // The primary athlete has a fixed address; everyone else is
+                  // reached by id.
+                  isPrimaryAthlete(a.email)
+                    ? "/admin/coaching/hamish"
+                    : `/admin/coaching/${encodeURIComponent(a.userId)}`,
+                )
+              }
               style={{
                 display: "block", width: "100%", textAlign: "left", cursor: "pointer",
                 background: "var(--color-bg-page)", border: "var(--border-hairline)",
@@ -98,6 +107,7 @@ export default function AdminCoachingPage() {
                 {a.hasInjuries && <Tag tone="sunburn" size="sm">Injuries</Tag>}
                 {a.hasHealthConditions && <Tag tone="sunburn" size="sm">Health</Tag>}
                 {a.hasStandingBrief && <Tag tone="gumleaf" size="sm">Standing brief</Tag>}
+                {isPrimaryAthlete(a.email) && <Tag tone="ochre" size="sm">Primary</Tag>}
               </div>
               <div style={{ ...eyebrow, marginTop: "4px" }}>
                 {[
