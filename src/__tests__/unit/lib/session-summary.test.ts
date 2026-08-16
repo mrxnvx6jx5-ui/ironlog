@@ -29,6 +29,8 @@ describe("buildSessionSummary", () => {
       // the raw sum, so the header equals the cards beneath it — 1475 would be
       // truer arithmetic and wrong on screen.
       volumeKg: 1476,
+      totalVolumeKg: 1476,
+      warmupSets: 0,
       topLoad: 77.5,
     });
   });
@@ -131,5 +133,69 @@ describe("feedback", () => {
 
   it("is null when none was recorded", () => {
     expect(buildSessionSummary([SQUAT], [set()], new Map()).feedback).toBeNull();
+  });
+});
+
+describe("warm-up sets", () => {
+  const ramp = [
+    { exerciseId: "e1", setNumber: 1, reps: 5, load: 50, rpe: null, warmup: true },
+    { exerciseId: "e1", setNumber: 2, reps: 4, load: 60, rpe: null, warmup: true },
+  ];
+  const working = [
+    set({ setNumber: 1, load: 72.5 }),
+    set({ setNumber: 2, load: 72.5 }),
+  ];
+
+  it("keeps the ramp separate from the working sets", () => {
+    const s = buildSessionSummary([SQUAT], [...ramp, ...working], new Map());
+    expect(s.exercises[0].sets).toHaveLength(2);
+    expect(s.exercises[0].warmupSets.map((w) => `${w.reps}x${w.load}`)).toEqual(["5x50", "4x60"]);
+  });
+
+  it("counts only working sets in the set total", () => {
+    const s = buildSessionSummary([SQUAT], [...ramp, ...working], new Map());
+    // 4 rows logged, 2 of them a ramp.
+    expect(s.totals.sets).toBe(2);
+    expect(s.totals.warmupSets).toBe(2);
+  });
+
+  it("headlines working volume and offers the ramp-inclusive figure beside it", () => {
+    const s = buildSessionSummary([SQUAT], [...ramp, ...working], new Map());
+    expect(s.totals.volumeKg).toBe(725);            // 2 x 5 x 72.5
+    expect(s.totals.totalVolumeKg).toBe(725 + 490); // + 5x50 + 4x60
+  });
+
+  it("never lets a ramp set become a PB or move the top load", () => {
+    // A heavy-looking warm-up row must not beat the working sets.
+    const misleading = [
+      { exerciseId: "e1", setNumber: 1, reps: 1, load: 200, rpe: null, warmup: true },
+      set({ setNumber: 1, load: 72.5 }),
+    ];
+    const s = buildSessionSummary([SQUAT], misleading, new Map([["Back Squat", 100]]));
+    expect(s.exercises[0].topLoad).toBe(72.5);
+    expect(s.exercises[0].isPB).toBe(false);
+    expect(s.personalBests).toEqual([]);
+  });
+
+  it("does not let a ramp set inflate the estimated 1RM", () => {
+    const misleading = [
+      { exerciseId: "e1", setNumber: 1, reps: 10, load: 200, rpe: null, warmup: true },
+      set({ setNumber: 1, reps: 5, load: 72.5 }),
+    ];
+    const s = buildSessionSummary([SQUAT], misleading, new Map());
+    expect(s.exercises[0].estimated1RM).toBeLessThan(100);
+  });
+
+  it("does not count a ramp toward adherence", () => {
+    const s = buildSessionSummary([SQUAT], [...ramp, ...working], new Map());
+    expect(completionRatio(s, [SQUAT])).toEqual({ done: 2, programmed: 3, pct: 67 });
+  });
+
+  it("treats an absent flag as a working set, so existing history is unchanged", () => {
+    const legacy = [set({ setNumber: 1 }), set({ setNumber: 2 })];
+    const s = buildSessionSummary([SQUAT], legacy, new Map());
+    expect(s.totals.sets).toBe(2);
+    expect(s.totals.warmupSets).toBe(0);
+    expect(s.totals.totalVolumeKg).toBe(s.totals.volumeKg);
   });
 });

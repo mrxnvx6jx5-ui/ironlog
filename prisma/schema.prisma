@@ -203,6 +203,10 @@ model SetLog {
   reps         Int
   load         Float
   rpe          Float?
+  /// Ramp-up set rather than a working set. Warm-ups were previously dropped at
+  /// submit, so history held only working sets; every reader that measures
+  /// training (volume, PBs, adherence, prefill) must exclude them explicitly.
+  warmup       Boolean @default(false)
 
   workoutLog WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
   exercise   Exercise   @relation(fields: [exerciseId], references: [id])

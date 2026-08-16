@@ -17,7 +17,7 @@ type Payload = {
   notes: string | null;
   durationSeconds: number | null;
   energyKJ: number | null;
-  totals: { exercises: number; sets: number; reps: number; volumeKg: number; topLoad: number | null };
+  totals: { exercises: number; sets: number; reps: number; volumeKg: number; totalVolumeKg: number; warmupSets: number; topLoad: number | null };
   exercises: ExerciseSummary[];
   personalBests: string[];
   feedback: SummaryFeedback;
@@ -97,6 +97,9 @@ export default function WorkoutSummaryPage() {
 
             <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", margin: "var(--space-3) 0 var(--space-4)" }}>
               <Stat boxed label="Volume" value={`${data.totals.volumeKg.toLocaleString()}kg`} />
+              {data.totals.totalVolumeKg > data.totals.volumeKg && (
+                <Stat boxed label="Incl. warm-up" value={`${data.totals.totalVolumeKg.toLocaleString()}kg`} />
+              )}
               <Stat boxed label="Sets" value={data.completion.programmed > 0 ? `${data.completion.done}/${data.completion.programmed}` : String(data.totals.sets)} />
               <Stat boxed label="Duration" value={duration(data.durationSeconds)} />
               {data.energyKJ !== null && <Stat boxed label="Energy" value={`${data.energyKJ.toLocaleString()}kJ`} />}
@@ -119,6 +122,25 @@ export default function WorkoutSummaryPage() {
                     {ex.programmed.loadTarget ? ` @ ${ex.programmed.loadTarget}KG` : ""}
                   </div>
 
+                  {ex.warmupSets.length > 0 && (
+                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center", marginTop: "var(--space-2)" }}>
+                      <span style={{ ...eyebrow, marginRight: "2px" }}>RAMP</span>
+                      {ex.warmupSets.map((s) => (
+                        <span
+                          key={`w${s.setNumber}`}
+                          style={{
+                            fontFamily: "var(--font-mono)", fontSize: "12px",
+                            background: "transparent", border: "1px dashed var(--color-border-default)",
+                            borderRadius: "var(--radius-sm)", padding: "4px 8px",
+                            color: "var(--color-text-muted)", fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "var(--space-2)" }}>
                     {ex.sets.map((s) => (
                       <span
@@ -137,6 +159,7 @@ export default function WorkoutSummaryPage() {
 
                   <div style={{ ...muted, marginTop: "var(--space-2)" }}>
                     {ex.volumeKg > 0 ? `${ex.volumeKg.toLocaleString()}kg volume` : "Bodyweight"}
+                    {ex.totalVolumeKg > ex.volumeKg ? ` (${ex.totalVolumeKg.toLocaleString()}kg incl. ramp)` : ""}
                     {ex.estimated1RM ? ` · est 1RM ${ex.estimated1RM}kg` : ""}
                     {ex.isPB && ex.previousBest !== null ? ` · beat ${ex.previousBest}kg` : ""}
                   </div>

@@ -469,7 +469,7 @@ function LogWorkoutInner() {
     setSaving(true); setError(null);
     // Build the logged sets per section: rounds sections expand roundsCompleted ×
     // exercises; other sections use the ticked working sets.
-    const allSets: { exerciseId: string; setNumber: number; reps: number; load: number }[] = [];
+    const allSets: { exerciseId: string; setNumber: number; reps: number; load: number; warmup?: boolean }[] = [];
     for (const sec of sectionsFromSession(session)) {
       if (isRoundsType(sec.type)) {
         const r = sec.type === "interval" ? (sec.rounds ?? 0) : (roundsBySection[sec.key] ?? 0);
@@ -479,13 +479,25 @@ function LogWorkoutInner() {
         }
       } else {
         for (const ex of sec.exercises) {
-          (sets[ex.id] || []).filter((s) => s.done && !s.warmup).forEach((s, idx) =>
-            allSets.push({ exerciseId: ex.id, setNumber: idx + 1, reps: parseInt(s.reps) || 0, load: parseFloat(s.load) || 0 }));
+          // Warm-ups are recorded too now, flagged and numbered in their own
+          // sequence so a working set is still "set 1". Everything that measures
+          // training — volume, PBs, adherence, prefill — filters them out; the
+          // session summary is what they are recorded for.
+          let workIdx = 0;
+          let warmIdx = 0;
+          (sets[ex.id] || []).filter((s) => s.done).forEach((s) =>
+            allSets.push({
+              exerciseId: ex.id,
+              setNumber: s.warmup ? ++warmIdx : ++workIdx,
+              reps: parseInt(s.reps) || 0,
+              load: parseFloat(s.load) || 0,
+              warmup: s.warmup,
+            }));
         }
       }
     }
     const durationSeconds = liveDurationSeconds();
-    const volume = allSets.reduce((a, s) => a + s.reps * s.load, 0);
+    const volume = allSets.filter((s) => !s.warmup).reduce((a, s) => a + s.reps * s.load, 0);
     const res = await fetch("/api/sessions/log", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: session.id, sets: allSets, durationSeconds }),
@@ -864,7 +876,7 @@ function LogWorkoutInner() {
                       {s.exercises.map((ex) => (
                         <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--gap-inline)", padding: "3px 0", fontSize: "var(--text-label-size)" }}>
                           <span style={{ color: "var(--color-text-primary)" }}>{ex.name}</span>
-                          <span style={{ ...meta, flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}`}</span>
+                          <span style={{ ...meta, flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}${ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}`}</span>
                         </div>
                       ))}
                     </Card>

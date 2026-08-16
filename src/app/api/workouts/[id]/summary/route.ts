@@ -49,7 +49,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
   const log = data as unknown as LogRow;
 
   const [{ data: setRows, error: setErr }, { data: fbRows }] = await Promise.all([
-    db.from("SetLog").select("exerciseId, setNumber, reps, load, rpe").eq("workoutLogId", id),
+    db.from("SetLog").select("exerciseId, setNumber, reps, load, rpe, warmup").eq("workoutLogId", id),
     db
       .from("TrainingFeedback")
       .select("energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes")
@@ -71,6 +71,8 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
     const { data: history } = await db
       .from("SetLog")
       .select("load, exercise:Exercise!inner(name), workoutLog:WorkoutLog!inner(userId, date)")
+      // A ramp set is never a personal best.
+      .eq("warmup", false)
       .eq("workoutLog.userId", userId)
       .lt("workoutLog.date", log.date)
       .in("exercise.name", names);

@@ -90,6 +90,9 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
     db
       .from("SetLog")
       .select("reps, load, exercise:Exercise!inner(name), workoutLog:WorkoutLog!inner(sessionId, date, userId)")
+      // Adherence counts working sets against the prescription; warm-ups are
+      // not part of what was programmed.
+      .eq("warmup", false)
       .eq("workoutLog.userId", userId)
       .eq("exercise.name", name),
   ]);

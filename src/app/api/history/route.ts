@@ -7,6 +7,7 @@ type RawSet = {
   reps: number;
   load: number;
   rpe: number | null;
+  warmup?: boolean | null;
   exercise: { name: string } | null;
 };
 type RawFeedback = {
@@ -32,7 +33,7 @@ export const GET = authedRoute(async ({ userId, db }) => {
     .select(
       `id, date, notes,
        session:Session(name),
-       sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name)),
+       sets:SetLog(setNumber, reps, load, rpe, warmup, exercise:Exercise(name)),
        feedback:TrainingFeedback(energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes)`,
     )
     .eq("userId", userId)

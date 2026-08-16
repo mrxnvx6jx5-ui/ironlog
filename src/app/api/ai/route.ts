@@ -163,7 +163,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
       // close a prescription sits to the athlete's best.
       supabase
         .from("WorkoutLog")
-        .select("id, date, sets:SetLog(setNumber, reps, load, rpe, exercise:Exercise(name))")
+        .select("id, date, sets:SetLog(setNumber, reps, load, rpe, warmup, exercise:Exercise(name))")
         .eq("userId", userId)
         .order("date", { ascending: false })
         .limit(30),

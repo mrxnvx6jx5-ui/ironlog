@@ -12,6 +12,8 @@ const logSchema = z.object({
     reps: z.number().int().min(0),
     load: z.number().min(0),
     rpe: z.number().min(1).max(10).optional(),
+    /** Ramp-up rather than a working set. Readers that measure training exclude these. */
+    warmup: z.boolean().optional(),
   })),
 });
 
@@ -42,6 +44,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
         reps: set.reps,
         load: set.load,
         rpe: set.rpe ?? null,
+        warmup: set.warmup ?? false,
       })),
     );
     if (setsError) return serverError(setsError.message);

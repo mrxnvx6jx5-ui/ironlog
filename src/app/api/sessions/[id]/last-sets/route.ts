@@ -21,6 +21,8 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
   const { data, error } = await db
     .from("SetLog")
     .select(`exerciseId, setNumber, reps, load, workoutLogId, workoutLog:WorkoutLog!inner(date)`)
+    // Prefill is "what you last worked with" — a ramp set would drag it down.
+    .eq("warmup", false)
     .eq("workoutLog.userId", userId)
     .eq("workoutLog.sessionId", params.id);
 
