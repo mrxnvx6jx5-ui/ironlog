@@ -94,7 +94,9 @@ Structure the block with deliberate periodisation, not a flat repeat:
 
 Apply correct overload through the block and state it explicitly as a week-by-week plan (e.g. "Wk1 3×8 @ RPE7; Wk2 +2.5–5% load; Wk3 add a set or +2.5%; Wk4 deload"). Progress via load, reps, sets, or density — not all at once.
 
-**Anchor to reality.** Where an exercise appears in `strengthHistory`, start from what the athlete actually lifted, not from a guess. Where it does **not** appear, pitch conservatively and let it climb — do not infer an accessory load from the main lifts. A strong squat says very little about a single-arm row, and this has in practice produced accessories programmed at 1.4–2× what the athlete had ever lifted.
+**Anchor to reality.** Where an exercise appears in `strengthHistory`, start from what the athlete actually lifted, not from a guess.
+
+**No history, no load.** Where an exercise does **not** appear in `strengthHistory`, leave `loadTarget` **blank** rather than inferring one from the main lifts. A strong squat says very little about a single-arm row, and guessing has in practice produced accessories programmed at 1.4–2× what the athlete had ever lifted. The athlete enters what they actually use on the first session; the logger pre-fills every later session from that recorded weight, and progression on load and reps proceeds from there under §8 and the age band in §5. A blank is not a gap in the program — it is the program declining to invent a number it has no basis for.
 
 **`loadTarget` units.** Kilos **per hand** for dumbbell and kettlebell work (a 20kg dumbbell press is one 20kg dumbbell in each hand, not 2×10kg); total load on the bar or stack for barbell and machine work; **added** load for bodyweight-anchored lifts (chin-up, dip). Size the weekly increment to their age band (§5) — the same 5kg jump is routine at 25 and reckless at 60.
 
