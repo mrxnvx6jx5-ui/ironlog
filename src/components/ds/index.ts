@@ -7,6 +7,7 @@
      Button  — `danger` variant (status colours, not brand)
      Tag     — `success` / `danger` tones
      Input   — `Select`, which the guide does not define
+     Switch  — iOS-style toggle, which the guide does not define
 
    The brand guide defines no product UI, so anything above these primitives is
    IronLog's own composition. Keep new surfaces built from these parts rather
@@ -26,6 +27,9 @@ export type { LinkProps } from "./Link";
 
 export { Input, Select, labelStyle } from "./Input";
 export type { InputProps, SelectProps } from "./Input";
+
+export { Switch } from "./Switch";
+export type { SwitchProps } from "./Switch";
 
 export { Textarea } from "./Textarea";
 export type { TextareaProps } from "./Textarea";
