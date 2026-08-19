@@ -16,6 +16,11 @@ import {
   roleBadge, sectionsFromSession, youTubeId,
   type Exercise, type Section, type Session,
 } from "@/lib/workout/session-view";
+import {
+  checkpointSignature, describeProgress, hasLoggedWork, PROGRESS_VERSION, restoreSnapshot,
+  type SavedProgress,
+} from "@/lib/workout/progress";
+import { useSessionProgress, type SnapshotPayload } from "@/lib/workout/useSessionProgress";
 
 // Component state — not part of the shared view model.
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
@@ -79,6 +84,12 @@ function LogWorkoutInner() {
   // Exercise ids whose embedded video has been clicked to play (facade → iframe).
   const [videoPlaying, setVideoPlaying] = useState<Set<string>>(new Set());
 
+  // A checkpoint found in the database for this session — an earlier attempt
+  // that was interrupted. Offered on the start splash rather than applied
+  // silently: restoring sets the athlete didn't expect would be worse than
+  // asking. Cleared once resumed or discarded.
+  const [savedProgress, setSavedProgress] = useState<SavedProgress | null>(null);
+
   // Start splash + 5s countdown; completion summary; stop confirmation.
   const [started, setStarted] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -120,7 +131,11 @@ function LogWorkoutInner() {
       fetch(`/api/sessions/${sessionId}/last-sets`)
         .then(res => (res.ok ? res.json() : { lastByExercise: {} }))
         .catch(() => ({ lastByExercise: {} })),
-    ]).then(([data, last]) => {
+      // An interrupted attempt at this session, if there is one.
+      fetch(`/api/sessions/${sessionId}/progress`)
+        .then(res => (res.ok ? res.json() : { progress: null }))
+        .catch(() => ({ progress: null })),
+    ]).then(([data, last, draft]) => {
       if (!data) { router.push("/today"); return; }
       setSession(data);
       const lastByExercise: Record<string, LastSet[]> = last?.lastByExercise ?? {};
@@ -166,6 +181,9 @@ function LogWorkoutInner() {
       setSets(init);
       setRestByExercise(restInit);
       setRoundEx(roundExInit);
+      // Only offer a resume that would actually restore something.
+      const saved = draft?.progress as SavedProgress | null | undefined;
+      if (saved && hasLoggedWork(saved.state)) setSavedProgress(saved);
       setLoading(false);
     });
   }, [sessionId, router]);
@@ -245,10 +263,14 @@ function LogWorkoutInner() {
     if (inProgress) { setPendingLeave(dest); return; }
     router.push(dest);
   }
-  // Abandon the session without logging anything and go where the user intended.
+  // Step away without logging the workout as history. The checkpoint is
+  // refreshed on the way out and deliberately left in place, so the session is
+  // offered back for resuming rather than lost — this used to discard
+  // everything the athlete had done.
   function leaveWithoutSaving() {
     const dest = pendingLeave ?? "/today";
     setPendingLeave(null);
+    void saveProgressNow();
     router.push(dest);
   }
 
@@ -513,9 +535,14 @@ function LogWorkoutInner() {
       setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ, distanceKm });
       setWorkoutLogId(log.id);
       setShowFeedback(true); // stops the session timer (effect depends on showFeedback)
+      // The workout is real history now; the resume draft has done its job.
+      void clearProgress();
       setSaving(false);
     } else {
       try { const d = await res.json(); setError(d.error || "Failed to save"); } catch { setError("Failed to save"); }
+      // The submit failed, which is exactly when the checkpoint has to be
+      // current — the athlete may well close the tab on the error.
+      void saveProgressNow();
       setSaving(false);
     }
   }
@@ -644,6 +671,79 @@ function LogWorkoutInner() {
     );
   }
 
+  // Sections drive both the tabs and the autosave checkpoint. Derived above the
+  // loading gate because the checkpoint hook below it must run on every render,
+  // including the loading one — hooks can't sit after an early return.
+  const sections = session ? sectionsFromSession(session) : [];
+
+  // Crash-safe logging: the workout is written to the database each time an
+  // exercise or a section is completed, so an interrupted session can be picked
+  // up where it stopped instead of being lost. The signature is what makes that
+  // "on completion" rather than "on every keystroke" — see lib/workout/progress.
+  const progressSignature = checkpointSignature(sections, sets, sectionDone, roundsBySection);
+  // Kept in a ref, refreshed after each render: the checkpoint reads the
+  // snapshot when it saves, and reading the session clock during render isn't
+  // allowed (Date.now is impure).
+  const snapshotRef = useRef<(() => SnapshotPayload) | null>(null);
+  useEffect(() => {
+    snapshotRef.current = () => ({
+      state: {
+        version: PROGRESS_VERSION,
+        sets,
+        roundsBySection,
+        roundEx,
+        sectionDone,
+        addedIds: [...addedIds],
+        supersetGroups,
+      },
+      durationSeconds: liveDurationSeconds(),
+    });
+  });
+  const { saveState, saveNow: saveProgressNow, clear: clearProgress } = useSessionProgress({
+    sessionId,
+    enabled: inProgress,
+    signature: progressSignature,
+    snapshotRef,
+  });
+
+  /**
+   * Pick an interrupted session back up. The checkpoint is merged onto the
+   * freshly prefilled session rather than replacing it, so an exercise added to
+   * the template since the checkpoint keeps its prefill instead of disappearing.
+   * The countdown is skipped — the athlete is already warm — and the clock is
+   * wound back so the session duration stays honest.
+   */
+  function resumeSession() {
+    if (!savedProgress) return;
+    const restored = restoreSnapshot(savedProgress.state, sets);
+    if (!restored.restored) { setSavedProgress(null); return; }
+    setSets(restored.sets);
+    setRoundsBySection(restored.roundsBySection);
+    setRoundEx((prev) => ({ ...prev, ...restored.roundEx }));
+    setSectionDone(restored.sectionDone);
+    setSupersetGroups(restored.supersetGroups);
+    setAddedIds(new Set(savedProgress.state.addedIds ?? []));
+    // Restored group ids are "g0", "g1"…; keep the counter clear of them so a
+    // superset made after resuming doesn't collide with a restored one.
+    for (const gid of Object.keys(restored.supersetGroups)) {
+      const n = Number(gid.replace(/^g/, ""));
+      if (Number.isFinite(n)) groupSeq.current = Math.max(groupSeq.current, n + 1);
+    }
+    setSavedProgress(null);
+    primeAudio();
+    pausedMsRef.current = 0;
+    pauseStartRef.current = null;
+    setStartedAt(Date.now() - savedProgress.durationSeconds * 1000);
+    setStarted(true);
+  }
+
+  /** Discard the checkpoint and run the session from the top. */
+  function startFresh() {
+    setSavedProgress(null);
+    void clearProgress();
+    startSession();
+  }
+
   if (loading) return <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--color-text-muted)", fontFamily: "var(--font-body)" }}>Loading…</p></div>;
 
   const ratingKeys = [
@@ -654,7 +754,6 @@ function LogWorkoutInner() {
     { key: "difficulty", label: "Perceived difficulty" },
   ];
 
-  const sections = session ? sectionsFromSession(session) : [];
   const focusLine = session ? focusSummary(session.exercises) : "";
   const equipmentList = session ? equipmentSummary(session.exercises) : [];
   const currentTab = Math.min(activeTab, Math.max(0, sections.length - 1));
@@ -831,6 +930,18 @@ function LogWorkoutInner() {
         </div>
         {started && !showFeedback && (
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexShrink: 0 }}>
+            {/* Autosave state. Quiet by design — it only earns attention when a
+                save has failed, which is the one case the athlete can act on. */}
+            {saveState !== "idle" && (
+              <span
+                title={saveState === "error"
+                  ? "Couldn't save your progress — it'll retry as you complete the next exercise."
+                  : "Your progress is saved after each exercise and section."}
+                style={{ ...micro, whiteSpace: "nowrap", color: saveState === "error" ? "var(--color-status-danger)" : "var(--color-text-muted)" }}
+              >
+                {saveState === "saving" ? "SAVING…" : saveState === "saved" ? "SAVED" : "NOT SAVED"}
+              </span>
+            )}
             <div title="Session time" style={{ display: "flex", alignItems: "center", gap: "6px", color: paused ? "var(--color-status-danger)" : "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-body-sm-size)", fontVariantNumeric: "tabular-nums" }}>
               {formatTime(elapsed)}
             </div>
@@ -882,7 +993,23 @@ function LogWorkoutInner() {
                     </Card>
                   ))}
                 </div>
-                <Button variant="primary" size="lg" onClick={startSession}>Start session</Button>
+                {savedProgress ? (
+                  <Card tone="surface" padding="var(--space-4)" style={{ textAlign: "left", marginBottom: "var(--gap-inline)" }}>
+                    <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "6px" }}>UNFINISHED SESSION</div>
+                    <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", margin: "0 0 var(--gap-inline)", lineHeight: 1.4 }}>
+                      {(() => {
+                        const { sets: setCount, exercises: exCount } = describeProgress(savedProgress.state);
+                        return `You logged ${setCount} set${setCount === 1 ? "" : "s"}${exCount ? ` across ${exCount} completed exercise${exCount === 1 ? "" : "s"}` : ""} on ${new Date(savedProgress.updatedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} and didn't finish. Pick up where you left off?`;
+                      })()}
+                    </p>
+                    <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                      <Button variant="primary" onClick={resumeSession} style={{ flex: 1 }}>Resume session</Button>
+                      <Button variant="outline" onClick={startFresh} style={{ flex: 1 }}>Start over</Button>
+                    </div>
+                  </Card>
+                ) : (
+                  <Button variant="primary" size="lg" onClick={startSession}>Start session</Button>
+                )}
               </>
             ) : (
               <>
@@ -1010,12 +1137,15 @@ function LogWorkoutInner() {
             <h2 style={{ ...modalTitle, marginTop: "var(--space-2)" }}>Complete this session?</h2>
             <p style={modalBody}>
               You&apos;ve started this workout but haven&apos;t finished. Do you want to log and complete it now?
+              {saveState !== "error" && " Everything you've completed so far is saved, so you can come back to it."}
             </p>
             <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
               <Button variant="outline" onClick={() => setPendingLeave(null)} style={{ flex: 1 }}>Keep training</Button>
               <Button variant="primary" onClick={() => { setPendingLeave(null); doFinish(); }} disabled={saving} style={{ flex: 1 }}>Complete session</Button>
             </div>
-            <Button variant="ghost" fullWidth onClick={leaveWithoutSaving} style={{ color: "var(--color-status-danger)" }}>Leave without saving</Button>
+            {/* Leaves the checkpoint in place — the session isn't logged as
+                history, but it is offered back for resuming. */}
+            <Button variant="ghost" fullWidth onClick={leaveWithoutSaving} style={{ color: "var(--color-text-secondary)" }}>Finish later</Button>
           </Card>
         </div>
       )}

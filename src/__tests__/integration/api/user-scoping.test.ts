@@ -60,6 +60,11 @@ const VERIFIED_ELSEWHERE: Record<string, string> = {
     "Ownership is two-branched (Session.userId or Session.program.userId), which " +
     "PostgREST can't express as one filter, so it's checked after the fetch. " +
     "Proven by session-ownership.test.ts.",
+  "sessions/[id]/progress":
+    "Same two-branched session ownership, checked after the fetch by " +
+    "assertSessionOwner. The draft read itself IS scoped by userId — that, and " +
+    "the refusal of another athlete's session, are proven by " +
+    "session-progress.test.ts.",
 };
 
 const READ_ROUTES = findRoutes()
