@@ -20,6 +20,7 @@ model User {
   preferences      UserPreferences?
   scheduledSessions ScheduledSession[]
   freestyleSessions Session[]
+  sessionProgress   SessionProgress[]
 }
 
 model UserPreferences {
@@ -98,6 +99,7 @@ model Session {
   sections  WorkoutSection[]
   logs      WorkoutLog[]
   scheduled ScheduledSession[]
+  progress  SessionProgress[]
 }
 
 // A named, typed block within a session. reps = straight sets; superset =
@@ -210,6 +212,33 @@ model SetLog {
 
   workoutLog WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
   exercise   Exercise   @relation(fields: [exerciseId], references: [id])
+}
+
+// An in-flight workout, checkpointed to the database as the athlete completes
+// each exercise and each section. Deliberately NOT a partial WorkoutLog: a
+// half-finished WorkoutLog would be picked up by everything that measures
+// training (volume, PBs, adherence, last-set prefill), so the draft lives in
+// its own table and is deleted the moment the real WorkoutLog is written.
+//
+// `state` is the logger's snapshot — ticked sets, per-exercise reps/load,
+// completed rounds and sections — shaped by lib/workout/progress.ts. It is a
+// resume buffer, not history: nothing reads it except the logger.
+model SessionProgress {
+  id              String   @id @default(uuid())
+  userId          String
+  sessionId       String
+  state           Json
+  /// Elapsed session clock at the checkpoint, so a resumed session doesn't
+  /// restart its timer from zero.
+  durationSeconds Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sessionId])
+  @@index([userId, updatedAt])
 }
 
 model TrainingFeedback {
