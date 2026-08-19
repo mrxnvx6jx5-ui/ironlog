@@ -844,6 +844,10 @@ function LogWorkoutInner() {
         sectionDone,
         addedIds: [...addedIds],
         supersetGroups,
+        // Stand-ins are client-side until submit, so the checkpoint is the only
+        // record of them — without this a resumed session loses the swap and
+        // every set logged against it.
+        swaps,
       },
       durationSeconds: liveDurationSeconds(),
     });
@@ -871,6 +875,10 @@ function LogWorkoutInner() {
     setRoundEx((prev) => ({ ...prev, ...restored.roundEx }));
     setSectionDone(restored.sectionDone);
     setSupersetGroups(restored.supersetGroups);
+    // Bring back any travel-mode stand-ins, and the mode itself, so a resumed
+    // session looks like the one that was interrupted.
+    setSwaps(restored.swaps);
+    if (Object.keys(restored.swaps).length > 0) { setTravelMode(true); void ensureLibrary(); }
     setAddedIds(new Set(savedProgress.state.addedIds ?? []));
     // Restored group ids are "g0", "g1"…; keep the counter clear of them so a
     // superset made after resuming doesn't collide with a restored one.

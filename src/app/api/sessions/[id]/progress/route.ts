@@ -22,18 +22,56 @@ const setEntry = z.object({
 });
 
 /**
+ * An exercise the logger holds sets against: a real Exercise row, or a
+ * travel-mode stand-in, which exists only in the client until the workout is
+ * submitted and so is identified as `swap:<the id it replaces>`. Validating
+ * these as bare uuids rejected every checkpoint the moment travel mode was
+ * used — a 422 the athlete would only see as "NOT SAVED".
+ */
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const exerciseKey = z.string().regex(new RegExp(`^(swap:)?${UUID}$`, "i"), "not an exercise id");
+
+/** A travel-mode stand-in, as lib/workout/substitutions builds it. */
+const standIn = z.object({
+  id: exerciseKey,
+  name: z.string().max(120),
+  libraryExerciseId: z.string().uuid().nullable().optional(),
+  role: z.string().max(20).nullable(),
+  sectionId: z.string().max(64).nullable(),
+  order: z.number().int().min(0).max(999).optional(),
+  sets: z.number().int().min(0).max(30),
+  warmupSets: z.number().int().min(0).max(10).nullable(),
+  reps: z.string().max(20),
+  loadTarget: z.number().nullable(),
+  restSeconds: z.number().int().min(0).max(3600).nullable(),
+  supersetGroup: z.string().max(64).nullable(),
+  library: z
+    .object({
+      instructions: z.string().max(4000).nullable(),
+      videoUrl: z.string().max(500).nullable(),
+      category: z.string().max(40).nullable(),
+      equipment: z.string().max(40).nullable(),
+      muscleGroup: z.string().max(40).nullable(),
+    })
+    .nullable(),
+});
+
+/**
  * Bounded on every axis. This is athlete-supplied JSON going into a JSONB
  * column that is rewritten on a timer-ish cadence, so an unbounded body would
  * be a cheap way to fill the table.
  */
 const snapshotSchema = z.object({
   version: z.literal(PROGRESS_VERSION),
-  sets: z.record(z.string().uuid(), z.array(setEntry).max(60)),
+  sets: z.record(exerciseKey, z.array(setEntry).max(60)),
   roundsBySection: z.record(z.string().max(64), z.number().int().min(0).max(999)),
-  roundEx: z.record(z.string().uuid(), z.object({ reps: z.string().max(10), load: z.string().max(12) })),
+  roundEx: z.record(exerciseKey, z.object({ reps: z.string().max(10), load: z.string().max(12) })),
   sectionDone: z.record(z.string().max(64), z.boolean()),
   addedIds: z.array(z.string().uuid()).max(50),
-  supersetGroups: z.record(z.string().max(64), z.array(z.string().uuid()).max(12)),
+  supersetGroups: z.record(z.string().max(64), z.array(exerciseKey).max(12)),
+  // Keyed by the programmed exercise each stand-in replaces. Optional: drafts
+  // written before travel mode shipped have none.
+  swaps: z.record(z.string().uuid(), standIn).optional(),
 });
 
 const bodySchema = z.object({

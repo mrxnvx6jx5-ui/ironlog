@@ -98,6 +98,46 @@ describe("PUT /api/sessions/[id]/progress", () => {
     expect((await put({ state: snapshot(), durationSeconds: 999999 })).status).toBe(422);
   });
 
+  it("accepts a checkpoint containing travel-mode stand-ins", async () => {
+    // Regression: set keys were validated as bare uuids, but a stand-in is
+    // keyed `swap:<the id it replaces>` because it has no row until submit.
+    // Every checkpoint 422'd the moment travel mode was used, and the athlete
+    // saw only "NOT SAVED".
+    const standIn = {
+      id: `swap:${EX}`,
+      name: "Back Dumbbell Squat",
+      libraryExerciseId: "22222222-2222-4222-8222-222222222222",
+      role: "core",
+      sectionId: null,
+      order: 0,
+      sets: 5,
+      warmupSets: 3,
+      reps: "5",
+      loadTarget: null,
+      restSeconds: 180,
+      supersetGroup: null,
+      library: { instructions: null, videoUrl: null, category: "resistance", equipment: "dumbbell", muscleGroup: "quads" },
+    };
+    const res = await put({
+      state: snapshot({
+        sets: { [`swap:${EX}`]: [{ reps: "5", load: "40", done: true, warmup: false }] },
+        swaps: { [EX]: standIn },
+      }),
+      durationSeconds: 300,
+    });
+    expect(res.status).toBe(200);
+    const upsert = db.queriesFor("SessionProgress")[0].ops.find((op) => op.method === "upsert");
+    expect((upsert?.args[0] as { state: { swaps: unknown } }).state.swaps).toMatchObject({ [EX]: { name: "Back Dumbbell Squat" } });
+  });
+
+  it("still rejects a set key that is neither an exercise id nor a stand-in", async () => {
+    const res = await put({
+      state: snapshot({ sets: { "'; drop table": [{ reps: "5", load: "40", done: true, warmup: false }] } }),
+      durationSeconds: 0,
+    });
+    expect(res.status).toBe(422);
+  });
+
   it("accepts the same payload over POST, which is all sendBeacon can send", async () => {
     const res = await POST(jsonRequest({ state: snapshot(), durationSeconds: 60 }, { method: "POST" }), CONTEXT);
     expect(res.status).toBe(200);
