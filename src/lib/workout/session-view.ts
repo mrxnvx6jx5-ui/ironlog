@@ -8,7 +8,7 @@
  * be tested directly.
  */
 
-export type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
+export type Exercise = { id: string; name: string; role: string | null; sectionId: string | null; order?: number; sets: number; warmupSets: number | null; reps: string; loadTarget: number | null; restSeconds: number | null; supersetGroup: string | null; /** The library row it came from — null only on legacy rows. */ libraryExerciseId?: string | null; library: { instructions: string | null; videoUrl: string | null; category: string | null; equipment: string | null; muscleGroup: string | null } | null; };
 export type SessionSection = { id: string; name: string; type: string; timeCapSeconds: number | null; workSeconds: number | null; restSeconds: number | null; setsPerRound: number | null; roundRestSeconds: number | null; rounds: number | null; order: number };
 export type Section = { key: string; label: string; type?: string; timeCapSeconds?: number | null; workSeconds?: number | null; restSeconds?: number | null; setsPerRound?: number | null; roundRestSeconds?: number | null; rounds?: number | null; exercises: Exercise[] };
 export type Session = { id: string; name: string; exercises: Exercise[]; sections?: SessionSection[] };

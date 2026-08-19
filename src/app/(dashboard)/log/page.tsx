@@ -7,7 +7,7 @@ import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
-import { Button, Card, Tag } from "@/components/ds";
+import { Button, Card, Select, Switch, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow as meta, micro, sectionEyebrow as eyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
@@ -21,13 +21,54 @@ import {
   type SavedProgress,
 } from "@/lib/workout/progress";
 import { useSessionProgress, type SnapshotPayload } from "@/lib/workout/useSessionProgress";
+import { applySwaps, buildStandIn, findAlternatives, isSwapId, type LibraryItem } from "@/lib/workout/substitutions";
 
 // Component state — not part of the shared view model.
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
-type LibraryPick = { id: string; name: string; muscleGroup?: string | null; equipment?: string | null };
+type LibraryPick = { id: string; name: string; category: string; muscleGroup: string; equipment: string | null };
+
+/**
+ * Prefilled sets for one exercise: the warm-up ramp, then the working sets.
+ *
+ * Warm-ups are always program-based (history only records working sets).
+ * Ramped rather than repeated: reps come down as load goes up, so the last
+ * warm-up rehearses the working set instead of adding fatigue. Anchored to the
+ * working weight actually being attempted — the last recorded load where there
+ * is one, the program target otherwise — because a ramp to a number the athlete
+ * isn't lifting is no use.
+ *
+ * Working sets prefill from the last recorded performance when we have it
+ * (carrying forward any weight added last time), and from the program when we
+ * don't. Module-level because a travel-mode substitution needs exactly the same
+ * prefill as the initial load.
+ */
+function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
+  const progReps = ex.reps.split("-")[0];
+  const progLoad = ex.loadTarget?.toString() || "";
+  const recordedTop = recorded?.[0]?.load ?? null;
+  const rampTo = recordedTop && recordedTop > 0 ? recordedTop : ex.loadTarget ?? null;
+  const warm: SetEntry[] = warmupRamp(
+    leadReps(ex.reps) ?? 5,
+    rampTo,
+    cappedWarmupSets(ex.warmupSets, ex.sets),
+  ).map((w) => ({
+    reps: String(w.reps),
+    load: w.load !== null ? String(w.load) : "",
+    done: false,
+    warmup: true,
+  }));
+  const main: SetEntry[] = Array.from({ length: ex.sets }, (_, i) => {
+    if (recorded && recorded.length) {
+      const r = recorded[Math.min(i, recorded.length - 1)];
+      return { reps: String(r.reps), load: r.load ? String(r.load) : "", done: false, warmup: false };
+    }
+    return { reps: progReps, load: progLoad, done: false, warmup: false };
+  });
+  return [...warm, ...main];
+}
 
 function LogWorkoutInner() {
   const params = useSearchParams();
@@ -122,6 +163,15 @@ function LogWorkoutInner() {
   // a remove control (program exercises can't be deleted mid-workout).
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
 
+  // Travel mode: training away from your own gym, without the programmed kit.
+  // Off, the plan shows exactly what is programmed. On, each exercise offers
+  // library stand-ins that avoid the equipment you haven't got. A substitution
+  // applies to today's session only — it never edits the program.
+  const [travelMode, setTravelMode] = useState(false);
+  // Programmed exercise id -> the stand-in taking its place today. Client-side
+  // only until the workout is logged; see substitute().
+  const [swaps, setSwaps] = useState<Record<string, Exercise>>({});
+
   useEffect(() => {
     if (!sessionId) { router.push("/today"); return; }
     // Fetch the session template and the user's last recorded sets together, so
@@ -143,40 +193,9 @@ function LogWorkoutInner() {
       const restInit: Record<string, number> = {};
       const roundExInit: Record<string, { reps: string; load: string }> = {};
       data.exercises.forEach((ex: Exercise) => {
-        const progReps = ex.reps.split("-")[0];
-        const progLoad = ex.loadTarget?.toString() || "";
-        // Warm-ups are always program-based (history only records working sets).
-        // Ramped rather than repeated: reps come down as load goes up, so the
-        // last warm-up rehearses the working set instead of adding fatigue.
-        // Anchored to the working weight actually being attempted — the last
-        // recorded load where there is one, the program target otherwise —
-        // because a ramp to a number the athlete isn't lifting is no use.
-        const recordedTop = lastByExercise[ex.id]?.[0]?.load ?? null;
-        const rampTo = recordedTop && recordedTop > 0 ? recordedTop : ex.loadTarget ?? null;
-        const warm: SetEntry[] = warmupRamp(
-          leadReps(ex.reps) ?? 5,
-          rampTo,
-          cappedWarmupSets(ex.warmupSets, ex.sets),
-        ).map((w) => ({
-          reps: String(w.reps),
-          load: w.load !== null ? String(w.load) : "",
-          done: false,
-          warmup: true,
-        }));
-        // Working sets: prefill from last recorded performance when we have it
-        // (Rule 2 — carries forward any weight the user added last time),
-        // otherwise from the program (Rule 1 — first time this exercise runs).
-        const recorded = lastByExercise[ex.id];
-        const main: SetEntry[] = Array.from({ length: ex.sets }, (_, i) => {
-          if (recorded && recorded.length) {
-            const r = recorded[Math.min(i, recorded.length - 1)];
-            return { reps: String(r.reps), load: r.load ? String(r.load) : "", done: false, warmup: false };
-          }
-          return { reps: progReps, load: progLoad, done: false, warmup: false };
-        });
-        init[ex.id] = [...warm, ...main];
+        init[ex.id] = buildSetEntries(ex, lastByExercise[ex.id]);
         restInit[ex.id] = ex.restSeconds ?? DEFAULT_REST;
-        roundExInit[ex.id] = { reps: progReps, load: progLoad };
+        roundExInit[ex.id] = { reps: ex.reps.split("-")[0], load: ex.loadTarget?.toString() || "" };
       });
       setSets(init);
       setRestByExercise(restInit);
@@ -416,14 +435,22 @@ function LogWorkoutInner() {
     setSupersetGroups(prev => { const n = { ...prev }; delete n[gid]; return n; });
   }
 
+  /** Load the catalogue once; both the superset picker and travel mode need it. */
+  async function ensureLibrary(): Promise<LibraryPick[]> {
+    if (library) return library;
+    const res = await fetch("/api/library");
+    if (!res.ok) return [];
+    const d = await res.json().catch(() => ({}));
+    const list: LibraryPick[] = d.exercises ?? [];
+    setLibrary(list);
+    return list;
+  }
+
   async function openPicker(exId: string) {
     setPickerFor(exId);
     setPickerMode("session");
     setLibrarySearch("");
-    if (!library) {
-      const res = await fetch("/api/library");
-      if (res.ok) { const d = await res.json().catch(() => ({})); setLibrary(d.exercises ?? []); }
-    }
+    await ensureLibrary();
   }
 
   // Pull a new exercise from the library and superset it with the target. Note:
@@ -444,6 +471,98 @@ function LogWorkoutInner() {
     setRestByExercise(prev => ({ ...prev, [created.id]: created.restSeconds ?? DEFAULT_REST }));
     setAddedIds(prev => { const n = new Set(prev); n.add(created.id); return n; });
     makeSuperset(targetExId, created.id);
+  }
+
+  /**
+   * Turn travel mode on or off.
+   *
+   * Switching it off puts the programmed session back exactly as it was: every
+   * stand-in is dropped, so "not in travel mode" always means "what the program
+   * says", with nothing left behind from a session you decided against.
+   */
+  async function toggleTravelMode(next: boolean) {
+    setTravelMode(next);
+    setError(null);
+    if (next) { await ensureLibrary(); return; }
+    setSwaps({});
+  }
+
+  /**
+   * Stand a library exercise in for a programmed one, for today only. An empty
+   * `libraryExerciseId` puts the programmed exercise back.
+   *
+   * Nothing is written to the session here. The obvious implementation — create
+   * the substitute as a real Exercise row the moment it's picked — leaves a
+   * mess behind the first time someone swaps and then closes the tab: the row
+   * survives, the client's memory of *what it replaced* does not, and the next
+   * visit shows the barbell squat and its stand-in side by side. So the swap
+   * stays in the client, and rows are created at the end for the stand-ins that
+   * were actually trained (see materialiseSwaps).
+   */
+  function substitute(programmedId: string, libraryExerciseId: string) {
+    if (!session) return;
+    const programmed = session.exercises.find((e) => e.id === programmedId);
+    if (!programmed) return;
+    setError(null);
+
+    if (!libraryExerciseId) {
+      setSwaps((prev) => { const n = { ...prev }; delete n[programmedId]; return n; });
+      return;
+    }
+    const replacement = (library ?? []).find((l) => l.id === libraryExerciseId);
+    if (!replacement) return;
+
+    const standIn = buildStandIn(programmed, replacement);
+    setSwaps((prev) => ({ ...prev, [programmedId]: standIn }));
+    // Prefill it like any other exercise. No history to draw on — it's a
+    // different movement — so this is the program's reps with a blank load.
+    setSets((prev) => ({ ...prev, [standIn.id]: buildSetEntries(standIn) }));
+    setRestByExercise((prev) => ({ ...prev, [standIn.id]: standIn.restSeconds ?? DEFAULT_REST }));
+    setRoundEx((prev) => ({ ...prev, [standIn.id]: { reps: standIn.reps.split("-")[0], load: "" } }));
+  }
+
+  /**
+   * Turn the stand-ins that were actually trained into real Exercise rows, and
+   * return the id each temporary stand-in id maps to.
+   *
+   * Sets are logged against an exercise id, so a stand-in needs a row before
+   * its work can be recorded — logging a dumbbell squat against the barbell
+   * squat's id would put a lift into history that never happened. The rows are
+   * `ephemeral`: they count today and never join the program, the same
+   * mechanism a mid-workout superset partner already uses.
+   *
+   * Only stand-ins with logged sets get a row. Swapping an exercise and then
+   * not doing it should leave no trace.
+   */
+  async function materialiseSwaps(
+    trainedStandInIds: Set<string>,
+  ): Promise<{ ok: true; ids: Record<string, string> } | { ok: false; message: string }> {
+    if (!session) return { ok: true, ids: {} };
+    const ids: Record<string, string> = {};
+    for (const [programmedId, standIn] of Object.entries(swaps)) {
+      if (!trainedStandInIds.has(standIn.id)) continue;
+      const programmed = session.exercises.find((e) => e.id === programmedId);
+      const res = await fetch(`/api/sessions/${session.id}/exercises`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          libraryExerciseId: standIn.libraryExerciseId,
+          sectionId: programmed?.sectionId ?? null,
+          reps: standIn.reps,
+          sets: standIn.sets,
+          warmupSets: standIn.warmupSets ?? 0,
+          restSeconds: standIn.restSeconds,
+          role: standIn.role ?? "accessory",
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        return { ok: false, message: d.error || `Could not record ${standIn.name}.` };
+      }
+      const created: Exercise = await res.json();
+      ids[standIn.id] = created.id;
+    }
+    return { ok: true, ids };
   }
 
   // Remove a mid-workout addition (the DELETE endpoint refuses if it has logged
@@ -469,6 +588,21 @@ function LogWorkoutInner() {
 
   const isRoundsType = (t?: string) => t === "amrap" || t === "interval";
 
+  /**
+   * The session as it will be trained: stand-ins sitting in the slots of the
+   * exercises they replace. The plan, the exercise cards, what counts as
+   * remaining and what gets logged all go through this, so a swap is honoured
+   * everywhere or nowhere.
+   *
+   * Deliberately a function rather than a value computed once per render: as a
+   * shared render const it pulls the finish path — which reads the session
+   * clock — into the compiler's render-phase analysis, and reading a clock
+   * during render isn't allowed.
+   */
+  function trainedSession(from: Session): Session {
+    return { ...from, exercises: applySwaps(from.exercises, swaps) };
+  }
+
   // Working (non-warm-up) sets not yet ticked done. Rounds sections are "done"
   // when their timer finished or the user marked them complete.
   function remainingInSection(sec: Section): number {
@@ -477,7 +611,7 @@ function LogWorkoutInner() {
   }
   function remainingSets(): number {
     if (!session) return 0;
-    return sectionsFromSession(session).reduce((a, sec) => a + remainingInSection(sec), 0);
+    return sectionsFromSession(trainedSession(session)).reduce((a, sec) => a + remainingInSection(sec), 0);
   }
 
   function attemptFinish() {
@@ -490,9 +624,12 @@ function LogWorkoutInner() {
     setConfirmStop(false);
     setSaving(true); setError(null);
     // Build the logged sets per section: rounds sections expand roundsCompleted ×
-    // exercises; other sections use the ticked working sets.
+    // exercises; other sections use the ticked working sets. Built from the
+    // swapped view, so a travel-mode stand-in is what lands in history — never
+    // the programmed exercise the athlete didn't actually do.
     const allSets: { exerciseId: string; setNumber: number; reps: number; load: number; warmup?: boolean }[] = [];
-    for (const sec of sectionsFromSession(session)) {
+    const trained = trainedSession(session);
+    for (const sec of sectionsFromSession(trained)) {
       if (isRoundsType(sec.type)) {
         const r = sec.type === "interval" ? (sec.rounds ?? 0) : (roundsBySection[sec.key] ?? 0);
         for (const ex of sec.exercises) {
@@ -518,6 +655,16 @@ function LogWorkoutInner() {
         }
       }
     }
+    // Travel-mode stand-ins exist only in the client until here. Give the ones
+    // that were actually trained a real (ephemeral) row, then point their sets
+    // at it — so history records the movement performed, not the one programmed.
+    const trainedStandIns = new Set(allSets.map((s) => s.exerciseId).filter(isSwapId));
+    const created = await materialiseSwaps(trainedStandIns);
+    if (!created.ok) { setError(created.message); setSaving(false); return; }
+    for (const set of allSets) {
+      if (isSwapId(set.exerciseId)) set.exerciseId = created.ids[set.exerciseId] ?? set.exerciseId;
+    }
+
     const durationSeconds = liveDurationSeconds();
     const volume = allSets.filter((s) => !s.warmup).reduce((a, s) => a + s.reps * s.load, 0);
     const res = await fetch("/api/sessions/log", {
@@ -528,8 +675,8 @@ function LogWorkoutInner() {
       const log = await res.json();
       setRest(null);
       // Cardio-dominant session → estimate distance and use a higher MET.
-      const cardioNames = session.exercises.filter((e) => e.library?.category === "cardio").map((e) => e.name);
-      const isCardio = cardioNames.length > 0 && cardioNames.length >= session.exercises.length / 2;
+      const cardioNames = trained.exercises.filter((e) => e.library?.category === "cardio").map((e) => e.name);
+      const isCardio = cardioNames.length > 0 && cardioNames.length >= trained.exercises.length / 2;
       const energyKJ = estimateEnergyKJ({ sex: profile?.sex, bodyweightKg: profile?.bodyweightKg, durationSeconds, met: isCardio ? 8 : 5 });
       const distanceKm = isCardio ? estimateDistanceKm(cardioNames, durationSeconds) : 0;
       setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ, distanceKm });
@@ -671,10 +818,12 @@ function LogWorkoutInner() {
     );
   }
 
-  // Sections drive both the tabs and the autosave checkpoint. Derived above the
-  // loading gate because the checkpoint hook below it must run on every render,
-  // including the loading one — hooks can't sit after an early return.
-  const sections = session ? sectionsFromSession(session) : [];
+  // Sections drive the tabs, the exercise cards and the autosave checkpoint.
+  // Derived above the loading gate because the checkpoint hook below it must
+  // run on every render, including the loading one — hooks can't sit after an
+  // early return. Built from the swapped view, so travel-mode stand-ins are
+  // what gets rendered, counted and checkpointed.
+  const sections = session ? sectionsFromSession(trainedSession(session)) : [];
 
   // Crash-safe logging: the workout is written to the database each time an
   // exercise or a section is completed, so an interrupted session can be picked
@@ -695,6 +844,10 @@ function LogWorkoutInner() {
         sectionDone,
         addedIds: [...addedIds],
         supersetGroups,
+        // Stand-ins are client-side until submit, so the checkpoint is the only
+        // record of them — without this a resumed session loses the swap and
+        // every set logged against it.
+        swaps,
       },
       durationSeconds: liveDurationSeconds(),
     });
@@ -722,6 +875,10 @@ function LogWorkoutInner() {
     setRoundEx((prev) => ({ ...prev, ...restored.roundEx }));
     setSectionDone(restored.sectionDone);
     setSupersetGroups(restored.supersetGroups);
+    // Bring back any travel-mode stand-ins, and the mode itself, so a resumed
+    // session looks like the one that was interrupted.
+    setSwaps(restored.swaps);
+    if (Object.keys(restored.swaps).length > 0) { setTravelMode(true); void ensureLibrary(); }
     setAddedIds(new Set(savedProgress.state.addedIds ?? []));
     // Restored group ids are "g0", "g1"…; keep the counter clear of them so a
     // superset made after resuming doesn't collide with a restored one.
@@ -754,8 +911,16 @@ function LogWorkoutInner() {
     { key: "difficulty", label: "Perceived difficulty" },
   ];
 
-  const focusLine = session ? focusSummary(session.exercises) : "";
-  const equipmentList = session ? equipmentSummary(session.exercises) : [];
+  // Derived from the swapped view, so the focus and the kit list describe the
+  // session the athlete is actually about to do. `sections` is not here — the
+  // checkpoint needs it above the loading gate.
+  const trainedExercises = session ? trainedSession(session).exercises : [];
+  const focusLine = session ? focusSummary(trainedExercises) : "";
+  const equipmentList = session ? equipmentSummary(trainedExercises) : [];
+  // The programmed plan, before any stand-ins — what the travel-mode dropdowns
+  // hang off, since a swap is always expressed against its programmed slot.
+  const programmedSections = session ? sectionsFromSession(session) : [];
+  const libraryItems: LibraryItem[] = library ?? [];
   const currentTab = Math.min(activeTab, Math.max(0, sections.length - 1));
   const selectTab = (i: number) => {
     // Prompt when jumping ahead while the current section still has sets to log.
@@ -980,16 +1145,85 @@ function LogWorkoutInner() {
                   </div>
                 )}
 
+                {/* Travel mode. Off, the plan below is exactly what's
+                    programmed; on, every exercise offers stand-ins that don't
+                    need the kit you haven't got. */}
+                <Card tone="surface" padding="12px 14px" style={{ textAlign: "left", marginBottom: "var(--gap-inline)" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-3)" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "2px" }}>TRAVEL MODE</div>
+                      <p id="travel-mode-hint" style={{ ...micro, margin: 0, textTransform: "none", letterSpacing: 0 }}>
+                        {travelMode
+                          ? "Swap any exercise for one you can do with the kit that's here. Today only — your program doesn't change."
+                          : "Away from your gym? Turn this on to swap exercises for ones you can actually do."}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={travelMode}
+                      onChange={(next) => void toggleTravelMode(next)}
+                      label="Travel mode"
+                      describedBy="travel-mode-hint"
+                    />
+                  </div>
+                </Card>
+
                 <div style={{ textAlign: "left", marginBottom: "28px" }}>
-                  {sections.map((s) => (
+                  {(travelMode ? programmedSections : sections).map((s) => (
                     <Card key={s.key} tone="surface" padding="12px 14px" style={{ marginBottom: "var(--gap-inline)" }}>
                       <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "6px", textTransform: "uppercase" }}>{s.label}</div>
-                      {s.exercises.map((ex) => (
-                        <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--gap-inline)", padding: "3px 0", fontSize: "var(--text-label-size)" }}>
-                          <span style={{ color: "var(--color-text-primary)" }}>{ex.name}</span>
-                          <span style={{ ...meta, flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}${ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}`}</span>
-                        </div>
-                      ))}
+                      {s.exercises.map((ex) => {
+                        const swap = swaps[ex.id];
+                        // Alternatives are for the *programmed* exercise: the
+                        // list mustn't change just because a stand-in is picked.
+                        const alternatives = travelMode
+                          ? findAlternatives(
+                              {
+                                libraryExerciseId: ex.libraryExerciseId,
+                                name: ex.name,
+                                category: ex.library?.category ?? null,
+                                muscleGroup: ex.library?.muscleGroup ?? null,
+                                equipment: ex.library?.equipment ?? null,
+                              },
+                              libraryItems,
+                            )
+                          : [];
+                        return (
+                          <div key={ex.id} style={{ padding: travelMode ? "6px 0" : "3px 0", fontSize: "var(--text-label-size)" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--gap-inline)" }}>
+                              <span style={{ color: "var(--color-text-primary)" }}>
+                                {swap ? swap.name : ex.name}
+                                {swap && (
+                                  <span style={{ ...meta, display: "block" }}>instead of {ex.name}</span>
+                                )}
+                              </span>
+                              {/* The prescription is the programmed one — a
+                                  stand-in changes the movement, not the work. */}
+                              <span style={{ ...meta, flexShrink: 0 }}>{isRoundsType(s.type) ? `${ex.reps} reps` : `${ex.warmupSets ? `${ex.warmupSets}+` : ""}${ex.sets}×${ex.reps}${!swap && ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}`}</span>
+                            </div>
+                            {travelMode && (
+                              alternatives.length > 0 ? (
+                                <Select
+                                  aria-label={`Alternative for ${ex.name}`}
+                                  value={swap?.libraryExerciseId ?? ""}
+                                  onChange={(e) => substitute(ex.id, e.target.value)}
+                                  style={{ marginTop: "6px", fontSize: "var(--text-label-size)", padding: "8px 10px", paddingRight: "30px" }}
+                                >
+                                  <option value="">{ex.name} (as programmed)</option>
+                                  {alternatives.map((a) => (
+                                    <option key={a.exercise.id} value={a.exercise.id}>
+                                      {a.exercise.name} — {a.equipmentLabel}
+                                    </option>
+                                  ))}
+                                </Select>
+                              ) : (
+                                <p style={{ ...micro, margin: "6px 0 0", textTransform: "none", letterSpacing: 0 }}>
+                                  {library ? "No stand-in in the library for this one." : "Loading alternatives…"}
+                                </p>
+                              )
+                            )}
+                          </div>
+                        );
+                      })}
                     </Card>
                   ))}
                 </div>

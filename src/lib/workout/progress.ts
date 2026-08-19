@@ -11,7 +11,7 @@
  * template has since changed) are testable directly.
  */
 
-import type { Section } from "@/lib/workout/session-view";
+import type { Exercise, Section } from "@/lib/workout/session-view";
 
 /** Bumped when the snapshot shape changes; older drafts are then ignored. */
 export const PROGRESS_VERSION = 1;
@@ -35,6 +35,18 @@ export type ProgressSnapshot = {
   addedIds: string[];
   /** Session-local supersets: groupId -> ordered exercise ids. */
   supersetGroups: Record<string, string[]>;
+  /**
+   * Travel-mode stand-ins, by the programmed exercise each replaces.
+   *
+   * These have to be checkpointed like anything else. A stand-in exists only in
+   * the client until the workout is submitted, so without it a resumed session
+   * would come back as the programmed exercise with the stand-in's logged sets
+   * discarded — the exact loss this whole mechanism exists to prevent, hitting
+   * precisely the athlete who is away from their gym.
+   *
+   * Optional: drafts written before travel mode shipped simply have no swaps.
+   */
+  swaps?: Record<string, Exercise>;
 };
 
 /** A draft as the API returns it. */
@@ -152,6 +164,7 @@ export function restoreSnapshot(
   roundEx: Record<string, { reps: string; load: string }>;
   sectionDone: Record<string, boolean>;
   supersetGroups: Record<string, string[]>;
+  swaps: Record<string, Exercise>;
 } {
   const empty = {
     restored: false,
@@ -160,10 +173,23 @@ export function restoreSnapshot(
     roundEx: {},
     sectionDone: {},
     supersetGroups: {},
+    swaps: {},
   };
   if (!snapshot || snapshot.version !== PROGRESS_VERSION) return empty;
 
   const live = new Set(Object.keys(fresh));
+
+  // Travel-mode stand-ins are part of the session as trained, so they count as
+  // live and their sets survive like any other exercise's — they just aren't in
+  // the fresh prefill, because they only exist in the client. A stand-in whose
+  // programmed slot has since gone is dropped along with the slot.
+  const swaps: Record<string, Exercise> = {};
+  for (const [programmedId, standIn] of Object.entries(snapshot.swaps ?? {})) {
+    if (!live.has(programmedId) || !standIn?.id) continue;
+    swaps[programmedId] = standIn;
+    live.add(standIn.id);
+  }
+
   const sets: ProgressSets = { ...fresh };
   for (const [exId, entries] of Object.entries(snapshot.sets ?? {})) {
     if (live.has(exId) && Array.isArray(entries) && entries.length > 0) sets[exId] = entries;
@@ -188,5 +214,6 @@ export function restoreSnapshot(
     roundEx,
     sectionDone: { ...(snapshot.sectionDone ?? {}) },
     supersetGroups,
+    swaps,
   };
 }

@@ -216,3 +216,51 @@ describe("restoreSnapshot", () => {
     expect(restoreSnapshot(null, fresh)).toMatchObject({ restored: false, sets: fresh });
   });
 });
+
+/**
+ * Travel mode and crash-safety have to work together, and the failure is silent
+ * if they don't: a stand-in exists only in the client until the workout is
+ * submitted, so it is never in the fresh prefill. Treated like any other
+ * unknown id it would be filtered out on restore, and the athlete who swapped
+ * an exercise and then lost their phone would get the programmed exercise back
+ * with their logged sets gone.
+ */
+describe("restoreSnapshot with travel-mode stand-ins", () => {
+  const fresh: ProgressSets = { squat: [set()], bench: [set()] };
+  const standIn: Exercise = { ...ex("swap:squat"), name: "Back Dumbbell Squat", libraryExerciseId: "lib-1" };
+  const draft = snapshot({
+    sets: { "swap:squat": [set({ done: true, load: "40" })], bench: [set({ done: true })] },
+    swaps: { squat: standIn },
+  });
+
+  it("brings the stand-in back", () => {
+    expect(restoreSnapshot(draft, fresh).swaps).toEqual({ squat: standIn });
+  });
+
+  it("keeps the sets logged against it — the whole point of checkpointing", () => {
+    const r = restoreSnapshot(draft, fresh);
+    expect(r.sets["swap:squat"]).toEqual([set({ done: true, load: "40" })]);
+  });
+
+  it("leaves the replaced exercise's own prefill alone", () => {
+    // The programmed squat is still in the session; the swap sits over it.
+    expect(restoreSnapshot(draft, fresh).sets.squat).toEqual(fresh.squat);
+  });
+
+  it("drops a stand-in whose programmed slot has gone from the session", () => {
+    const r = restoreSnapshot(draft, { bench: [set()] });
+    expect(r.swaps).toEqual({});
+    expect(r.sets["swap:squat"]).toBeUndefined();
+  });
+
+  it("restores a draft written before travel mode existed", () => {
+    const old = snapshot({ sets: { squat: [set({ done: true })] } });
+    expect(restoreSnapshot(old, fresh).swaps).toEqual({});
+  });
+
+  it("counts a stand-in's logged sets as work worth resuming", () => {
+    expect(hasLoggedWork(draft)).toBe(true);
+    const untouched = snapshot({ sets: { "swap:squat": [set()] }, swaps: { squat: standIn } });
+    expect(hasLoggedWork(untouched)).toBe(false);
+  });
+});

@@ -10,6 +10,11 @@ const bodySchema = z.object({
   sets: z.number().int().min(1).max(30).default(3),
   loadTarget: z.number().nullable().optional(),
   restSeconds: z.number().int().min(0).max(3600).nullable().optional(),
+  // Carried over when a travel-mode stand-in takes a programmed exercise's
+  // place: the movement changes, the prescription shouldn't. Both default to
+  // what a plain mid-workout addition has always got.
+  warmupSets: z.number().int().min(0).max(10).optional(),
+  role: z.enum(["warmup", "core", "accessory"]).optional(),
 });
 
 /**
@@ -52,6 +57,8 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       libraryExerciseId: body.data.libraryExerciseId,
       name: lib.name as string,
       sets: body.data.sets,
+      warmupSets: body.data.warmupSets ?? 0,
+      role: body.data.role ?? "accessory",
       reps: body.data.reps.trim(),
       loadTarget: body.data.loadTarget ?? null,
       restSeconds: body.data.restSeconds ?? null,
