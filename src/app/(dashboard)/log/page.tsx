@@ -22,6 +22,9 @@ import {
 } from "@/lib/workout/progress";
 import { useSessionProgress, type SnapshotPayload } from "@/lib/workout/useSessionProgress";
 import { applySwaps, buildStandIn, findAlternatives, isSwapId, type LibraryItem } from "@/lib/workout/substitutions";
+import { completesRestGroup, restSecondsFor, shouldStartRest, supersetPeers } from "@/lib/workout/supersets";
+import { describeSets, workoutOverview } from "@/lib/workout/overview";
+import { useStoredFlag } from "@/lib/useStoredFlag";
 
 // Component state — not part of the shared view model.
 type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
@@ -122,6 +125,16 @@ function LogWorkoutInner() {
   const [rest, setRest] = useState<Rest | null>(null);
   // Which exercise's "how to" panel is expanded.
   const [infoOpen, setInfoOpen] = useState<string | null>(null);
+
+  // Exercise videos are off by default: on a phone the embed is the tallest
+  // thing on the card, and most of the time you already know the movement.
+  // Remembered per device — a preference about this screen, not this athlete.
+  const [showVideos, setShowVideos] = useStoredFlag("ironlog:show-videos", false);
+
+  // The "what's left" overlay, and the scroll position to put the athlete back
+  // at when they close it.
+  const [showOverview, setShowOverview] = useState(false);
+  const overviewReturnY = useRef(0);
   // Exercise ids whose embedded video has been clicked to play (facade → iframe).
   const [videoPlaying, setVideoPlaying] = useState<Set<string>>(new Set());
 
@@ -332,21 +345,62 @@ function LogWorkoutInner() {
     });
   }
 
+  /**
+   * Open and close the "what's left" overlay.
+   *
+   * The point of it is to answer a question without costing the athlete their
+   * place, so the scroll position is captured on the way in and restored on the
+   * way out. The overlay scrolls itself and contains its overscroll, so a flick
+   * through the remaining work never scrolls the workout underneath.
+   */
+  function openOverview() {
+    overviewReturnY.current = typeof window === "undefined" ? 0 : window.scrollY;
+    setShowOverview(true);
+  }
+  function closeOverview() {
+    setShowOverview(false);
+    if (typeof window === "undefined") return;
+    // After paint, so the workout is laid out again before we scroll it.
+    const y = overviewReturnY.current;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }
+
+  /**
+   * Begin the rest countdown for the work just finished, with the bell.
+   *
+   * For a superset that's the whole block, and the block rests for the longest
+   * of its parts — a pair of a 90s lift and a 60s accessory needs 90, and
+   * taking whichever movement happened to be ticked last would make the rest
+   * depend on the order the athlete worked through the round.
+   */
+  function startRest(exIds: string[]) {
+    if (exIds.length === 0) return;
+    primeAudio();
+    const total = restSecondsFor(exIds, restByExercise, DEFAULT_REST);
+    if (total > 0) {
+      playRestStart();
+      setRest({ exId: exIds[0], remaining: total, total });
+    }
+  }
+
+  /** The exercises that rest together with this one — itself, if it's alone. */
+  const restGroupFor = (exId: string) => restPeers[exId] ?? [exId];
+
+  /**
+   * Tick a set done (or undo it).
+   *
+   * The rest decision is made on the sets as they will be, not as they were —
+   * and for a superset it waits for the whole round. Ticking the first movement
+   * of a pair used to start the countdown while the athlete was still walking
+   * to the second, so the bell rang mid-round and the timer was worth ignoring.
+   */
   function toggleSet(exId: string, i: number) {
-    setSets(prev => {
-      const wasDone = prev[exId][i].done;
-      const nextDone = !wasDone;
-      // Ticking a set off completing it starts the rest timer.
-      if (nextDone) {
-        primeAudio();
-        const total = restByExercise[exId] ?? DEFAULT_REST;
-        if (total > 0) {
-          playRestStart();
-          setRest({ exId, remaining: total, total });
-        }
-      }
-      return { ...prev, [exId]: prev[exId].map((s, j) => j === i ? { ...s, done: nextDone } : s) };
-    });
+    const current = sets[exId] ?? [];
+    if (!current[i]) return;
+    const nextDone = !current[i].done;
+    const next = { ...sets, [exId]: current.map((s, j) => (j === i ? { ...s, done: nextDone } : s)) };
+    setSets(next);
+    if (nextDone && shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
   }
 
   function setExerciseRest(exId: string, seconds: number) {
@@ -389,11 +443,9 @@ function LogWorkoutInner() {
       for (const id of exIds) next[id] = (prev[id] || []).map(s => (s.warmup ? s : { ...s, done }));
       return next;
     });
-    if (done && exIds.length) {
-      primeAudio();
-      const total = restByExercise[exIds[0]] ?? DEFAULT_REST;
-      if (total > 0) { playRestStart(); setRest({ exId: exIds[0], remaining: total, total }); }
-    }
+    // Same rule as a single tick: finishing one movement of a superset isn't
+    // the end of the round, so it isn't the start of the rest.
+    if (done && completesRestGroup(exIds, restPeers)) startRest(restGroupFor(exIds[0]));
   }
   const allWorkingDone = (exIds: string[]) =>
     exIds.length > 0 && exIds.every(id => {
@@ -720,7 +772,7 @@ function LogWorkoutInner() {
     }
     return (
       <div style={{ marginBottom: "var(--gap-inline)" }}>
-        {video && ytId && (
+        {video && ytId && showVideos && (
           <div style={{ position: "relative", width: "100%", paddingBottom: "56.25%", height: 0, borderRadius: "var(--radius-sm)", overflow: "hidden", marginBottom: "var(--space-2)", background: "var(--bark-950)" }}>
             {playing ? (
               <iframe
@@ -746,6 +798,21 @@ function LogWorkoutInner() {
           </div>
         )}
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+          {/* Videos are off by default to keep the card short on a phone. The
+              control sits in the row that already exists rather than adding one,
+              and it's a single session-wide preference — "videos", not "this
+              video" — so it can't leave the athlete wondering which it flipped. */}
+          {video && ytId && (
+            <button
+              type="button"
+              onClick={() => setShowVideos(!showVideos)}
+              aria-pressed={showVideos}
+              title={showVideos ? "Hide videos on every exercise" : "Show videos on every exercise"}
+              style={howtoPill}
+            >
+              {showVideos ? "Hide videos" : "Show videos"}
+            </button>
+          )}
           {video && !ytId && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>Watch video →</a>}
           {instr && <button type="button" onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to" : "How to perform"}</button>}
         </div>
@@ -824,6 +891,13 @@ function LogWorkoutInner() {
   // early return. Built from the swapped view, so travel-mode stand-ins are
   // what gets rendered, counted and checkpointed.
   const sections = session ? sectionsFromSession(trainedSession(session)) : [];
+
+  // Which exercises rest together. A superset rests at the end of the round,
+  // and the grouping isn't visible from a set-tick alone — see lib/workout/supersets.
+  const restPeers = supersetPeers(sections, supersetGroups);
+
+  // What's left, for the overlay and the count on the button that opens it.
+  const overview = workoutOverview(sections, sets, sectionDone);
 
   // Crash-safe logging: the workout is written to the database each time an
   // exercise or a section is completed, so an interrupted session can be picked
@@ -1316,10 +1390,18 @@ function LogWorkoutInner() {
                 {showTimer && <RoundTimer initial={timerInitial} />}
               </div>
             )}
-            {/* Section tabs — switching only changes what's shown; timers keep running. */}
-            {sections.length > 1 && (
+            {/* Section tabs — switching only changes what's shown; timers keep
+                running. The overview sits at the head of the same row rather
+                than in a row of its own: it's always reachable without costing
+                a strip of a phone screen. */}
+            {sections.length > 0 && (
               <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "14px", paddingBottom: "var(--space-1)" }}>
-                {sections.map((s, i) => {
+                <button type="button" onClick={openOverview}
+                  title="See what's left in the workout"
+                  style={{ flexShrink: 0, padding: "8px 14px", borderRadius: "var(--radius-full)", border: "1px solid var(--color-brand-secondary)", background: "transparent", color: "var(--color-brand-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", transition: "var(--transition-colors)" }}>
+                  WHAT&apos;S LEFT{overview.remaining > 0 ? ` · ${overview.remaining}` : ""}
+                </button>
+                {sections.length > 1 && sections.map((s, i) => {
                   const rem = remainingInSection(s);
                   const active = i === currentTab;
                   const status = rem === 0 ? "✓" : isRoundsType(s.type) ? "•" : `· ${rem}`;
@@ -1346,6 +1428,62 @@ function LogWorkoutInner() {
           </>
         )}
       </div>
+
+      {/* What's left in the workout. A layer over the session rather than a
+          trip through it — closing puts the athlete back exactly where they
+          were, which is the whole reason it exists. Read-only on purpose: it
+          answers a question, it doesn't move you. */}
+      {showOverview && (
+        <div style={scrim(60)} onClick={closeOverview}>
+          <Card
+            onClick={(e) => e.stopPropagation()}
+            padding="0"
+            style={{ maxWidth: "460px", width: "100%", maxHeight: "82vh", display: "flex", flexDirection: "column", boxShadow: "var(--shadow-md)" }}
+          >
+            <div style={{ padding: "var(--space-4) var(--space-4) var(--space-3)", borderBottom: "var(--border-hairline)" }}>
+              <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>WHAT&apos;S LEFT</div>
+              <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
+                {overview.remaining === 0
+                  ? "Everything's logged"
+                  : `${overview.remaining} set${overview.remaining === 1 ? "" : "s"} to go`}
+              </h2>
+              <p style={{ ...meta, margin: 0 }}>{describeSets(overview.done, overview.total)} · {formatTime(elapsed)} ELAPSED</p>
+            </div>
+
+            <div style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "var(--space-3) var(--space-4)", flex: 1 }}>
+              {overview.sections.map((s) => {
+                const current = s.key === overview.currentSectionKey;
+                return (
+                  <div key={s.key} style={{ marginBottom: "var(--gap-inline)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--space-2)" }}>
+                      <span style={{ ...eyebrow, color: current ? "var(--color-brand-accent)" : "var(--color-text-muted)", textTransform: "uppercase" }}>
+                        {s.label}{current ? " · HERE" : ""}
+                      </span>
+                      <span style={{ ...meta, flexShrink: 0, color: s.complete ? "var(--color-status-success)" : "var(--color-text-secondary)" }}>
+                        {s.complete ? "DONE" : s.rounds ? "NOT MARKED DONE" : `${s.total - s.done} LEFT`}
+                      </span>
+                    </div>
+                    {s.exercises.map((e) => (
+                      <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", padding: "3px 0", fontSize: "var(--text-label-size)" }}>
+                        <span style={{ color: e.complete ? "var(--color-text-muted)" : "var(--color-text-primary)", textDecoration: e.complete ? "line-through" : "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {e.name}
+                        </span>
+                        <span style={{ ...meta, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+                          {s.rounds ? (s.complete ? "✓" : "—") : `${e.done}/${e.total}`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ padding: "var(--space-3) var(--space-4) var(--space-4)", borderTop: "var(--border-hairline)" }}>
+              <Button variant="primary" fullWidth onClick={closeOverview}>Back to my set</Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Confirm finishing with sets remaining */}
       {confirmStop && (
