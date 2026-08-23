@@ -117,3 +117,56 @@ export function normaliseConfig(cfg: Partial<TimerConfig>): TimerConfig {
     roundRest: Math.max(0, Math.round(merged.roundRest) || 0),
   };
 }
+
+/** Seconds of work + between-set rest in one round. */
+export function roundDuration(cfg: TimerConfig): number {
+  return cfg.sets * cfg.work + (cfg.sets - 1) * cfg.rest;
+}
+
+/**
+ * Seconds a full run takes, end to end.
+ *
+ * The gaps are one fewer than the rounds — the timer finishes on the last
+ * round's work, it does not rest afterwards.
+ */
+export function totalDuration(cfg: TimerConfig): number {
+  return cfg.rounds * roundDuration(cfg) + (cfg.rounds - 1) * roundGap(cfg);
+}
+
+/**
+ * Seconds already spent in the run.
+ *
+ * Derived from the state rather than counted, so it survives a pause, a resume
+ * and a config edit between the two. Everything before the current phase is
+ * whole; the current phase contributes the part already served.
+ */
+export function elapsedSeconds(s: TimerState, cfg: TimerConfig): number {
+  if (s.phase === "idle") return 0;
+  if (s.phase === "done") return totalDuration(cfg);
+
+  const roundLen = roundDuration(cfg);
+  const gap = roundGap(cfg);
+  // Rounds already finished, each followed by its gap — in `roundrest` the
+  // current round is finished too, and the gap is the phase being served.
+  const finished = s.round - 1;
+  let done = finished * (roundLen + gap);
+
+  if (s.phase === "roundrest") return done + roundLen + (gap - s.remaining);
+
+  // Sets already finished in this round, each with its trailing rest.
+  done += (s.set - 1) * (cfg.work + cfg.rest);
+  if (s.phase === "rest") return done + cfg.work + (cfg.rest - s.remaining);
+  return done + (cfg.work - s.remaining);
+}
+
+/** Seconds left until the run finishes. Never negative, even mid-config-edit. */
+export function remainingSeconds(s: TimerState, cfg: TimerConfig): number {
+  return Math.max(0, totalDuration(cfg) - elapsedSeconds(s, cfg));
+}
+
+/** Fraction of the run completed, 0–1. */
+export function progressFraction(s: TimerState, cfg: TimerConfig): number {
+  const total = totalDuration(cfg);
+  if (total <= 0) return s.phase === "done" ? 1 : 0;
+  return Math.min(1, Math.max(0, elapsedSeconds(s, cfg) / total));
+}
