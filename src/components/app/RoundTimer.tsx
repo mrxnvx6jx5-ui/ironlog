@@ -8,8 +8,12 @@ import {
   idleState,
   nextState,
   normaliseConfig,
+  progressFraction,
+  remainingSeconds,
   roundGapIsPlainRest,
   startState,
+  totalDuration,
+  TIMER_DEFAULTS,
   type Phase,
   type TimerConfig,
   type TimerState,
@@ -17,23 +21,31 @@ import {
 
 export type { TimerConfig };
 
+/** m:ss, or h:mm:ss once a run passes the hour — totals get long. */
 function fmt(s: number): string {
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, "0")}`;
+  const total = Math.max(0, Math.round(s));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
+  return `${h > 0 ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`;
 }
 
 const PHASE_LABEL: Record<Phase, string> = {
   idle: "Ready", work: "WORK", rest: "Rest", roundrest: "Round rest", done: "Done",
 };
 // Colour carries the phase — this system uses colour where a product would use
-// an icon. Moss for go, Ochre for the short rest, Eucalypt for the long one.
+// an icon. Moss for go, Eucalypt for the rests, Clay when the clock is stopped.
+// Both rests sit in the same blue-green family so "not working" reads at a
+// glance, with the longer round gap taking the darker sibling.
 const PHASE_COLOR: Record<Phase, string> = {
   idle: "var(--color-text-muted)",
   work: "var(--color-status-success)",
-  rest: "var(--color-brand-primary)",
-  roundrest: "var(--color-brand-secondary)",
+  rest: "var(--color-brand-secondary)",
+  roundrest: "var(--color-brand-secondary-hover)",
   done: "var(--color-bg-inverse)",
 };
+const PAUSED_COLOR = "var(--color-status-danger)";
 
 function transitionSound(from: Phase, to: Phase) {
   if (to === "roundrest" || (from === "work" && to === "done")) { playRoundEnd(); return; }
@@ -41,10 +53,26 @@ function transitionSound(from: Phase, to: Phase) {
   if (from === "work" && to === "rest") { playRestStart(); return; }
 }
 
+type FieldKey = keyof TimerConfig;
+type Field = { key: FieldKey; label: string; min: number; max: number; step: number };
+
+const FIELDS: Field[] = [
+  { key: "work", label: "Work (s)", min: 5, max: 3600, step: 5 },
+  { key: "rest", label: "Rest (s)", min: 0, max: 3600, step: 5 },
+  { key: "sets", label: "Sets/round", min: 1, max: 50, step: 1 },
+  { key: "rounds", label: "Rounds", min: 1, max: 50, step: 1 },
+  { key: "roundRest", label: "Round rest (s)", min: 0, max: 3600, step: 5 },
+];
+
 export default function RoundTimer({ initial, onComplete }: { initial?: Partial<TimerConfig>; onComplete?: () => void }) {
   const [cfg, setCfg] = useState<TimerConfig>(() => normaliseConfig(initial ?? {}));
   const [st, setSt] = useState<TimerState>(idleState);
   const [running, setRunning] = useState(false);
+  // Raw text for whichever field is being typed in. Without it, clamping on
+  // every keystroke made the fields impossible to clear: backspacing the last
+  // digit snapped straight back to the minimum, so changing 30 to 45 meant
+  // selecting the number first. The draft is settled on blur.
+  const [drafts, setDrafts] = useState<Partial<Record<FieldKey, string>>>({});
   const stRef = useRef(st);
   const cfgRef = useRef(cfg);
   useEffect(() => { stRef.current = st; }, [st]);
@@ -84,49 +112,130 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   }
   function reset() {
     setRunning(false);
+    setDrafts({});
     setSt(idleState());
   }
 
   const idle = st.phase === "idle" || st.phase === "done";
+  const paused = !running && !idle;
+  // Config stays editable whenever the clock is stopped, pause included — a
+  // work interval set ten seconds too short is worth fixing without throwing
+  // away the rounds already banked.
+  const editable = !running;
+  const panelColor = idle ? "var(--color-bg-surface)" : paused ? PAUSED_COLOR : PHASE_COLOR[st.phase];
+  const barColor = idle ? "var(--color-text-muted)" : paused ? PAUSED_COLOR : PHASE_COLOR[st.phase];
+  const total = totalDuration(cfg);
+  // Before the first start the whole session is still ahead; after it finishes
+  // nothing is.
+  const left = st.phase === "idle" ? total : remainingSeconds(st, cfg);
+  const pct = Math.round(progressFraction(st, cfg) * 100);
+  const phaseLabel = paused
+    ? "PAUSED"
+    : (st.phase === "roundrest" && roundGapIsPlainRest(cfg) ? "Rest" : PHASE_LABEL[st.phase]).toUpperCase();
 
-  const numField = (label: string, key: keyof TimerConfig, min: number, max: number, step = 5) => (
-    <div style={{ flex: "1 1 90px" }}>
-      <label style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginBottom: "var(--space-1)" }}>{label}</label>
-      <input type="number" min={min} max={max} step={step} value={cfg[key]} disabled={!idle}
-        onChange={(e) => setCfg((c) => ({ ...c, [key]: Math.max(min, Math.min(max, Number(e.target.value) || 0)) }))}
-        style={{ width: "100%", padding: "10px 12px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--color-text-primary)", boxSizing: "border-box", background: idle ? "var(--color-bg-page)" : "var(--color-bg-sunken)", outline: "none", transition: "var(--transition-colors)" }} />
+  function commit(key: FieldKey, raw: string, { clamp }: { clamp: boolean }) {
+    const field = FIELDS.find((f) => f.key === key)!;
+    const n = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(n)) return;
+    const rounded = Math.round(n);
+    // Mid-type only the ceiling is enforced. Pulling a half-typed "4" up to a
+    // minimum of 5 is exactly what made these fields fight the user; the floor
+    // is applied on blur, once they have finished typing.
+    if (!clamp) {
+      if (rounded < field.min) return;
+      setCfg((c) => ({ ...c, [key]: Math.min(field.max, rounded) }));
+      return;
+    }
+    setCfg((c) => ({ ...c, [key]: Math.max(field.min, Math.min(field.max, rounded)) }));
+  }
+
+  function nudge(key: FieldKey, delta: number) {
+    const field = FIELDS.find((f) => f.key === key)!;
+    setDrafts((d) => ({ ...d, [key]: undefined }));
+    setCfg((c) => ({ ...c, [key]: Math.max(field.min, Math.min(field.max, c[key] + delta)) }));
+  }
+
+  const stepButton = (label: string, title: string, onClick: () => void, disabled: boolean) => (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={title} title={title}
+      style={{
+        flex: "0 0 36px", height: "40px", border: "var(--border-default)", borderRadius: "var(--radius-sm)",
+        background: disabled ? "var(--color-bg-sunken)" : "var(--color-bg-page)",
+        color: disabled ? "var(--color-text-muted)" : "var(--color-text-secondary)",
+        fontFamily: "var(--font-mono)", fontSize: "16px", lineHeight: 1,
+        cursor: disabled ? "default" : "pointer", transition: "var(--transition-colors)", padding: 0,
+      }}>{label}</button>
+  );
+
+  const numField = ({ key, label, min, max, step }: Field) => (
+    <div key={key}>
+      <label htmlFor={`timer-${key}`} style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginBottom: "var(--space-1)" }}>{label}</label>
+      <div style={{ display: "flex", gap: "var(--space-1)" }}>
+        {stepButton("−", `Decrease ${label}`, () => nudge(key, -step), !editable || cfg[key] <= min)}
+        <input id={`timer-${key}`} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+          value={drafts[key] ?? String(cfg[key])} disabled={!editable}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            // Strip anything that isn't a digit rather than rejecting the
+            // keystroke, so an empty field is a legal thing to be in.
+            const raw = e.target.value.replace(/[^0-9]/g, "");
+            setDrafts((d) => ({ ...d, [key]: raw }));
+            commit(key, raw, { clamp: false });
+          }}
+          onBlur={(e) => {
+            commit(key, e.target.value, { clamp: true });
+            setDrafts((d) => ({ ...d, [key]: undefined }));
+          }}
+          onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          style={{ flex: "1 1 auto", minWidth: 0, padding: "10px 12px", textAlign: "center", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-mono)", fontSize: "15px", color: "var(--color-text-primary)", boxSizing: "border-box", background: editable ? "var(--color-bg-page)" : "var(--color-bg-sunken)", outline: "none", transition: "var(--transition-colors)" }} />
+        {stepButton("+", `Increase ${label}`, () => nudge(key, step), !editable || cfg[key] >= max)}
+      </div>
     </div>
   );
 
   return (
     <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", padding: "var(--space-3)" }}>
       {/* Live display */}
-      <div style={{ background: idle ? "var(--color-bg-surface)" : PHASE_COLOR[st.phase], borderRadius: "var(--radius-md)", padding: "var(--gap-section)", textAlign: "center", marginBottom: "14px", transition: "var(--transition-colors)" }}>
+      <div style={{ background: panelColor, borderRadius: "var(--radius-md)", padding: "var(--gap-section)", textAlign: "center", transition: "var(--transition-colors)" }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: idle ? "var(--color-text-muted)" : "var(--color-text-inverse-muted)" }}>
-          {(st.phase === "roundrest" && roundGapIsPlainRest(cfg) ? "Rest" : PHASE_LABEL[st.phase]).toUpperCase()}
+          {phaseLabel}
         </div>
         <div style={{ fontFamily: "var(--font-display)", fontSize: "60px", fontWeight: 800, letterSpacing: "-1px", fontVariantNumeric: "tabular-nums", color: idle ? "var(--color-text-primary)" : "var(--color-text-inverse)", lineHeight: 1.1 }}>
-          {idle ? "00:00" : fmt(st.remaining)}
+          {/* Before a run the headline number is the whole session; during and
+              after it, the phase on the clock. */}
+          {st.phase === "idle" ? fmt(total) : fmt(st.remaining)}
         </div>
         <div style={{ fontSize: "var(--text-label-size)", color: idle ? "var(--color-text-secondary)" : "var(--color-text-inverse)" }}>
-          {idle ? `${cfg.rounds} rounds × ${cfg.sets} sets` : `Round ${st.round}/${cfg.rounds} · Set ${st.set}/${cfg.sets}`}
+          {idle
+            ? `${cfg.rounds} rounds × ${cfg.sets} sets · ${fmt(total)} total`
+            : `Round ${st.round}/${cfg.rounds} · Set ${st.set}/${cfg.sets}`}
         </div>
       </div>
 
+      {/* Progress through the whole session, not just the phase on screen */}
+      <div role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+        style={{ height: "6px", background: "var(--color-bg-sunken)", borderRadius: "var(--radius-pill)", overflow: "hidden", marginTop: "var(--space-2)" }}>
+        <div style={{ width: `${pct}%`, height: "100%", background: barColor, transition: "var(--transition-colors)" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)", marginBottom: "14px" }}>
+        <span>{pct}% COMPLETE</span>
+        <span>{fmt(left)} LEFT OF {fmt(total)}</span>
+      </div>
+
       {/* Config */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "14px" }}>
-        {numField("Work (s)", "work", 5, 3600)}
-        {numField("Rest (s)", "rest", 0, 3600)}
-        {numField("Sets/round", "sets", 1, 50, 1)}
-        {numField("Rounds", "rounds", 1, 50, 1)}
-        {numField("Round rest (s)", "roundRest", 0, 3600)}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+        {FIELDS.map(numField)}
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "14px" }}>
+        <Button variant="ghost" onClick={() => { setDrafts({}); setCfg(TIMER_DEFAULTS); }} disabled={!editable}>
+          Restore defaults
+        </Button>
       </div>
 
       {/* Controls */}
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
         {!running ? (
           <Button variant="primary" onClick={startOrResume} style={{ flex: 1 }}>
-            {st.phase === "idle" || st.phase === "done" ? "Start" : "Resume"}
+            {idle ? "Start" : "Resume"}
           </Button>
         ) : (
           <Button variant="outline" onClick={() => setRunning(false)} style={{ flex: 1 }}>
