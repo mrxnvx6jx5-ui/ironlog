@@ -6,7 +6,7 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
-import { eyebrow, field as input, muted } from "@/components/ds/text";
+import { eyebrow, muted } from "@/components/ds/text";
 
 type Scheduled = {
   id: string; date: string; sessionId: string; sessionName: string;
@@ -17,7 +17,6 @@ type Scheduled = {
 };
 type PickSession = { id: string; name: string; programName: string };
 type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
-type SessionTarget = { id: string; name: string };
 
 const DAYNAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -40,7 +39,6 @@ export default function CalendarPage() {
   const router = useRouter();
   const [scheduled, setScheduled] = useState<Scheduled[]>([]);
   const [sessions, setSessions] = useState<PickSession[]>([]);
-  const [sessionTarget, setSessionTarget] = useState<SessionTarget | null>(null);
   const [hasProgram, setHasProgram] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,8 +47,6 @@ export default function CalendarPage() {
   const [weekStart, setWeekStart] = useState<Date>(() => startOfWeek(new Date()));
   const [addingDate, setAddingDate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [creatingSession, setCreatingSession] = useState(false);
-  const [newSessionName, setNewSessionName] = useState("");
 
   const load = useCallback(async () => {
     const [schedRes, progRes] = await Promise.all([fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), fetch("/api/programs")]);
@@ -63,9 +59,6 @@ export default function CalendarPage() {
       .flatMap((p: ProgramApi) => (p.sessions ?? []).map((s) => ({ id: s.id, name: s.name, programName: p.name })));
     setSessions(picks);
     setHasProgram(live.length > 0);
-    // New sessions are created in the active program (or the only live one).
-    const target = live.find((p) => p.isActive) ?? (live.length === 1 ? live[0] : null);
-    setSessionTarget(target ? { id: target.id, name: target.name } : null);
     setLoading(false);
   }, [router]);
 
@@ -132,26 +125,6 @@ export default function CalendarPage() {
     }
   }
 
-  async function createSession(e: React.FormEvent) {
-    e.preventDefault();
-    if (!sessionTarget || !newSessionName.trim()) return;
-    setBusy(true);
-    setError(null);
-    const res = await fetch("/api/sessions", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ programId: sessionTarget.id, name: newSessionName.trim() }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setError(d.error || "Could not create session.");
-      return;
-    }
-    setNewSessionName("");
-    setCreatingSession(false);
-    await load();
-  }
-
   const weekLabel = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
   const thisWeekStart = startOfWeek(today);
   const isThisWeek = dateKey(weekStart) === dateKey(thisWeekStart);
@@ -208,31 +181,6 @@ export default function CalendarPage() {
                   style={{ marginLeft: "auto", whiteSpace: "nowrap" }}
                 >
                   Download calendar
-                </Button>
-              )}
-            </div>
-
-            {/* Create a new session in the active program */}
-            <div style={{ marginBottom: "var(--space-3)" }}>
-              {creatingSession ? (
-                <Card padding="var(--space-3)" style={{ marginBottom: 0 }}>
-                  <form onSubmit={createSession}>
-                    <div style={{ ...eyebrow, marginBottom: "var(--space-2)" }}>
-                      NEW SESSION{sessionTarget ? ` IN ${sessionTarget.name.toUpperCase()}` : ""}
-                    </div>
-                    <input value={newSessionName} onChange={(e) => setNewSessionName(e.target.value)}
-                      placeholder="e.g. Day 1 – Push" autoFocus aria-label="Session name"
-                      style={{ ...input, marginBottom: "var(--space-2)" }} />
-                    <div style={{ display: "flex", gap: "var(--space-2)" }}>
-                      <Button type="submit" variant="primary" size="sm" disabled={busy || !newSessionName.trim()}>{busy ? "Creating…" : "Create session"}</Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingSession(false); setNewSessionName(""); }}>Cancel</Button>
-                    </div>
-                  </form>
-                </Card>
-              ) : (
-                <Button variant="outline" size="sm" onClick={() => setCreatingSession(true)} disabled={!sessionTarget}
-                  title={sessionTarget ? "" : "Set an active program first"}>
-                  New session{sessionTarget ? "" : " (set an active program)"}
                 </Button>
               )}
             </div>
