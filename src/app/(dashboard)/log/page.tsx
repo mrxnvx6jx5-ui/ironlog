@@ -32,6 +32,21 @@ type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
 type LibraryPick = { id: string; name: string; category: string; muscleGroup: string; equipment: string | null };
+/**
+ * An extra the coach thinks fits today, from GET /api/sessions/[id]/suggestions.
+ * Carries its own prescription — sets, reps and rest chosen against the
+ * session's intensity — so an added exercise arrives at sensible volume for the
+ * day rather than a flat 3×10.
+ */
+type ExtraPick = LibraryPick & {
+  equipmentLabel: string;
+  kind: "more-volume" | "fills-a-gap" | "finisher" | "mobility";
+  reason: string;
+  sets: number;
+  reps: string;
+  restSeconds: number;
+};
+type Suggested = { outcome: { label: string }; suggestions: ExtraPick[] };
 
 /**
  * Prefilled sets for one exercise: the warm-up ramp, then the working sets.
@@ -166,11 +181,19 @@ function LogWorkoutInner() {
   // the program). groupId -> ordered exercise ids performed back-to-back.
   const [supersetGroups, setSupersetGroups] = useState<Record<string, string[]>>({});
   const groupSeq = useRef(0);
-  // Library picker (for adding a superset partner from the catalogue).
+  // Exercise picker. Opened two ways: to build a superset around an exercise
+  // ("superset", anchored on it), or to add more work to the session because
+  // there's time or energy left over ("extra", anchored on nothing).
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerIntent, setPickerIntent] = useState<"superset" | "extra">("superset");
   const [pickerFor, setPickerFor] = useState<string | null>(null); // exId we're pairing with
-  const [pickerMode, setPickerMode] = useState<"session" | "library">("session");
+  const [pickerMode, setPickerMode] = useState<"suggested" | "session" | "library">("suggested");
   const [library, setLibrary] = useState<LibraryPick[] | null>(null);
   const [librarySearch, setLibrarySearch] = useState("");
+  // Extras ranked against what this session is for. Refetched after every add,
+  // because adding one changes what the session still needs.
+  const [suggested, setSuggested] = useState<Suggested | null>(null);
+  const [suggestFailed, setSuggestFailed] = useState(false);
   const [busyAdd, setBusyAdd] = useState(false);
   // Exercises pulled in from the library this session — the only ones that show
   // a remove control (program exercises can't be deleted mid-workout).
@@ -498,22 +521,85 @@ function LogWorkoutInner() {
     return list;
   }
 
+  /**
+   * Extras that fit today, ranked server-side against what the session is for.
+   *
+   * A failure here is not an error the athlete needs to see — the library tab
+   * is right there and does the same job — so it just hides the tab.
+   */
+  async function loadSuggestions() {
+    if (!sessionId) return;
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/suggestions`);
+      if (!res.ok) { setSuggestFailed(true); return; }
+      setSuggested(await res.json());
+      setSuggestFailed(false);
+    } catch { setSuggestFailed(true); }
+  }
+
+  /**
+   * Build a superset around an exercise: pair it with another, or pull one in.
+   *
+   * Opens on what's already in the workout, which is what this button has
+   * always been for and costs nothing to pair. Suggestions sit one tab away.
+   */
   async function openPicker(exId: string) {
+    setPickerOpen(true);
+    setPickerIntent("superset");
     setPickerFor(exId);
     setPickerMode("session");
     setLibrarySearch("");
+    void loadSuggestions();
     await ensureLibrary();
   }
 
-  // Pull a new exercise from the library and superset it with the target. Note:
-  // this creates a real Exercise row on the session (needed to log it).
-  async function addLibraryPartner(targetExId: string, lib: LibraryPick) {
+  /**
+   * Add more work to the session — the "I've got another twenty minutes" path.
+   *
+   * Unanchored: the exercise lands at the end of the current section on its own
+   * rather than being supersetted with anything, because extending a session is
+   * not the same as pairing two movements.
+   */
+  async function openExtras() {
+    setPickerOpen(true);
+    setPickerIntent("extra");
+    setPickerFor(null);
+    setPickerMode("suggested");
+    setLibrarySearch("");
+    void loadSuggestions();
+    await ensureLibrary();
+  }
+
+  function closePicker() {
+    setPickerOpen(false);
+    setPickerFor(null);
+  }
+
+  /**
+   * Pull a new exercise from the library into the session. Note: this creates a
+   * real Exercise row (needed to log it), flagged ephemeral by the API so it
+   * logs today without joining the program.
+   *
+   * `pairWith` supersets it with an existing exercise; without it the exercise
+   * stands alone at the end of its section. A suggestion brings its own
+   * prescription; a plain library pick falls back to three sets of ten.
+   */
+  async function addFromLibrary(
+    pick: LibraryPick | ExtraPick,
+    { pairWith, sectionId }: { pairWith: string | null; sectionId: string | null },
+  ) {
     if (!session) return;
     setBusyAdd(true); setError(null);
-    const target = session.exercises.find(e => e.id === targetExId);
+    const prescribed = "reason" in pick ? pick : null;
     const res = await fetch(`/api/sessions/${session.id}/exercises`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ libraryExerciseId: lib.id, sectionId: target?.sectionId ?? null, reps: "10", sets: 3 }),
+      body: JSON.stringify({
+        libraryExerciseId: pick.id,
+        sectionId,
+        reps: prescribed?.reps ?? "10",
+        sets: prescribed?.sets ?? 3,
+        restSeconds: prescribed?.restSeconds ?? null,
+      }),
     });
     setBusyAdd(false);
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error || "Could not add exercise."); return; }
@@ -522,7 +608,19 @@ function LogWorkoutInner() {
     setSets(prev => ({ ...prev, [created.id]: Array.from({ length: created.sets }, () => ({ reps: created.reps.split("-")[0], load: created.loadTarget?.toString() || "", done: false, warmup: false })) }));
     setRestByExercise(prev => ({ ...prev, [created.id]: created.restSeconds ?? DEFAULT_REST }));
     setAddedIds(prev => { const n = new Set(prev); n.add(created.id); return n; });
-    makeSuperset(targetExId, created.id);
+    if (pairWith) makeSuperset(pairWith, created.id);
+    // The session has changed, so what it still needs has too.
+    void loadSuggestions();
+  }
+
+  /** Where an added exercise belongs: with the exercise it pairs with, or at
+   *  the end of the section being trained. */
+  function addTarget(): { pairWith: string | null; sectionId: string | null } {
+    if (pickerIntent === "superset" && pickerFor) {
+      return { pairWith: pickerFor, sectionId: session?.exercises.find(e => e.id === pickerFor)?.sectionId ?? null };
+    }
+    const sectionExs = sections[currentTab]?.exercises ?? [];
+    return { pairWith: null, sectionId: sectionExs[0]?.sectionId ?? null };
   }
 
   /**
@@ -1416,6 +1514,11 @@ function LogWorkoutInner() {
             )}
             {sections[currentTab] && renderSection(sections[currentTab])}
             {error && <p style={{ color: "var(--color-status-danger)", fontSize: "var(--text-label-size)", marginBottom: "12px" }}>{error}</p>}
+            {/* Feeling good, or time left over. Sits above the finish button
+                because that is the moment the decision gets made. */}
+            <Button variant="outline" fullWidth onClick={openExtras} style={{ marginBottom: "var(--gap-inline)" }}>
+              + Add more work
+            </Button>
             {currentTab < sections.length - 1 ? (
               <Button variant="secondary" size="lg" fullWidth onClick={() => selectTab(currentTab + 1)}>
                 Next section →
@@ -1540,46 +1643,80 @@ function LogWorkoutInner() {
         </div>
       )}
 
-      {/* Superset picker — pair with another exercise in the workout, or add one from the library */}
-      {pickerFor !== null && session && (() => {
-        // Candidates come from the CURRENT tab's section so a superset always
-        // stays within one tab (prevents grouped exercises drifting to another
-        // section and vanishing). Members already in the group are shown so the
-        // athlete can keep adding more.
+      {/* Exercise picker — suggested extras, another exercise in the workout to
+          pair with, or the whole library. */}
+      {pickerOpen && session && (() => {
+        // Pairing candidates come from the CURRENT tab's section so a superset
+        // always stays within one tab (prevents grouped exercises drifting to
+        // another section and vanishing). Members already in the group are shown
+        // so the athlete can keep adding more.
         const sectionExs = sections[currentTab]?.exercises ?? [];
-        const gid = groupIdOf(pickerFor);
-        const memberNames = (gid ? (supersetGroups[gid] || []) : [pickerFor])
+        const pairing = pickerIntent === "superset" && pickerFor !== null;
+        const gid = pickerFor ? groupIdOf(pickerFor) : null;
+        const memberNames = (gid ? (supersetGroups[gid] || []) : pickerFor ? [pickerFor] : [])
           .map((id) => session.exercises.find((e) => e.id === id)?.name)
           .filter((n): n is string => !!n);
         const candidates = sectionExs.filter((e) => e.id !== pickerFor && !groupIdOf(e.id));
         const q = librarySearch.trim().toLowerCase();
         const libResults = (library ?? []).filter((l) => !q || l.name.toLowerCase().includes(q)).slice(0, 40);
+        // Pairing is only on offer when there's something to pair with.
+        type PickerMode = typeof pickerMode;
+        const modes: PickerMode[] = pairing ? ["suggested", "session", "library"] : ["suggested", "library"];
+        const modeLabels: Record<PickerMode, string> = { suggested: "Suggested", session: "In this workout", library: "From library" };
+        // A failed suggestion fetch falls back to the library rather than
+        // showing a tab that can never fill.
+        const mode: PickerMode =
+          pickerMode === "suggested" && suggestFailed ? "library" : modes.includes(pickerMode) ? pickerMode : "library";
+        const target = addTarget();
+        const subtitle = pairing
+          ? `${memberNames.join(" + ")}${memberNames.length < 2 ? " · add one or more below" : " · add more, or tap Done"}`
+          : suggested?.outcome.label
+            ? `Extending ${suggested.outcome.label.toLowerCase()}`
+            : "More work on top of today's session";
         return (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setPickerFor(null)}>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(59,52,44,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={closePicker}>
             <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-bg-page)", borderRadius: "var(--radius-lg) var(--radius-lg) 0 0", padding: "18px 18px 24px", maxWidth: "640px", width: "100%", maxHeight: "80vh", display: "flex", flexDirection: "column", boxShadow: "var(--shadow-md)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px", gap: "var(--space-2)" }}>
                 <div style={{ minWidth: 0 }}>
-                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", margin: 0 }}>Build a superset</h2>
-                  <p style={{ ...meta, marginTop: "2px", textTransform: "none" }}>{memberNames.join(" + ")}{memberNames.length < 2 ? " · add one or more below" : " · add more, or tap Done"}</p>
+                  <h2 style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", margin: 0 }}>{pairing ? "Build a superset" : "Add more work"}</h2>
+                  <p style={{ ...meta, marginTop: "2px", textTransform: "none" }}>{subtitle}</p>
                 </div>
-                <button type="button" onClick={() => setPickerFor(null)} aria-label="Close" style={{ background: "transparent", border: "none", fontSize: "20px", color: "var(--color-text-muted)", cursor: "pointer", lineHeight: 1, flexShrink: 0 }}>×</button>
+                <button type="button" onClick={closePicker} aria-label="Close" style={{ background: "transparent", border: "none", fontSize: "20px", color: "var(--color-text-muted)", cursor: "pointer", lineHeight: 1, flexShrink: 0 }}>×</button>
               </div>
               <div style={{ display: "flex", gap: "6px", marginBottom: "12px" }}>
-                {(["session", "library"] as const).map((m) => (
-                  <button key={m} type="button" onClick={() => setPickerMode(m)} aria-pressed={pickerMode === m}
-                    style={{ flex: 1, padding: "10px", borderRadius: "var(--radius-sm)", border: pickerMode === m ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)", background: pickerMode === m ? "var(--color-bg-surface)" : "var(--color-bg-page)", color: pickerMode === m ? "var(--color-brand-primary)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}>
-                    {m === "session" ? "In this workout" : "From library"}
+                {modes.map((m) => (
+                  <button key={m} type="button" onClick={() => setPickerMode(m)} aria-pressed={mode === m}
+                    style={{ flex: 1, padding: "10px", borderRadius: "var(--radius-sm)", border: mode === m ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)", background: mode === m ? "var(--color-bg-surface)" : "var(--color-bg-page)", color: mode === m ? "var(--color-brand-primary)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}>
+                    {modeLabels[m]}
                   </button>
                 ))}
               </div>
               {error && <Notice tone="danger" style={{ marginBottom: "var(--gap-inline)" }}>{error}</Notice>}
               <div style={{ overflowY: "auto", flex: 1 }}>
-                {pickerMode === "session" ? (
+                {mode === "suggested" ? (
+                  !suggested ? (
+                    <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>Reading today&apos;s session…</p>
+                  ) : suggested.suggestions.length === 0 ? (
+                    <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>Nothing left in the library that adds to this session — try the full list.</p>
+                  ) : (
+                    suggested.suggestions.map((s) => (
+                      <button key={s.id} type="button" disabled={busyAdd} onClick={() => addFromLibrary(s, target)}
+                        style={{ ...pickRow, alignItems: "flex-start", flexDirection: "column", gap: "3px" }}>
+                        <span style={{ display: "flex", justifyContent: "space-between", width: "100%", gap: "var(--space-2)", alignItems: "baseline" }}>
+                          <span style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)", fontWeight: 600 }}>{s.name}</span>
+                          <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600, flexShrink: 0 }}>{busyAdd ? "…" : "Add →"}</span>
+                        </span>
+                        <span style={{ ...micro, textTransform: "none", color: "var(--color-text-secondary)" }}>{s.reason}</span>
+                        <span style={{ ...micro, color: "var(--color-text-muted)" }}>{s.sets} × {s.reps} · {s.equipmentLabel}</span>
+                      </button>
+                    ))
+                  )
+                ) : mode === "session" ? (
                   candidates.length === 0 ? (
                     <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>No other exercises in this section to pair with — try adding one from the library.</p>
                   ) : (
                     candidates.map((e) => (
-                      <button key={e.id} type="button" onClick={() => makeSuperset(pickerFor, e.id)} style={pickRow}>
+                      <button key={e.id} type="button" onClick={() => pickerFor && makeSuperset(pickerFor, e.id)} style={pickRow}>
                         <span style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)" }}>{e.name}</span>
                         <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600 }}>Pair →</span>
                       </button>
@@ -1593,7 +1730,7 @@ function LogWorkoutInner() {
                       <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)", padding: "var(--space-2) 2px" }}>Loading library…</p>
                     ) : (
                       libResults.map((l) => (
-                        <button key={l.id} type="button" disabled={busyAdd} onClick={() => addLibraryPartner(pickerFor, l)} style={pickRow}>
+                        <button key={l.id} type="button" disabled={busyAdd} onClick={() => addFromLibrary(l, target)} style={pickRow}>
                           <span style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-primary)" }}>{l.name}<span style={{ color: "var(--color-text-muted)", fontSize: "var(--text-eyebrow-size)" }}>{l.muscleGroup ? ` · ${l.muscleGroup}` : ""}</span></span>
                           <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600 }}>{busyAdd ? "…" : "Add →"}</span>
                         </button>
@@ -1602,7 +1739,7 @@ function LogWorkoutInner() {
                   </>
                 )}
               </div>
-              <Button variant="primary" fullWidth onClick={() => setPickerFor(null)} style={{ marginTop: "12px" }}>
+              <Button variant="primary" fullWidth onClick={closePicker} style={{ marginTop: "12px" }}>
                 {memberNames.length >= 2 ? "Done" : "Close"}
               </Button>
             </div>
