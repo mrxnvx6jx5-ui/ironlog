@@ -6,6 +6,7 @@ import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import SetTimer from "@/components/app/SetTimer";
 import { formatDuration, isTimed } from "@/lib/workout/duration";
+import { blockProgress, shortDate, type BlockProgress } from "@/lib/programs/block-progress";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
@@ -171,6 +172,11 @@ function LogWorkoutInner() {
   // at when they close it.
   const [showOverview, setShowOverview] = useState(false);
   const overviewReturnY = useRef(0);
+  // Which question the overlay is answering: what's left of today, or what's
+  // left of the block. Both are read-only views over data already loaded.
+  const [overviewTab, setOverviewTab] = useState<"workout" | "block">("workout");
+  const [block, setBlock] = useState<BlockProgress | null>(null);
+  const [blockLoaded, setBlockLoaded] = useState(false);
   // Exercise ids whose embedded video has been clicked to play (facade → iframe).
   const [videoPlaying, setVideoPlaying] = useState<Set<string>>(new Set());
 
@@ -400,6 +406,34 @@ function LogWorkoutInner() {
   function openOverview() {
     overviewReturnY.current = typeof window === "undefined" ? 0 : window.scrollY;
     setShowOverview(true);
+  }
+
+  /**
+   * The block's remaining work, fetched the first time it's asked for.
+   *
+   * Lazy because most times the overlay is opened it's to check today's sets,
+   * and the schedule is a second request the athlete shouldn't pay for unless
+   * they want it. Read-only: nothing about looking at the block touches the
+   * workout in progress or anything already logged.
+   */
+  async function loadBlock() {
+    if (blockLoaded || !sessionId) return;
+    setBlockLoaded(true);
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const res = await fetch(`/api/schedule?tz=${encodeURIComponent(tz)}`);
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      // Today in the athlete's own zone — a UTC "today" puts an evening
+      // session in UTC+10 on the wrong side of the line.
+      const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+      setBlock(blockProgress(data.scheduled ?? [], todayKey, { sessionId }));
+    } catch { /* the workout view is unaffected; the tab just stays empty */ }
+  }
+
+  function showBlockTab() {
+    setOverviewTab("block");
+    void loadBlock();
   }
   function closeOverview() {
     setShowOverview(false);
@@ -1627,14 +1661,83 @@ function LogWorkoutInner() {
           >
             <div style={{ padding: "var(--space-4) var(--space-4) var(--space-3)", borderBottom: "var(--border-hairline)" }}>
               <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>WHAT&apos;S LEFT</div>
-              <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
-                {overview.remaining === 0
-                  ? "Everything's logged"
-                  : `${overview.remaining} set${overview.remaining === 1 ? "" : "s"} to go`}
-              </h2>
-              <p style={{ ...meta, margin: 0 }}>{describeSets(overview.done, overview.total)} · {formatTime(elapsed)} ELAPSED</p>
+              {overviewTab === "workout" ? (
+                <>
+                  <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
+                    {overview.remaining === 0
+                      ? "Everything's logged"
+                      : `${overview.remaining} set${overview.remaining === 1 ? "" : "s"} to go`}
+                  </h2>
+                  <p style={{ ...meta, margin: 0 }}>{describeSets(overview.done, overview.total)} · {formatTime(elapsed)} ELAPSED</p>
+                </>
+              ) : (
+                <>
+                  <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
+                    {block
+                      ? block.sessionsTotal - block.sessionsDone === 0
+                        ? "Block complete"
+                        : `${block.sessionsTotal - block.sessionsDone} session${block.sessionsTotal - block.sessionsDone === 1 ? "" : "s"} to go`
+                      : blockLoaded ? "No block scheduled" : "Reading your block…"}
+                  </h2>
+                  <p style={{ ...meta, margin: 0 }}>
+                    {block
+                      ? `${block.sessionsDone} of ${block.sessionsTotal} done${block.week && block.totalWeeks ? ` · WEEK ${block.week} OF ${block.totalWeeks}` : ""}${block.focus ? ` · ${block.focus.toUpperCase()}` : ""}`
+                      : " "}
+                  </p>
+                </>
+              )}
+              {/* Switching view is not leaving the workout: the overlay stays
+                  open, nothing is written, and closing still lands the athlete
+                  back on the set they were on. */}
+              <div style={{ display: "flex", gap: "6px", marginTop: "var(--space-3)" }}>
+                {([["workout", "This workout"], ["block", "The block"]] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => (key === "block" ? showBlockTab() : setOverviewTab("workout"))}
+                    aria-pressed={overviewTab === key}
+                    style={{ flex: 1, padding: "8px", borderRadius: "var(--radius-sm)", border: overviewTab === key ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)", background: overviewTab === key ? "var(--color-bg-surface)" : "var(--color-bg-page)", color: overviewTab === key ? "var(--color-brand-primary)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
+            {overviewTab === "block" ? (
+              <div style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "var(--space-3) var(--space-4)", flex: 1 }}>
+                {!block ? (
+                  <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)" }}>
+                    {blockLoaded ? "This session isn't part of a scheduled block." : "Loading…"}
+                  </p>
+                ) : (
+                  <>
+                    {block.remainingThisWeek > 0 && (
+                      <p style={{ ...meta, marginTop: 0, marginBottom: "var(--space-2)" }}>
+                        {block.remainingThisWeek} LEFT THIS WEEK{block.missed > 0 ? ` · ${block.missed} MISSED` : ""}
+                      </p>
+                    )}
+                    {block.upcoming.length === 0 ? (
+                      <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)" }}>Nothing left scheduled — the block is done.</p>
+                    ) : (
+                      block.upcoming.map((s) => (
+                        <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--space-2)", padding: "6px 0", borderBottom: "var(--border-hairline)" }}>
+                          <span style={{ minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: "var(--text-label-size)", color: s.isToday ? "var(--color-brand-primary)" : "var(--color-text-primary)", fontWeight: s.isToday ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {s.sessionName}{s.isToday ? " · today" : ""}
+                            </span>
+                            <span style={{ ...micro, color: "var(--color-text-muted)" }}>
+                              {shortDate(s.date)}{s.week ? ` · wk ${s.week}` : ""}{s.focus ? ` · ${s.focus}` : ""}
+                            </span>
+                          </span>
+                          {s.missed && <span style={{ ...micro, flexShrink: 0, color: "var(--color-text-secondary)" }}>MISSED</span>}
+                        </div>
+                      ))
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
             <div style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "var(--space-3) var(--space-4)", flex: 1 }}>
               {overview.sections.map((s) => {
                 const current = s.key === overview.currentSectionKey;
@@ -1662,6 +1765,7 @@ function LogWorkoutInner() {
                 );
               })}
             </div>
+            )}
 
             <div style={{ padding: "var(--space-3) var(--space-4) var(--space-4)", borderTop: "var(--border-hairline)" }}>
               <Button variant="primary" fullWidth onClick={closeOverview}>Back to my set</Button>
