@@ -6,8 +6,9 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, field as input, microLabel as miniLabel, muted } from "@/components/ds/text";
+import { describePrescription } from "@/lib/workout/duration";
 
-type Exercise = { id: string; name: string; sets: number; reps: string; loadTarget: number | null; restSeconds: number | null; order: number; };
+type Exercise = { id: string; name: string; sets: number; reps: string; durationSeconds?: number | null; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
 type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
 type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null; equipment: string | null };
@@ -219,7 +220,7 @@ export default function ProgramsPage() {
                 ) : session.exercises.map(ex => (
                   <div key={ex.id} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "var(--border-hairline)", gap: "var(--space-2)" }}>
                     <span style={{ color: "var(--color-text-primary)", fontSize: "var(--text-label-size)" }}>{ex.name}</span>
-                    <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}{ex.restSeconds ? ` · ${ex.restSeconds}s rest` : ""}</span>
+                    <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds)}{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}{ex.restSeconds ? ` · ${ex.restSeconds}s rest` : ""}</span>
                   </div>
                 ))}
                 {session.exercises.length > 0 && (

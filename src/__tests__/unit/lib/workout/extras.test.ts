@@ -259,10 +259,20 @@ describe("prescribeExtra", () => {
     expect(prescribeExtra(outcome("mixed"), lib("Dumbbell Chest Fly", "chest")).reps).toBe("10");
   });
 
-  it("overrides the day for core, conditioning and mobility", () => {
-    expect(prescribeExtra(outcome("strength"), lib("Plank", "core"))).toEqual({ sets: 3, reps: "15", restSeconds: 45 });
-    expect(prescribeExtra(outcome("strength"), lib("Battle Ropes", "full_body", { category: "conditioning" })).reps).toBe("20");
+  it("prescribes a held movement in time, whatever the day is doing", () => {
+    // A plank is not "3 × 15" — that prescription is the thing timed
+    // exercises exist to stop.
+    expect(prescribeExtra(outcome("strength"), lib("Plank", "core")))
+      .toEqual({ sets: 3, reps: "1", restSeconds: 45, durationSeconds: 40 });
     expect(prescribeExtra(outcome("strength"), lib("Couch Stretch", "quads", { category: "mobility" })))
+      .toEqual({ sets: 3, reps: "1", restSeconds: 45, durationSeconds: 30 });
+  });
+
+  it("overrides the day for core, conditioning and mobility", () => {
+    expect(prescribeExtra(outcome("strength"), lib("Hanging Knee Raise", "core"))).toEqual({ sets: 3, reps: "15", restSeconds: 45 });
+    expect(prescribeExtra(outcome("strength"), lib("Battle Ropes", "full_body", { category: "conditioning" })).reps).toBe("20");
+    // A mobility drill that isn't a hold still gets reps.
+    expect(prescribeExtra(outcome("strength"), lib("Cat-Camel Rotation", "core", { category: "mobility" })))
       .toEqual({ sets: 2, reps: "10", restSeconds: 45 });
   });
 });

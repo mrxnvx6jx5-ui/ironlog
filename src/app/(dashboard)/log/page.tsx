@@ -4,6 +4,9 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
+import SetTimer from "@/components/app/SetTimer";
+import { formatDuration, isTimed } from "@/lib/workout/duration";
+import { blockProgress, shortDate, type BlockProgress } from "@/lib/programs/block-progress";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
@@ -27,7 +30,12 @@ import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 
 // Component state — not part of the shared view model.
-type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
+/**
+ * `seconds` is only meaningful on a timed exercise (see lib/workout/duration):
+ * it holds what was actually held, starting at the prescription and rewritten
+ * by the clock. `reps` stays "1" there — one effort per set.
+ */
+type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -44,6 +52,7 @@ type ExtraPick = LibraryPick & {
   reason: string;
   sets: number;
   reps: string;
+  durationSeconds: number | null;
   restSeconds: number;
 };
 type Suggested = { outcome: { label: string }; suggestions: ExtraPick[] };
@@ -64,6 +73,19 @@ type Suggested = { outcome: { label: string }; suggestions: ExtraPick[] };
  * prefill as the initial load.
  */
 function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
+  // A held movement has no ramp and nothing to type: every set starts at the
+  // prescribed time and the clock writes back what was actually held. Warm-up
+  // ramping is skipped because ramping a plank means nothing.
+  if (isTimed(ex)) {
+    const seconds = String(ex.durationSeconds);
+    return Array.from({ length: ex.sets }, () => ({
+      reps: "1",
+      load: ex.loadTarget?.toString() || "",
+      done: false,
+      warmup: false,
+      seconds,
+    }));
+  }
   const progReps = ex.reps.split("-")[0];
   const progLoad = ex.loadTarget?.toString() || "";
   const recordedTop = recorded?.[0]?.load ?? null;
@@ -150,6 +172,11 @@ function LogWorkoutInner() {
   // at when they close it.
   const [showOverview, setShowOverview] = useState(false);
   const overviewReturnY = useRef(0);
+  // Which question the overlay is answering: what's left of today, or what's
+  // left of the block. Both are read-only views over data already loaded.
+  const [overviewTab, setOverviewTab] = useState<"workout" | "block">("workout");
+  const [block, setBlock] = useState<BlockProgress | null>(null);
+  const [blockLoaded, setBlockLoaded] = useState(false);
   // Exercise ids whose embedded video has been clicked to play (facade → iframe).
   const [videoPlaying, setVideoPlaying] = useState<Set<string>>(new Set());
 
@@ -380,6 +407,34 @@ function LogWorkoutInner() {
     overviewReturnY.current = typeof window === "undefined" ? 0 : window.scrollY;
     setShowOverview(true);
   }
+
+  /**
+   * The block's remaining work, fetched the first time it's asked for.
+   *
+   * Lazy because most times the overlay is opened it's to check today's sets,
+   * and the schedule is a second request the athlete shouldn't pay for unless
+   * they want it. Read-only: nothing about looking at the block touches the
+   * workout in progress or anything already logged.
+   */
+  async function loadBlock() {
+    if (blockLoaded || !sessionId) return;
+    setBlockLoaded(true);
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const res = await fetch(`/api/schedule?tz=${encodeURIComponent(tz)}`);
+      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      // Today in the athlete's own zone — a UTC "today" puts an evening
+      // session in UTC+10 on the wrong side of the line.
+      const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+      setBlock(blockProgress(data.scheduled ?? [], todayKey, { sessionId }));
+    } catch { /* the workout view is unaffected; the tab just stays empty */ }
+  }
+
+  function showBlockTab() {
+    setOverviewTab("block");
+    void loadBlock();
+  }
   function closeOverview() {
     setShowOverview(false);
     if (typeof window === "undefined") return;
@@ -424,6 +479,37 @@ function LogWorkoutInner() {
     const next = { ...sets, [exId]: current.map((s, j) => (j === i ? { ...s, done: nextDone } : s)) };
     setSets(next);
     if (nextDone && shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
+  }
+
+  /**
+   * The clock finished, or was stopped early, on a timed set.
+   *
+   * Records what was actually held and ticks the set done either way — the
+   * athlete stopped because the set was over, and making them tick it as well
+   * is a second action for a decision they've already made. Rest starts on the
+   * same rules as any other completed set.
+   */
+  function recordHeld(exId: string, i: number, held: number, completed: boolean) {
+    const current = sets[exId] ?? [];
+    if (!current[i]) return;
+    // Stopping at zero (a mis-tap straight after starting) records nothing and
+    // leaves the set open, rather than logging a 0-second hold.
+    if (!completed && held <= 0) return;
+    const next = {
+      ...sets,
+      [exId]: current.map((s, j) => (j === i ? { ...s, seconds: String(held), done: true } : s)),
+    };
+    setSets(next);
+    if (shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
+  }
+
+  /** Retarget every set of a timed exercise that hasn't been done yet. */
+  function setExerciseDuration(exId: string, seconds: number) {
+    const target = Math.max(5, Math.min(3600, seconds));
+    setSets(prev => ({
+      ...prev,
+      [exId]: (prev[exId] ?? []).map(s => (s.done ? s : { ...s, seconds: String(target) })),
+    }));
   }
 
   function setExerciseRest(exId: string, seconds: number) {
@@ -597,6 +683,7 @@ function LogWorkoutInner() {
         libraryExerciseId: pick.id,
         sectionId,
         reps: prescribed?.reps ?? "10",
+        durationSeconds: prescribed?.durationSeconds ?? null,
         sets: prescribed?.sets ?? 3,
         restSeconds: prescribed?.restSeconds ?? null,
       }),
@@ -777,7 +864,7 @@ function LogWorkoutInner() {
     // exercises; other sections use the ticked working sets. Built from the
     // swapped view, so a travel-mode stand-in is what lands in history — never
     // the programmed exercise the athlete didn't actually do.
-    const allSets: { exerciseId: string; setNumber: number; reps: number; load: number; warmup?: boolean }[] = [];
+    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; load: number; warmup?: boolean }[] = [];
     const trained = trainedSession(session);
     for (const sec of sectionsFromSession(trained)) {
       if (isRoundsType(sec.type)) {
@@ -799,6 +886,10 @@ function LogWorkoutInner() {
               exerciseId: ex.id,
               setNumber: s.warmup ? ++warmIdx : ++workIdx,
               reps: parseInt(s.reps) || 0,
+              // A timed set logs the seconds actually held alongside its
+              // single rep, so history knows it was a 42-second hold and not
+              // forty-two of something.
+              durationSeconds: isTimed(ex) ? Number(s.seconds) || null : null,
               load: parseFloat(s.load) || 0,
               warmup: s.warmup,
             }));
@@ -929,6 +1020,7 @@ function LogWorkoutInner() {
 
   function renderExerciseCard(ex: Exercise) {
     const badge = roleBadge(ex.role);
+    const timed = isTimed(ex);
     const arr = sets[ex.id] || [];
     const working = arr.filter(s => !s.warmup);
     const allDone = working.length > 0 && working.every(s => s.done);
@@ -941,6 +1033,20 @@ function LogWorkoutInner() {
             <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{ex.name}</h3>
             {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
           </div>
+          {timed && (() => {
+            // Adjusts the prescription for every set not yet done — "make it 45
+            // today" is one decision, not one per set.
+            const pending = (arr.find(s => !s.done) ?? arr[0]);
+            const current = Number(pending?.seconds) || ex.durationSeconds || 30;
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Time per set">
+                <span style={meta}>TIME</span>
+                <button type="button" onClick={() => setExerciseDuration(ex.id, current - 5)} aria-label="Decrease time per set" style={stepBtn}>−</button>
+                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDuration(current)}</span>
+                <button type="button" onClick={() => setExerciseDuration(ex.id, current + 5)} aria-label="Increase time per set" style={stepBtn}>+</button>
+              </div>
+            );
+          })()}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
             <span style={meta}>REST</span>
             <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
@@ -953,7 +1059,7 @@ function LogWorkoutInner() {
 
         <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
-          <div style={{ ...micro, textAlign: "center" }}>REPS</div>
+          <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
           <div></div>
           <div></div>
@@ -964,7 +1070,17 @@ function LogWorkoutInner() {
           return (
             <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
               <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
-              <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              {timed ? (
+                <SetTimer
+                  target={Number(set.seconds) || ex.durationSeconds || 30}
+                  recorded={set.done ? Number(set.seconds) || null : null}
+                  disabled={set.done}
+                  label={`set ${label} of ${ex.name}`}
+                  onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
+                />
+              ) : (
+                <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              )}
               <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
               <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
               <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
@@ -1545,14 +1661,83 @@ function LogWorkoutInner() {
           >
             <div style={{ padding: "var(--space-4) var(--space-4) var(--space-3)", borderBottom: "var(--border-hairline)" }}>
               <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>WHAT&apos;S LEFT</div>
-              <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
-                {overview.remaining === 0
-                  ? "Everything's logged"
-                  : `${overview.remaining} set${overview.remaining === 1 ? "" : "s"} to go`}
-              </h2>
-              <p style={{ ...meta, margin: 0 }}>{describeSets(overview.done, overview.total)} · {formatTime(elapsed)} ELAPSED</p>
+              {overviewTab === "workout" ? (
+                <>
+                  <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
+                    {overview.remaining === 0
+                      ? "Everything's logged"
+                      : `${overview.remaining} set${overview.remaining === 1 ? "" : "s"} to go`}
+                  </h2>
+                  <p style={{ ...meta, margin: 0 }}>{describeSets(overview.done, overview.total)} · {formatTime(elapsed)} ELAPSED</p>
+                </>
+              ) : (
+                <>
+                  <h2 style={{ ...modalTitle, marginTop: "var(--space-2)", marginBottom: "4px" }}>
+                    {block
+                      ? block.sessionsTotal - block.sessionsDone === 0
+                        ? "Block complete"
+                        : `${block.sessionsTotal - block.sessionsDone} session${block.sessionsTotal - block.sessionsDone === 1 ? "" : "s"} to go`
+                      : blockLoaded ? "No block scheduled" : "Reading your block…"}
+                  </h2>
+                  <p style={{ ...meta, margin: 0 }}>
+                    {block
+                      ? `${block.sessionsDone} of ${block.sessionsTotal} done${block.week && block.totalWeeks ? ` · WEEK ${block.week} OF ${block.totalWeeks}` : ""}${block.focus ? ` · ${block.focus.toUpperCase()}` : ""}`
+                      : " "}
+                  </p>
+                </>
+              )}
+              {/* Switching view is not leaving the workout: the overlay stays
+                  open, nothing is written, and closing still lands the athlete
+                  back on the set they were on. */}
+              <div style={{ display: "flex", gap: "6px", marginTop: "var(--space-3)" }}>
+                {([["workout", "This workout"], ["block", "The block"]] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => (key === "block" ? showBlockTab() : setOverviewTab("workout"))}
+                    aria-pressed={overviewTab === key}
+                    style={{ flex: 1, padding: "8px", borderRadius: "var(--radius-sm)", border: overviewTab === key ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)", background: overviewTab === key ? "var(--color-bg-surface)" : "var(--color-bg-page)", color: overviewTab === key ? "var(--color-brand-primary)" : "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, cursor: "pointer", transition: "var(--transition-colors)" }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
+            {overviewTab === "block" ? (
+              <div style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "var(--space-3) var(--space-4)", flex: 1 }}>
+                {!block ? (
+                  <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)" }}>
+                    {blockLoaded ? "This session isn't part of a scheduled block." : "Loading…"}
+                  </p>
+                ) : (
+                  <>
+                    {block.remainingThisWeek > 0 && (
+                      <p style={{ ...meta, marginTop: 0, marginBottom: "var(--space-2)" }}>
+                        {block.remainingThisWeek} LEFT THIS WEEK{block.missed > 0 ? ` · ${block.missed} MISSED` : ""}
+                      </p>
+                    )}
+                    {block.upcoming.length === 0 ? (
+                      <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-label-size)" }}>Nothing left scheduled — the block is done.</p>
+                    ) : (
+                      block.upcoming.map((s) => (
+                        <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--space-2)", padding: "6px 0", borderBottom: "var(--border-hairline)" }}>
+                          <span style={{ minWidth: 0 }}>
+                            <span style={{ display: "block", fontSize: "var(--text-label-size)", color: s.isToday ? "var(--color-brand-primary)" : "var(--color-text-primary)", fontWeight: s.isToday ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {s.sessionName}{s.isToday ? " · today" : ""}
+                            </span>
+                            <span style={{ ...micro, color: "var(--color-text-muted)" }}>
+                              {shortDate(s.date)}{s.week ? ` · wk ${s.week}` : ""}{s.focus ? ` · ${s.focus}` : ""}
+                            </span>
+                          </span>
+                          {s.missed && <span style={{ ...micro, flexShrink: 0, color: "var(--color-text-secondary)" }}>MISSED</span>}
+                        </div>
+                      ))
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
             <div style={{ overflowY: "auto", overscrollBehavior: "contain", padding: "var(--space-3) var(--space-4)", flex: 1 }}>
               {overview.sections.map((s) => {
                 const current = s.key === overview.currentSectionKey;
@@ -1580,6 +1765,7 @@ function LogWorkoutInner() {
                 );
               })}
             </div>
+            )}
 
             <div style={{ padding: "var(--space-3) var(--space-4) var(--space-4)", borderTop: "var(--border-hairline)" }}>
               <Button variant="primary" fullWidth onClick={closeOverview}>Back to my set</Button>
@@ -1707,7 +1893,7 @@ function LogWorkoutInner() {
                           <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600, flexShrink: 0 }}>{busyAdd ? "…" : "Add →"}</span>
                         </span>
                         <span style={{ ...micro, textTransform: "none", color: "var(--color-text-secondary)" }}>{s.reason}</span>
-                        <span style={{ ...micro, color: "var(--color-text-muted)" }}>{s.sets} × {s.reps} · {s.equipmentLabel}</span>
+                        <span style={{ ...micro, color: "var(--color-text-muted)" }}>{s.sets} × {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps} · {s.equipmentLabel}</span>
                       </button>
                     ))
                   )

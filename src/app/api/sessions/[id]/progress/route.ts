@@ -19,6 +19,9 @@ const setEntry = z.object({
   load: z.string().max(12),
   done: z.boolean(),
   warmup: z.boolean(),
+  /** Seconds held on a timed set. Optional: rep-based sets never send it, and
+   *  a draft saved before timed exercises existed won't have it either. */
+  seconds: z.string().max(6).optional(),
 });
 
 /**

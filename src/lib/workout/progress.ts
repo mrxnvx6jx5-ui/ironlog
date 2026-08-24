@@ -17,7 +17,7 @@ import type { Exercise, Section } from "@/lib/workout/session-view";
 export const PROGRESS_VERSION = 1;
 
 /** One logged set, exactly as the logger holds it (strings — these are inputs). */
-export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean };
+export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string };
 
 export type ProgressSets = Record<string, ProgressSet[]>;
 

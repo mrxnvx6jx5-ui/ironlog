@@ -167,6 +167,11 @@ model Exercise {
   sets              Int // working (main) sets
   warmupSets        Int     @default(0) // ramp-up sets before the working sets
   reps              String
+  /// Time under tension per set, for movements that are held rather than
+  /// repeated (a 30s plank, a 40s carry). When set, this exercise is timed:
+  /// `reps` is "1" — one effort per set — and the logger shows a clock instead
+  /// of a reps box. Null for everything counted in repetitions.
+  durationSeconds   Int?
   loadTarget        Float?
   restSeconds       Int? // rest between sets, in seconds
   supersetGroup     String? // exercises sharing a label are performed as a superset/circuit
@@ -203,6 +208,11 @@ model SetLog {
   exerciseId   String
   setNumber    Int
   reps         Int
+  /// Seconds actually held, for a timed movement. Recorded alongside `reps`
+  /// (which is 1 for a timed set) rather than instead of it, so every existing
+  /// reader — volume, PBs, adherence — keeps working untouched and only the
+  /// readers that care about time need to know this column exists.
+  durationSeconds Int?
   load         Float
   rpe          Float?
   /// Ramp-up set rather than a working set. Warm-ups were previously dropped at

@@ -6,6 +6,7 @@ import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/stre
 import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
 import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
+import { isTimedMovement, parseDuration } from "@/lib/workout/duration";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -99,6 +100,8 @@ const generatedProgramSchema = z.object({
         sets: z.number(),
         warmupSets: z.number().int().min(0).max(8).optional(),
         reps: z.string(),
+        /** Seconds per set for a held movement. See lib/workout/duration. */
+        durationSeconds: z.number().int().min(1).max(3600).optional().nullable(),
         loadTarget: z.number().optional(),
         restSeconds: z.number().optional(),
         notes: z.string().optional(),
@@ -106,6 +109,25 @@ const generatedProgramSchema = z.object({
     })),
   })),
 });
+
+/**
+ * Settle what a generated exercise's prescription actually is.
+ *
+ * The model is told to use durationSeconds, and mostly does — but it has years
+ * of "3 x 30s" in its training data and will still write time into the reps
+ * string. Rather than trust it, every generated exercise is normalised: an
+ * explicit duration wins, a time hidden in reps is recovered, and a movement
+ * the library names as a hold gets a default. A timed exercise is one effort
+ * per set, so its reps become "1".
+ */
+function timedPrescription(
+  e: { reps: string; durationSeconds?: number | null },
+  name: string,
+): { reps: string; durationSeconds: number | null } {
+  const seconds =
+    e.durationSeconds ?? parseDuration(e.reps) ?? (isTimedMovement(name) ? 30 : null);
+  return seconds ? { reps: "1", durationSeconds: seconds } : { reps: e.reps, durationSeconds: null };
+}
 
 export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
   // This route keeps its own catch, unlike the others. A generation failure is
@@ -250,7 +272,9 @@ ${catalogue}
 
 WEEK FOCUS: return a "weekFocus" array with exactly blockWeeks entries, one per week, each { week (1-based integer), focus, detail }. "focus" must be exactly one of: "Technique" (learning or grooving patterns), "Accumulation" (adding sets/volume), "Intensification" (adding load/intensity), "Peak" (heaviest or testing week), "Deload" (planned back-off), "Progression" (steady progress, nothing more specific). "detail" is ONE short line an athlete reads before training — what to do differently this week, e.g. "Add a set to the main lift; hold load." Every deload week required by the rules above MUST be marked "Deload" here, and the labels must agree with the week-by-week plan in "progression".
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.`;
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional durationSeconds (integer), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.
+
+For a movement that is HELD rather than repeated — a plank, a wall sit, a carry, a dead hang, a stretch — put the time in durationSeconds (e.g. 30) and set reps to "1". Never write a duration into reps: "30s" in the reps field is wrong.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,
@@ -354,7 +378,10 @@ Respond ONLY with a single valid JSON object — no markdown, no code fences, no
             name: libraryById.get(e.libraryExerciseId)!.name as string,
             sets: e.sets,
             warmupSets: e.warmupSets ?? 0,
-            reps: e.reps,
+            // Time is normalised here rather than trusted from the model: it
+            // still writes "30s" into reps out of habit, and a duration that
+            // only lives in the reps string is the bug this feature removes.
+            ...timedPrescription(e, libraryById.get(e.libraryExerciseId)!.name as string),
             loadTarget: e.loadTarget,
             restSeconds: e.restSeconds,
             notes: e.notes,
