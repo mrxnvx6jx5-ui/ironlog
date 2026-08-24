@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeWeekFocus,
   classifyWeek,
   parseStoredWeekFocus,
   weeksForProgram,
@@ -232,5 +233,65 @@ describe("weeksForProgram", () => {
 
   it("is empty when there is neither", () => {
     expect(weeksForProgram(null, null)).toEqual([]);
+  });
+});
+
+type FocusRow = { id: string; programName: string | null; week: number | null; focus: string | null };
+
+describe("activeWeekFocus", () => {
+  const row = (over: Partial<FocusRow> & { id: string }): FocusRow => ({
+    programName: "Autumn Block", week: 3, focus: "Accumulation", ...over,
+  });
+
+  it("shows one week, not next week's as well", () => {
+    // The bug: a Mon–Sun view holding the tail of week 3 and the start of
+    // week 4 labelled both, putting "Deload" on screen a week early.
+    const out = activeWeekFocus([
+      row({ id: "a", week: 3, focus: "Accumulation" }),
+      row({ id: "b", week: 3, focus: "Accumulation" }),
+      row({ id: "c", week: 4, focus: "Deload" }),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].week).toBe(3);
+    expect(out[0].focus).toBe("Accumulation");
+  });
+
+  it("follows the majority when the view has mostly moved on", () => {
+    // One straggler on Monday must not relabel a period that is the new week.
+    const out = activeWeekFocus([
+      row({ id: "a", week: 3, focus: "Accumulation" }),
+      row({ id: "b", week: 4, focus: "Deload" }),
+      row({ id: "c", week: 4, focus: "Deload" }),
+      row({ id: "d", week: 4, focus: "Deload" }),
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].week).toBe(4);
+  });
+
+  it("breaks a tie toward the earlier week", () => {
+    const out = activeWeekFocus([
+      row({ id: "a", week: 4, focus: "Deload" }),
+      row({ id: "b", week: 3, focus: "Accumulation" }),
+    ]);
+    expect(out[0].week).toBe(3);
+  });
+
+  it("still keeps two concurrent programs apart", () => {
+    const out = activeWeekFocus([
+      row({ id: "a", programName: "Autumn Block", week: 3, focus: "Accumulation" }),
+      row({ id: "b", programName: "Autumn Block", week: 4, focus: "Deload" }),
+      row({ id: "c", programName: "Conditioning", week: 1, focus: "Technique" }),
+    ]);
+    expect(out).toHaveLength(2);
+    expect(out.map((r) => r.programName)).toEqual(["Autumn Block", "Conditioning"]);
+    expect(out[0].week).toBe(3);
+  });
+
+  it("ignores rows with nothing to say", () => {
+    expect(activeWeekFocus([
+      row({ id: "a", focus: null }),
+      row({ id: "b", week: null }),
+    ])).toEqual([]);
+    expect(activeWeekFocus([])).toEqual([]);
   });
 });

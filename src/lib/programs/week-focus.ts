@@ -159,6 +159,53 @@ export function progressionFromDescription(description: string | null | undefine
   return (marked ? marked[1] : text).trim();
 }
 
+/**
+ * The one focus worth showing for a period of the calendar.
+ *
+ * A block's weeks are counted from its first scheduled day, which is rarely a
+ * Monday — so a Mon–Sun calendar view routinely straddles two program weeks.
+ * Labelling every week present meant an athlete looking at this week also saw
+ * next week's label, and "Deload" sitting on screen during an accumulation week
+ * is worse than no label: it is a training instruction for the wrong week.
+ *
+ * The week shown is the one most of the period's sessions belong to. Counting
+ * rather than taking the first session matters when a calendar week opens with
+ * the tail of the previous program week — one straggler on Monday should not
+ * relabel a period that is otherwise the new week.
+ *
+ * Still one chip per program: two blocks running at once each keep their own
+ * week count, and collapsing them would produce a number true of neither.
+ */
+export function activeWeekFocus<T extends { programName: string | null; week: number | null; focus: string | null }>(
+  rows: T[],
+): T[] {
+  const byProgram = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row.focus || row.week === null) continue;
+    const key = row.programName ?? "";
+    const group = byProgram.get(key) ?? [];
+    group.push(row);
+    byProgram.set(key, group);
+  }
+
+  const out: T[] = [];
+  for (const group of byProgram.values()) {
+    const counts = new Map<number, number>();
+    for (const row of group) counts.set(row.week!, (counts.get(row.week!) ?? 0) + 1);
+
+    let best: number | null = null;
+    for (const [week, count] of counts) {
+      const bestCount = best === null ? -1 : counts.get(best)!;
+      // Ties go to the earlier week: the period is still in it.
+      if (count > bestCount || (count === bestCount && week < best!)) best = week;
+    }
+    const chip = group.find((row) => row.week === best);
+    if (chip) out.push(chip);
+  }
+
+  return out.sort((a, b) => (a.programName ?? "").localeCompare(b.programName ?? ""));
+}
+
 /** The labels the generator may declare. Kept in step with FocusLabel. */
 export const FOCUS_LABELS: FocusLabel[] = [
   "Technique", "Accumulation", "Intensification", "Peak", "Deload", "Progression",
