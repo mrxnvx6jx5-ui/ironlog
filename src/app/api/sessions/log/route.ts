@@ -10,6 +10,8 @@ const logSchema = z.object({
     exerciseId: z.string().uuid(),
     setNumber: z.number().int().min(1),
     reps: z.number().int().min(0),
+    /** Seconds held, for a timed movement. Sent alongside reps (which is 1). */
+    durationSeconds: z.number().int().min(0).max(3600).nullable().optional(),
     load: z.number().min(0),
     rpe: z.number().min(1).max(10).optional(),
     /** Ramp-up rather than a working set. Readers that measure training exclude these. */
@@ -42,6 +44,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
         exerciseId: set.exerciseId,
         setNumber: set.setNumber,
         reps: set.reps,
+        durationSeconds: set.durationSeconds ?? null,
         load: set.load,
         rpe: set.rpe ?? null,
         warmup: set.warmup ?? false,

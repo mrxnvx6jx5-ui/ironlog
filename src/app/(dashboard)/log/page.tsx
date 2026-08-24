@@ -4,6 +4,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
+import SetTimer from "@/components/app/SetTimer";
+import { formatDuration, isTimed } from "@/lib/workout/duration";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
 import { useWakeLock } from "@/lib/useWakeLock";
@@ -27,7 +29,12 @@ import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 
 // Component state — not part of the shared view model.
-type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; };
+/**
+ * `seconds` is only meaningful on a timed exercise (see lib/workout/duration):
+ * it holds what was actually held, starting at the prescription and rewritten
+ * by the clock. `reps` stays "1" there — one effort per set.
+ */
+type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -44,6 +51,7 @@ type ExtraPick = LibraryPick & {
   reason: string;
   sets: number;
   reps: string;
+  durationSeconds: number | null;
   restSeconds: number;
 };
 type Suggested = { outcome: { label: string }; suggestions: ExtraPick[] };
@@ -64,6 +72,19 @@ type Suggested = { outcome: { label: string }; suggestions: ExtraPick[] };
  * prefill as the initial load.
  */
 function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
+  // A held movement has no ramp and nothing to type: every set starts at the
+  // prescribed time and the clock writes back what was actually held. Warm-up
+  // ramping is skipped because ramping a plank means nothing.
+  if (isTimed(ex)) {
+    const seconds = String(ex.durationSeconds);
+    return Array.from({ length: ex.sets }, () => ({
+      reps: "1",
+      load: ex.loadTarget?.toString() || "",
+      done: false,
+      warmup: false,
+      seconds,
+    }));
+  }
   const progReps = ex.reps.split("-")[0];
   const progLoad = ex.loadTarget?.toString() || "";
   const recordedTop = recorded?.[0]?.load ?? null;
@@ -426,6 +447,37 @@ function LogWorkoutInner() {
     if (nextDone && shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
   }
 
+  /**
+   * The clock finished, or was stopped early, on a timed set.
+   *
+   * Records what was actually held and ticks the set done either way — the
+   * athlete stopped because the set was over, and making them tick it as well
+   * is a second action for a decision they've already made. Rest starts on the
+   * same rules as any other completed set.
+   */
+  function recordHeld(exId: string, i: number, held: number, completed: boolean) {
+    const current = sets[exId] ?? [];
+    if (!current[i]) return;
+    // Stopping at zero (a mis-tap straight after starting) records nothing and
+    // leaves the set open, rather than logging a 0-second hold.
+    if (!completed && held <= 0) return;
+    const next = {
+      ...sets,
+      [exId]: current.map((s, j) => (j === i ? { ...s, seconds: String(held), done: true } : s)),
+    };
+    setSets(next);
+    if (shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
+  }
+
+  /** Retarget every set of a timed exercise that hasn't been done yet. */
+  function setExerciseDuration(exId: string, seconds: number) {
+    const target = Math.max(5, Math.min(3600, seconds));
+    setSets(prev => ({
+      ...prev,
+      [exId]: (prev[exId] ?? []).map(s => (s.done ? s : { ...s, seconds: String(target) })),
+    }));
+  }
+
   function setExerciseRest(exId: string, seconds: number) {
     setRestByExercise(prev => ({ ...prev, [exId]: Math.max(0, seconds) }));
   }
@@ -597,6 +649,7 @@ function LogWorkoutInner() {
         libraryExerciseId: pick.id,
         sectionId,
         reps: prescribed?.reps ?? "10",
+        durationSeconds: prescribed?.durationSeconds ?? null,
         sets: prescribed?.sets ?? 3,
         restSeconds: prescribed?.restSeconds ?? null,
       }),
@@ -777,7 +830,7 @@ function LogWorkoutInner() {
     // exercises; other sections use the ticked working sets. Built from the
     // swapped view, so a travel-mode stand-in is what lands in history — never
     // the programmed exercise the athlete didn't actually do.
-    const allSets: { exerciseId: string; setNumber: number; reps: number; load: number; warmup?: boolean }[] = [];
+    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; load: number; warmup?: boolean }[] = [];
     const trained = trainedSession(session);
     for (const sec of sectionsFromSession(trained)) {
       if (isRoundsType(sec.type)) {
@@ -799,6 +852,10 @@ function LogWorkoutInner() {
               exerciseId: ex.id,
               setNumber: s.warmup ? ++warmIdx : ++workIdx,
               reps: parseInt(s.reps) || 0,
+              // A timed set logs the seconds actually held alongside its
+              // single rep, so history knows it was a 42-second hold and not
+              // forty-two of something.
+              durationSeconds: isTimed(ex) ? Number(s.seconds) || null : null,
               load: parseFloat(s.load) || 0,
               warmup: s.warmup,
             }));
@@ -929,6 +986,7 @@ function LogWorkoutInner() {
 
   function renderExerciseCard(ex: Exercise) {
     const badge = roleBadge(ex.role);
+    const timed = isTimed(ex);
     const arr = sets[ex.id] || [];
     const working = arr.filter(s => !s.warmup);
     const allDone = working.length > 0 && working.every(s => s.done);
@@ -941,6 +999,20 @@ function LogWorkoutInner() {
             <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{ex.name}</h3>
             {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
           </div>
+          {timed && (() => {
+            // Adjusts the prescription for every set not yet done — "make it 45
+            // today" is one decision, not one per set.
+            const pending = (arr.find(s => !s.done) ?? arr[0]);
+            const current = Number(pending?.seconds) || ex.durationSeconds || 30;
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Time per set">
+                <span style={meta}>TIME</span>
+                <button type="button" onClick={() => setExerciseDuration(ex.id, current - 5)} aria-label="Decrease time per set" style={stepBtn}>−</button>
+                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDuration(current)}</span>
+                <button type="button" onClick={() => setExerciseDuration(ex.id, current + 5)} aria-label="Increase time per set" style={stepBtn}>+</button>
+              </div>
+            );
+          })()}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
             <span style={meta}>REST</span>
             <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
@@ -953,7 +1025,7 @@ function LogWorkoutInner() {
 
         <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
-          <div style={{ ...micro, textAlign: "center" }}>REPS</div>
+          <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
           <div></div>
           <div></div>
@@ -964,7 +1036,17 @@ function LogWorkoutInner() {
           return (
             <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
               <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
-              <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              {timed ? (
+                <SetTimer
+                  target={Number(set.seconds) || ex.durationSeconds || 30}
+                  recorded={set.done ? Number(set.seconds) || null : null}
+                  disabled={set.done}
+                  label={`set ${label} of ${ex.name}`}
+                  onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
+                />
+              ) : (
+                <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              )}
               <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
               <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
               <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
@@ -1707,7 +1789,7 @@ function LogWorkoutInner() {
                           <span style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-link)", fontWeight: 600, flexShrink: 0 }}>{busyAdd ? "…" : "Add →"}</span>
                         </span>
                         <span style={{ ...micro, textTransform: "none", color: "var(--color-text-secondary)" }}>{s.reason}</span>
-                        <span style={{ ...micro, color: "var(--color-text-muted)" }}>{s.sets} × {s.reps} · {s.equipmentLabel}</span>
+                        <span style={{ ...micro, color: "var(--color-text-muted)" }}>{s.sets} × {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps} · {s.equipmentLabel}</span>
                       </button>
                     ))
                   )

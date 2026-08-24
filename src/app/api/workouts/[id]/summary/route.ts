@@ -38,7 +38,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
     .from("WorkoutLog")
     .select(
       `id, userId, date, notes, durationSeconds,
-       session:Session(id, name, program:Program(name), exercises:Exercise(id, name, sets, reps, loadTarget, order))`,
+       session:Session(id, name, program:Program(name), exercises:Exercise(id, name, sets, reps, durationSeconds, loadTarget, order))`,
     )
     .eq("id", id)
     .eq("userId", userId)
@@ -49,7 +49,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
   const log = data as unknown as LogRow;
 
   const [{ data: setRows, error: setErr }, { data: fbRows }] = await Promise.all([
-    db.from("SetLog").select("exerciseId, setNumber, reps, load, rpe, warmup").eq("workoutLogId", id),
+    db.from("SetLog").select("exerciseId, setNumber, reps, durationSeconds, load, rpe, warmup").eq("workoutLogId", id),
     db
       .from("TrainingFeedback")
       .select("energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes")

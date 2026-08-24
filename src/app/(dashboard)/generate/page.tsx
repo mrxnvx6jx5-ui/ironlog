@@ -5,6 +5,7 @@ import { estimatedProgramCostAUD } from "@/lib/ai-cost";
 import { Button, Card, Input, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow } from "@/components/ds/text";
+import { describePrescription } from "@/lib/workout/duration";
 
 const PROGRAM_COST_AUD = estimatedProgramCostAUD();
 
@@ -14,7 +15,7 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; loadTarget?: number; restSeconds?: number; }> }> }> };
+  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; loadTarget?: number; restSeconds?: number; }> }> }> };
 };
 
 /** Generation status → Tag tone. The system has no status colours of its own;
@@ -195,7 +196,7 @@ export default function GeneratePage() {
                     {sec.exercises.map((ex, ei) => (
                       <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "var(--border-hairline)", gap: "var(--space-2)" }}>
                         <span style={{ color: "var(--color-text-primary)", fontSize: "var(--text-label-size)" }}>{ex.name}</span>
-                        <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{ex.sets} × {ex.reps}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+                        <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds)}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
                       </div>
                     ))}
                   </div>

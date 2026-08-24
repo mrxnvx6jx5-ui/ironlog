@@ -33,6 +33,7 @@
 
 import { equipmentLabel, movementPattern, type LibraryItem } from "@/lib/workout/substitutions";
 import { titleCase } from "@/lib/workout/session-view";
+import { isTimedMovement } from "@/lib/workout/duration";
 
 /** An exercise already in the session — the shape the outcome reader needs. */
 export type SessionExercise = {
@@ -89,7 +90,13 @@ export type ExtraSuggestion = {
   score: number;
 };
 
-export type Prescription = { sets: number; reps: string; restSeconds: number };
+export type Prescription = {
+  sets: number;
+  reps: string;
+  restSeconds: number;
+  /** Set for movements that are held rather than repeated; reps is "1" there. */
+  durationSeconds?: number | null;
+};
 
 /**
  * Muscles that work together, so training one is a sensible extension of a
@@ -275,6 +282,12 @@ function directCount(outcome: SessionOutcome, muscle: string): number {
  * half-hour.
  */
 export function prescribeExtra(outcome: SessionOutcome, item: LibraryItem): Prescription {
+  // A held movement is prescribed in time, whatever the day is doing. Offering
+  // "3 × 12" of a plank is the thing timed exercises exist to stop.
+  if (isTimedMovement(item.name)) {
+    const seconds = item.category === "mobility" ? 30 : 40;
+    return { sets: 3, reps: "1", restSeconds: 45, durationSeconds: seconds };
+  }
   if (item.category === "mobility") return { sets: 2, reps: "10", restSeconds: 45 };
   if (FINISHER_CATEGORIES.has(item.category)) return { sets: 3, reps: "20", restSeconds: 60 };
   if (item.muscleGroup === "core") return { sets: 3, reps: "15", restSeconds: 45 };

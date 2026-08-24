@@ -77,6 +77,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, request, par
       reason: s.reason,
       sets: s.prescription.sets,
       reps: s.prescription.reps,
+      durationSeconds: s.prescription.durationSeconds ?? null,
       restSeconds: s.prescription.restSeconds,
     })),
   });

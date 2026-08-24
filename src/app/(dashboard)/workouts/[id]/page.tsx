@@ -7,6 +7,7 @@ import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import type { ExerciseSummary, SummaryFeedback } from "@/lib/workout/session-summary";
+import { formatDuration } from "@/lib/workout/duration";
 
 type Payload = {
   id: string;
@@ -135,7 +136,7 @@ export default function WorkoutSummaryPage() {
                             color: "var(--color-text-muted)", fontVariantNumeric: "tabular-nums",
                           }}
                         >
-                          {s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}
+                          {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}
                         </span>
                       ))}
                     </div>
@@ -152,7 +153,7 @@ export default function WorkoutSummaryPage() {
                           color: "var(--color-text-secondary)", fontVariantNumeric: "tabular-nums",
                         }}
                       >
-                        {s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}{s.rpe ? ` @${s.rpe}` : ""}
+                        {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}{s.rpe ? ` @${s.rpe}` : ""}
                       </span>
                     ))}
                   </div>
