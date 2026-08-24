@@ -37,26 +37,49 @@ export function parseDuration(reps: string | null | undefined): number | null {
   const clock = text.match(/^(\d{1,2}):([0-5]\d)$/);
   if (clock) return clamp(Number(clock[1]) * 60 + Number(clock[2]));
 
-  // A range takes its lead value, the same way "8-10" reps does — but the unit
-  // is usually written only once, on the trailing value ("30-45s"). Splitting
-  // and reading the lead alone would throw the unit away and call it reps.
-  const parts = text.split(/[-–—]/).map((p) => p.trim());
-
-  const lead = parts[0].match(/^(\d+(?:\.\d+)?)\s*([a-z]*)$/);
+  // The number, and the unit sitting immediately after it.
+  //
+  // Adjacency is what makes this safe. Taking the unit from the END of the
+  // string instead reads "12s each side" as unit "side" and gives up, and a
+  // prescription written that way is extremely common. Reading it from the
+  // front ignores whatever qualifier follows ("each side", "/leg", "per arm")
+  // without letting that qualifier decide whether this is time at all.
+  const lead = text.match(/^(\d+(?:\.\d+)?)\s*([a-z]*)/);
   if (!lead) return null; // no leading number: "AMRAP", "to failure"
 
   const value = Number(lead[1]);
   let unit = lead[2];
-  if (!unit && parts.length > 1) {
-    const tail = parts[parts.length - 1].match(/^\d+(?:\.\d+)?\s*([a-z]+)$/);
-    unit = tail ? tail[1] : "";
+
+  // A range writes the unit once, on the trailing value ("30-45s each side").
+  if (!unit) {
+    const range = text.match(/^\d+(?:\.\d+)?\s*[-–—]\s*\d+(?:\.\d+)?\s*([a-z]+)/);
+    unit = range ? range[1] : "";
   }
 
   if (SECOND_UNITS.has(unit)) return clamp(Math.round(value));
   if (MINUTE_UNITS.has(unit)) return clamp(Math.round(value * 60));
 
-  // A bare number, or a unit that isn't time ("5 rounds"), is not a duration.
+  // A bare number ("12 each side"), or a unit that isn't time ("5 rounds",
+  // "3x30s" — whose adjacent "unit" is an x), is not a duration.
   return null;
+}
+
+/**
+ * The qualifier trailing a prescription — "each side", "/leg", "per arm".
+ *
+ * Moving time into its own field rewrites reps to "1", which would silently
+ * drop that instruction. It carries real meaning ("12s each side" is twice the
+ * work of "12s"), so it is pulled out here to be preserved elsewhere rather
+ * than thrown away.
+ */
+export function durationQualifier(reps: string | null | undefined): string {
+  const text = String(reps ?? "").trim().toLowerCase();
+  if (parseDuration(text) === null) return "";
+  const rest = text
+    .replace(/^\d+(?:\.\d+)?\s*[a-z]*(\s*[-–—]\s*\d+(?:\.\d+)?\s*[a-z]*)?/, "")
+    .replace(/^[\s/·,-]+/, "")
+    .trim();
+  return rest;
 }
 
 const SECOND_UNITS = new Set(["s", "sec", "secs", "second", "seconds"]);
