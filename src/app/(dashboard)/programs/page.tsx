@@ -6,6 +6,7 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
+import { activeWeekFocus } from "@/lib/programs/week-focus";
 import { eyebrow, muted } from "@/components/ds/text";
 
 type Scheduled = {
@@ -185,18 +186,12 @@ export default function CalendarPage() {
               )}
             </div>
 
-            {/* One chip per distinct focus in view. Two programs running at
-                once each keep their own week count, so they are listed rather
-                than collapsed into a single misleading number. */}
+            {/* One chip per program, for the week this view is actually in —
+                a Mon–Sun view straddles two program weeks often enough that
+                labelling both put next week's instruction on screen. */}
             {(() => {
               const inView = days.flatMap((d) => byDate.get(dateKey(d)) ?? []);
-              const focuses = Array.from(
-                new Map(
-                  inView
-                    .filter((s) => s.focus && s.week !== null)
-                    .map((s) => [`${s.programName}|${s.week}|${s.focus}`, s]),
-                ).values(),
-              );
+              const focuses = activeWeekFocus(inView);
               if (focuses.length === 0) return null;
               return (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
