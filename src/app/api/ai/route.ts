@@ -6,7 +6,7 @@ import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/stre
 import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
 import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
-import { isTimedMovement, parseDuration } from "@/lib/workout/duration";
+import { durationQualifier, isTimedMovement, parseDuration } from "@/lib/workout/duration";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -121,12 +121,21 @@ const generatedProgramSchema = z.object({
  * per set, so its reps become "1".
  */
 function timedPrescription(
-  e: { reps: string; durationSeconds?: number | null },
+  e: { reps: string; durationSeconds?: number | null; notes?: string },
   name: string,
-): { reps: string; durationSeconds: number | null } {
+): { reps: string; durationSeconds: number | null; notes: string | undefined } {
   const seconds =
     e.durationSeconds ?? parseDuration(e.reps) ?? (isTimedMovement(name) ? 30 : null);
-  return seconds ? { reps: "1", durationSeconds: seconds } : { reps: e.reps, durationSeconds: null };
+  if (!seconds) return { reps: e.reps, durationSeconds: null, notes: e.notes };
+
+  // "12s each side" carries an instruction that rewriting reps to "1" would
+  // destroy, and it is twice the work of "12s". Keep it in the notes.
+  const qualifier = durationQualifier(e.reps);
+  const notes =
+    qualifier && !(e.notes ?? "").toLowerCase().includes(qualifier)
+      ? [e.notes, qualifier].filter(Boolean).join(" · ")
+      : e.notes;
+  return { reps: "1", durationSeconds: seconds, notes };
 }
 
 export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
@@ -378,13 +387,14 @@ For a movement that is HELD rather than repeated — a plank, a wall sit, a carr
             name: libraryById.get(e.libraryExerciseId)!.name as string,
             sets: e.sets,
             warmupSets: e.warmupSets ?? 0,
+            loadTarget: e.loadTarget,
+            restSeconds: e.restSeconds,
             // Time is normalised here rather than trusted from the model: it
             // still writes "30s" into reps out of habit, and a duration that
             // only lives in the reps string is the bug this feature removes.
+            // Supplies reps, durationSeconds and notes together, so it must
+            // come last — it carries a trailing qualifier into the notes.
             ...timedPrescription(e, libraryById.get(e.libraryExerciseId)!.name as string),
-            loadTarget: e.loadTarget,
-            restSeconds: e.restSeconds,
-            notes: e.notes,
           })),
         })),
       })),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   describePrescription,
+  durationQualifier,
   formatDuration,
   isDurationText,
   isTimed,
@@ -48,6 +49,26 @@ describe("parseDuration", () => {
     expect(parseDuration("12")).toBeNull();
   });
 
+  it("reads time through a trailing qualifier", () => {
+    // The shape that exposed this: the unit is adjacent to the number, but the
+    // string carries an instruction after it.
+    expect(parseDuration("12s each side")).toBe(12);
+    expect(parseDuration("30 sec each side")).toBe(30);
+    expect(parseDuration("45s per leg")).toBe(45);
+    expect(parseDuration("20s/side")).toBe(20);
+    expect(parseDuration("1 min each arm")).toBe(60);
+    expect(parseDuration("30-45s each side")).toBe(30);
+    expect(parseDuration("12 seconds each way")).toBe(12);
+  });
+
+  it("still refuses a bare number that merely has a qualifier", () => {
+    // "12 each side" is twelve reps a side, not twelve seconds. The qualifier
+    // must not be what decides it.
+    expect(parseDuration("12 each side")).toBeNull();
+    expect(parseDuration("8-10 each leg")).toBeNull();
+    expect(parseDuration("10 per arm")).toBeNull();
+  });
+
   it("does not read a non-time unit as seconds", () => {
     // "rounds" ends in an s, which a looser parser reads as 5 seconds.
     expect(parseDuration("5 rounds")).toBeNull();
@@ -78,6 +99,25 @@ describe("parseDuration", () => {
   it("isDurationText agrees with the parser", () => {
     expect(isDurationText("30s")).toBe(true);
     expect(isDurationText("30")).toBe(false);
+  });
+});
+
+describe("durationQualifier", () => {
+  it("recovers the instruction that rewriting reps would destroy", () => {
+    expect(durationQualifier("12s each side")).toBe("each side");
+    expect(durationQualifier("45s per leg")).toBe("per leg");
+    expect(durationQualifier("20s/side")).toBe("side");
+    expect(durationQualifier("30-45s each side")).toBe("each side");
+  });
+
+  it("is empty when there's nothing to preserve", () => {
+    expect(durationQualifier("30s")).toBe("");
+    expect(durationQualifier("1 min")).toBe("");
+  });
+
+  it("is empty for anything that isn't a duration", () => {
+    expect(durationQualifier("12 each side")).toBe("");
+    expect(durationQualifier("8-10")).toBe("");
   });
 });
 
