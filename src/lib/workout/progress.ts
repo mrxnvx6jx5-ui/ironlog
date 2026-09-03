@@ -14,10 +14,13 @@
 import type { Exercise, Section } from "@/lib/workout/session-view";
 
 /** Bumped when the snapshot shape changes; older drafts are then ignored. */
-export const PROGRESS_VERSION = 1;
+// 2: a timed per-side movement became two entries per round (left, right).
+// A v1 draft has one entry where the logger now expects a pair, which would
+// group its rounds wrongly — discarding it is better than restoring it skewed.
+export const PROGRESS_VERSION = 2;
 
 /** One logged set, exactly as the logger holds it (strings — these are inputs). */
-export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string };
+export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; /** "L"/"R" on a timed per-side movement — two entries per round. */ side?: "L" | "R" };
 
 export type ProgressSets = Record<string, ProgressSet[]>;
 

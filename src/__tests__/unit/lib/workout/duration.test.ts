@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   describePrescription,
   durationQualifier,
+  isPerSide,
+  isPerSideText,
+  setStride,
   formatDuration,
   isDurationText,
   isTimed,
@@ -176,5 +179,53 @@ describe("isTimedMovement", () => {
     // A wall sit is timed; squats in general are not.
     expect(isTimedMovement("Wall Sit")).toBe(true);
     expect(isTimedMovement("Front Squat")).toBe(false);
+  });
+});
+
+describe("isPerSideText", () => {
+  it("reads the qualifier out of the prescription string", () => {
+    for (const reps of [
+      "30s each side", "30s per side", "30s/side", "30s each leg",
+      "30s per arm", "45s every side", "20s/leg",
+    ]) {
+      expect(isPerSideText(reps)).toBe(true);
+    }
+  });
+
+  it("reads it out of notes, where the timed migration parks it", () => {
+    // The migration rewrites reps to "1" and appends the qualifier to notes.
+    expect(isPerSideText("1", "each side")).toBe(true);
+    expect(isPerSideText("1", "Brace hard · each side")).toBe(true);
+    expect(isPerSideText("1", "side")).toBe(true); // from "20s/side"
+  });
+
+  it("does not turn a side plank into a two-sided movement", () => {
+    // The whole-segment rule is what keeps these single-sided. A loose search
+    // for "side" in free text would catch every one of them.
+    expect(isPerSideText("1", "Side plank")).toBe(false);
+    expect(isPerSideText("1", "Keep the left side down")).toBe(false);
+    expect(isPerSideText("1", "Chest up · slow eccentric")).toBe(false);
+    expect(isPerSideText("30s")).toBe(false);
+    expect(isPerSideText("")).toBe(false);
+  });
+});
+
+describe("isPerSide", () => {
+  it("only splits timed work, never a rep count", () => {
+    // "10 each side" already logs a number the athlete types; splitting it
+    // would change how every existing lunge is recorded.
+    expect(isPerSide({ reps: "10 each side", durationSeconds: null })).toBe(false);
+    expect(isPerSide({ reps: "30s each side", durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: null })).toBe(false);
+    expect(isPerSide({ reps: "30s", durationSeconds: 30 })).toBe(false);
+  });
+});
+
+describe("setStride", () => {
+  it("is 2 only for a timed per-side movement", () => {
+    expect(setStride({ reps: "30s each side", durationSeconds: 30 })).toBe(2);
+    expect(setStride({ reps: "30s", durationSeconds: 30 })).toBe(1);
+    expect(setStride({ reps: "10 each side", durationSeconds: null })).toBe(1);
   });
 });

@@ -5,7 +5,7 @@ import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import SetTimer from "@/components/app/SetTimer";
-import { formatDuration, isTimed } from "@/lib/workout/duration";
+import { formatDuration, isPerSide, isTimed, setStride, SIDES, SIDE_LABELS, type Side } from "@/lib/workout/duration";
 import { blockProgress, shortDate, type BlockProgress } from "@/lib/programs/block-progress";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
@@ -35,7 +35,7 @@ import { useStoredFlag } from "@/lib/useStoredFlag";
  * it holds what was actually held, starting at the prescription and rewritten
  * by the clock. `reps` stays "1" there — one effort per set.
  */
-type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; };
+type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; /** "L"/"R" on a timed per-side movement — two entries per round, left first. */ side?: Side; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -78,13 +78,20 @@ function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
   // ramping is skipped because ramping a plank means nothing.
   if (isTimed(ex)) {
     const seconds = String(ex.durationSeconds);
-    return Array.from({ length: ex.sets }, () => ({
+    const entry = (): SetEntry => ({
       reps: "1",
       load: ex.loadTarget?.toString() || "",
       done: false,
       warmup: false,
       seconds,
-    }));
+    });
+    // "30s each side" is two efforts, not one. Splitting it into a left and a
+    // right entry — left always first — is what stops the second side being
+    // logged from memory, or quietly skipped.
+    if (isPerSide(ex)) {
+      return Array.from({ length: ex.sets }, () => SIDES.map((side) => ({ ...entry(), side }))).flat();
+    }
+    return Array.from({ length: ex.sets }, entry);
   }
   const progReps = ex.reps.split("-")[0];
   const progLoad = ex.loadTarget?.toString() || "";
@@ -478,7 +485,7 @@ function LogWorkoutInner() {
     const nextDone = !current[i].done;
     const next = { ...sets, [exId]: current.map((s, j) => (j === i ? { ...s, done: nextDone } : s)) };
     setSets(next);
-    if (nextDone && shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
+    if (nextDone && shouldStartRest(exId, i, next, restPeers, strideById)) startRest(restGroupFor(exId));
   }
 
   /**
@@ -500,7 +507,7 @@ function LogWorkoutInner() {
       [exId]: current.map((s, j) => (j === i ? { ...s, seconds: String(held), done: true } : s)),
     };
     setSets(next);
-    if (shouldStartRest(exId, i, next, restPeers)) startRest(restGroupFor(exId));
+    if (shouldStartRest(exId, i, next, restPeers, strideById)) startRest(restGroupFor(exId));
   }
 
   /** Retarget every set of a timed exercise that hasn't been done yet. */
@@ -528,7 +535,16 @@ function LogWorkoutInner() {
       for (const exId of exIds) {
         const arr = prev[exId] || [];
         const lastWork = [...arr].reverse().find(s => !s.warmup);
-        next[exId] = [...arr, { reps: lastWork?.reps ?? "", load: lastWork?.load ?? "", done: false, warmup: false }];
+        // `seconds` carries too: adding a set to a timed movement should offer
+        // the same clock the rest of them are running, not fall back to 30.
+        const seed: SetEntry = {
+          reps: lastWork?.reps ?? "", load: lastWork?.load ?? "", done: false, warmup: false,
+          ...(lastWork?.seconds ? { seconds: lastWork.seconds } : {}),
+        };
+        // A per-side round is a pair — adding one side alone would strand it.
+        next[exId] = strideOf(exId) === 2
+          ? [...arr, ...SIDES.map((side) => ({ ...seed, side }))]
+          : [...arr, seed];
       }
       return next;
     });
@@ -539,8 +555,12 @@ function LogWorkoutInner() {
   function removeSet(exId: string, i: number) {
     setSets(prev => {
       const arr = prev[exId] || [];
-      if (arr.length <= 1) return prev;
-      return { ...prev, [exId]: arr.filter((_, j) => j !== i) };
+      const stride = strideOf(exId);
+      if (arr.length <= stride) return prev;
+      // Removing one side of a per-side round removes the whole round — a
+      // lone left entry is not something the athlete can act on.
+      const start = Math.floor(i / stride) * stride;
+      return { ...prev, [exId]: arr.filter((_, j) => j < start || j >= start + stride) };
     });
   }
 
@@ -1024,6 +1044,9 @@ function LogWorkoutInner() {
     const arr = sets[ex.id] || [];
     const working = arr.filter(s => !s.warmup);
     const allDone = working.length > 0 && working.every(s => s.done);
+    // A per-side movement needs a wider set column for the "1L"/"1R" markers.
+    const perSide = isPerSide(ex);
+    const cols = perSide ? "40px 1fr 1fr 40px 28px" : "32px 1fr 1fr 40px 28px";
     let wi = 0, mi = 0;
     return (
       <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
@@ -1057,7 +1080,7 @@ function LogWorkoutInner() {
 
         {infoBlock(ex)}
 
-        <div style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
           <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
@@ -1065,25 +1088,30 @@ function LogWorkoutInner() {
           <div></div>
         </div>
         {arr.map((set, idx) => {
-          const label = set.warmup ? `W${++wi}` : `${++mi}`;
+          // The round number only advances on the left entry, so a per-side
+          // movement reads "1L, 1R, 2L, 2R" rather than "1, 2, 3, 4".
+          const n = set.side === "R" ? (set.warmup ? wi : mi) : (set.warmup ? ++wi : ++mi);
+          const label = `${set.warmup ? "W" : ""}${n}${set.side ?? ""}`;
+          const sideName = set.side ? ` ${SIDE_LABELS[set.side]}` : "";
+          const only = arr.length <= strideOf(ex.id);
           const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: "32px 1fr 1fr 40px 28px", gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
-              <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={set.warmup ? "Warm-up set" : "Working set"}>{label}</div>
+            <div key={idx} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
+              <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}>{label}</div>
               {timed ? (
                 <SetTimer
                   target={Number(set.seconds) || ex.durationSeconds || 30}
                   recorded={set.done ? Number(set.seconds) || null : null}
                   disabled={set.done}
-                  label={`set ${label} of ${ex.name}`}
+                  label={`set ${label}${sideName} of ${ex.name}`}
                   onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
                 />
               ) : (
                 <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
               )}
-              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
-              <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
-              <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={arr.length <= 1} title="Remove this set" aria-label="Remove set" style={setDelBtn(arr.length <= 1)}>✕</button>
+              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}${sideName}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
+              <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label}${sideName} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
+              <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={only} title="Remove this set" aria-label="Remove set" style={setDelBtn(only)}>✕</button>
             </div>
           );
         })}
@@ -1109,6 +1137,13 @@ function LogWorkoutInner() {
   // Which exercises rest together. A superset rests at the end of the round,
   // and the grouping isn't visible from a set-tick alone — see lib/workout/supersets.
   const restPeers = supersetPeers(sections, supersetGroups);
+
+  // Entries per round, per exercise: two for a timed per-side movement (left,
+  // then right), one for everything else. Built from the trained sections so a
+  // travel-mode stand-in is measured the same way as the slot it fills.
+  const strideById: Record<string, number> = {};
+  for (const sec of sections) for (const ex of sec.exercises) strideById[ex.id] = setStride(ex);
+  const strideOf = (exId: string) => strideById[exId] ?? 1;
 
   // What's left, for the overlay and the count on the button that opens it.
   const overview = workoutOverview(sections, sets, sectionDone);
@@ -1277,7 +1312,14 @@ function LogWorkoutInner() {
 
   // Superset: interleave by round — set 1 of every exercise (in order), then set 2, …
   function renderSupersetRounds(s: Section, clientGroupId?: string) {
-    const maxLen = Math.max(0, ...s.exercises.map((ex) => (sets[ex.id] || []).length));
+    // A round is one set of each movement — but a per-side movement puts two
+    // entries in its round (left, then right), so rounds are counted in strides
+    // rather than raw set positions. Counting by array length would show the
+    // right side of round 1 as its own round and knock the block out of step.
+    const maxLen = Math.max(0, ...s.exercises.map((ex) => Math.ceil((sets[ex.id] || []).length / strideOf(ex.id))));
+    // One column width across the whole block, so a clock sitting beside a reps
+    // box doesn't leave the grid ragged.
+    const cols = s.exercises.some(isTimed) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
     return (
@@ -1308,19 +1350,39 @@ function LogWorkoutInner() {
         {Array.from({ length: maxLen }, (_, i) => (
           <div key={i} style={{ marginBottom: "var(--gap-inline)" }}>
             <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-brand-secondary)", marginBottom: "var(--space-1)" }}>ROUND {i + 1}</div>
-            {s.exercises.map((ex) => {
-              const set = (sets[ex.id] || [])[i];
-              if (!set) return null;
-              const exSetCount = (sets[ex.id] || []).length;
-              return (
-                <div key={ex.id} style={{ display: "grid", gridTemplateColumns: "1fr 64px 64px 36px 26px", gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
-                  <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ex.name}</span>
-                  <input value={set.reps} onChange={(e) => updateSet(ex.id, i, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${ex.name} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                  <input value={set.load} onChange={(e) => updateSet(ex.id, i, "load", e.target.value)} placeholder="0" title="Load (kg)" aria-label={`Load, ${ex.name} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                  <button type="button" onClick={() => toggleSet(ex.id, i)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark ${ex.name} round ${i + 1} done`} style={tickBtn(set.done, 34)}>{set.done ? "✓" : ""}</button>
-                  <button type="button" onClick={() => removeSet(ex.id, i)} disabled={exSetCount <= 1} title={`Remove this set of ${ex.name}`} aria-label="Remove set" style={setDelBtn(exSetCount <= 1)}>✕</button>
-                </div>
-              );
+            {s.exercises.flatMap((ex) => {
+              const arr = sets[ex.id] || [];
+              const stride = strideOf(ex.id);
+              const timed = isTimed(ex);
+              const only = arr.length <= stride;
+              return Array.from({ length: stride }, (_, k) => i * stride + k)
+                .filter((j) => arr[j])
+                .map((j) => {
+                  const set = arr[j];
+                  const label = set.side ? `${ex.name} · ${SIDE_LABELS[set.side]}` : ex.name;
+                  return (
+                    <div key={`${ex.id}-${j}`} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
+                      <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+                      {/* A held movement gets its clock inside the block too. It
+                          only ever had one on a lone exercise card, so a plank
+                          supersetted with anything fell back to a reps box. */}
+                      {timed ? (
+                        <SetTimer
+                          target={Number(set.seconds) || ex.durationSeconds || 30}
+                          recorded={set.done ? Number(set.seconds) || null : null}
+                          disabled={set.done}
+                          label={`${label} round ${i + 1}`}
+                          onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
+                        />
+                      ) : (
+                        <input value={set.reps} onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
+                      )}
+                      <input value={set.load} onChange={(e) => updateSet(ex.id, j, "load", e.target.value)} placeholder="0" title="Load (kg)" aria-label={`Load, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
+                      <button type="button" onClick={() => toggleSet(ex.id, j)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark ${label} round ${i + 1} done`} style={tickBtn(set.done, 34)}>{set.done ? "✓" : ""}</button>
+                      <button type="button" onClick={() => removeSet(ex.id, j)} disabled={only} title={`Remove this round of ${ex.name}`} aria-label="Remove set" style={setDelBtn(only)}>✕</button>
+                    </div>
+                  );
+                });
             })}
           </div>
         ))}
