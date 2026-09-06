@@ -5,7 +5,8 @@ import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import SetTimer from "@/components/app/SetTimer";
-import { formatDuration, isPerSide, isTimed, setStride, SIDES, SIDE_LABELS, type Side } from "@/lib/workout/duration";
+import { formatDuration, isPerSide, isTimed, setStride, SIDE_LABELS } from "@/lib/workout/duration";
+import { roundCount, roundRows, setRows, timerTarget } from "@/lib/workout/set-rows";
 import { blockProgress, shortDate, type BlockProgress } from "@/lib/programs/block-progress";
 import AmrapTimer from "@/components/app/AmrapTimer";
 import { estimateEnergyKJ, estimateDistanceKm } from "@/lib/energy";
@@ -35,7 +36,7 @@ import { useStoredFlag } from "@/lib/useStoredFlag";
  * it holds what was actually held, starting at the prescription and rewritten
  * by the clock. `reps` stays "1" there — one effort per set.
  */
-type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; /** "L"/"R" on a timed per-side movement — two entries per round, left first. */ side?: Side; };
+type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -85,13 +86,13 @@ function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
       warmup: false,
       seconds,
     });
-    // "30s each side" is two efforts, not one. Splitting it into a left and a
-    // right entry — left always first — is what stops the second side being
-    // logged from memory, or quietly skipped.
-    if (isPerSide(ex)) {
-      return Array.from({ length: ex.sets }, () => SIDES.map((side) => ({ ...entry(), side }))).flat();
-    }
-    return Array.from({ length: ex.sets }, entry);
+    // "30s each side" is two efforts, not one. Two entries per set — left
+    // first, by position — is what stops the second side being logged from
+    // memory, or quietly skipped. The prescription is copied to each side
+    // WHOLE: a per-side 3 x 30s is six thirty-second efforts, not six of
+    // fifteen.
+    const perSet = isPerSide(ex) ? 2 : 1;
+    return Array.from({ length: ex.sets * perSet }, entry);
   }
   const progReps = ex.reps.split("-")[0];
   const progLoad = ex.loadTarget?.toString() || "";
@@ -541,10 +542,9 @@ function LogWorkoutInner() {
           reps: lastWork?.reps ?? "", load: lastWork?.load ?? "", done: false, warmup: false,
           ...(lastWork?.seconds ? { seconds: lastWork.seconds } : {}),
         };
-        // A per-side round is a pair — adding one side alone would strand it.
-        next[exId] = strideOf(exId) === 2
-          ? [...arr, ...SIDES.map((side) => ({ ...seed, side }))]
-          : [...arr, seed];
+        // A per-side round is a pair — adding one side alone would strand it,
+        // and every position after it would then read as the wrong side.
+        next[exId] = [...arr, ...Array.from({ length: strideOf(exId) }, () => ({ ...seed }))];
       }
       return next;
     });
@@ -884,7 +884,7 @@ function LogWorkoutInner() {
     // exercises; other sections use the ticked working sets. Built from the
     // swapped view, so a travel-mode stand-in is what lands in history — never
     // the programmed exercise the athlete didn't actually do.
-    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; load: number; warmup?: boolean }[] = [];
+    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; side?: "L" | "R" | null; load: number; warmup?: boolean }[] = [];
     const trained = trainedSession(session);
     for (const sec of sectionsFromSession(trained)) {
       if (isRoundsType(sec.type)) {
@@ -901,18 +901,29 @@ function LogWorkoutInner() {
           // session summary is what they are recorded for.
           let workIdx = 0;
           let warmIdx = 0;
-          (sets[ex.id] || []).filter((s) => s.done).forEach((s) =>
-            allSets.push({
-              exerciseId: ex.id,
-              setNumber: s.warmup ? ++warmIdx : ++workIdx,
-              reps: parseInt(s.reps) || 0,
-              // A timed set logs the seconds actually held alongside its
-              // single rep, so history knows it was a 42-second hold and not
-              // forty-two of something.
-              durationSeconds: isTimed(ex) ? Number(s.seconds) || null : null,
-              load: parseFloat(s.load) || 0,
-              warmup: s.warmup,
-            }));
+          // Rows carry the side, so an unfinished round still records the side
+          // it was: taking side from the surviving sets' own order would relabel
+          // a lone right-side effort as a left one.
+          // setStride(ex) rather than the render-scope stride map: submit is
+          // not render, and the exercise is right here to ask.
+          setRows(sets[ex.id] || [], setStride(ex))
+            .filter(({ entry }) => entry.done)
+            .forEach(({ entry: s, side }) =>
+              allSets.push({
+                exerciseId: ex.id,
+                setNumber: s.warmup ? ++warmIdx : ++workIdx,
+                reps: parseInt(s.reps) || 0,
+                // A timed set logs the seconds actually held alongside its
+                // single rep, so history knows it was a 42-second hold and not
+                // forty-two of something.
+                durationSeconds: isTimed(ex) ? Number(s.seconds) || null : null,
+                // Which side this effort was. The work is recorded WHOLE on
+                // each side — a per-side 30s hold is two 30-second records,
+                // not one split in half.
+                side,
+                load: parseFloat(s.load) || 0,
+                warmup: s.warmup,
+              }));
         }
       }
     }
@@ -1087,12 +1098,12 @@ function LogWorkoutInner() {
           <div></div>
           <div></div>
         </div>
-        {arr.map((set, idx) => {
+        {setRows(arr, strideOf(ex.id)).map(({ entry: set, index: idx, side }) => {
           // The round number only advances on the left entry, so a per-side
           // movement reads "1L, 1R, 2L, 2R" rather than "1, 2, 3, 4".
-          const n = set.side === "R" ? (set.warmup ? wi : mi) : (set.warmup ? ++wi : ++mi);
-          const label = `${set.warmup ? "W" : ""}${n}${set.side ?? ""}`;
-          const sideName = set.side ? ` ${SIDE_LABELS[set.side]}` : "";
+          const n = side === "R" ? (set.warmup ? wi : mi) : (set.warmup ? ++wi : ++mi);
+          const label = `${set.warmup ? "W" : ""}${n}${side ?? ""}`;
+          const sideName = side ? ` ${SIDE_LABELS[side]}` : "";
           const only = arr.length <= strideOf(ex.id);
           const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
@@ -1100,7 +1111,7 @@ function LogWorkoutInner() {
               <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}>{label}</div>
               {timed ? (
                 <SetTimer
-                  target={Number(set.seconds) || ex.durationSeconds || 30}
+                  target={timerTarget(set, ex)}
                   recorded={set.done ? Number(set.seconds) || null : null}
                   disabled={set.done}
                   label={`set ${label}${sideName} of ${ex.name}`}
@@ -1316,7 +1327,7 @@ function LogWorkoutInner() {
     // entries in its round (left, then right), so rounds are counted in strides
     // rather than raw set positions. Counting by array length would show the
     // right side of round 1 as its own round and knock the block out of step.
-    const maxLen = Math.max(0, ...s.exercises.map((ex) => Math.ceil((sets[ex.id] || []).length / strideOf(ex.id))));
+    const maxLen = Math.max(0, ...s.exercises.map((ex) => roundCount((sets[ex.id] || []).length, strideOf(ex.id))));
     // One column width across the whole block, so a clock sitting beside a reps
     // box doesn't leave the grid ragged.
     const cols = s.exercises.some(isTimed) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
@@ -1355,11 +1366,9 @@ function LogWorkoutInner() {
               const stride = strideOf(ex.id);
               const timed = isTimed(ex);
               const only = arr.length <= stride;
-              return Array.from({ length: stride }, (_, k) => i * stride + k)
-                .filter((j) => arr[j])
-                .map((j) => {
-                  const set = arr[j];
-                  const label = set.side ? `${ex.name} · ${SIDE_LABELS[set.side]}` : ex.name;
+              return roundRows(arr, stride, i)
+                .map(({ entry: set, index: j, side }) => {
+                  const label = side ? `${ex.name} · ${SIDE_LABELS[side]}` : ex.name;
                   return (
                     <div key={`${ex.id}-${j}`} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
                       <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
@@ -1368,7 +1377,7 @@ function LogWorkoutInner() {
                           supersetted with anything fell back to a reps box. */}
                       {timed ? (
                         <SetTimer
-                          target={Number(set.seconds) || ex.durationSeconds || 30}
+                          target={timerTarget(set, ex)}
                           recorded={set.done ? Number(set.seconds) || null : null}
                           disabled={set.done}
                           label={`${label} round ${i + 1}`}

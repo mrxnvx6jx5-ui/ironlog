@@ -20,7 +20,10 @@ import type { Exercise, Section } from "@/lib/workout/session-view";
 export const PROGRESS_VERSION = 2;
 
 /** One logged set, exactly as the logger holds it (strings — these are inputs). */
-export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; /** "L"/"R" on a timed per-side movement — two entries per round. */ side?: "L" | "R" };
+// Side is not stored: it is derived from an entry's position (see
+// lib/workout/set-rows), so a restored draft can't carry a label that
+// disagrees with where the entry sits.
+export type ProgressSet = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string };
 
 export type ProgressSets = Record<string, ProgressSet[]>;
 

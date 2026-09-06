@@ -6,7 +6,7 @@ import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/stre
 import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
 import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
-import { durationQualifier, isTimedMovement, parseDuration } from "@/lib/workout/duration";
+import { durationQualifier, isPerSideText, isTimedMovement, parseDuration } from "@/lib/workout/duration";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -123,10 +123,10 @@ const generatedProgramSchema = z.object({
 function timedPrescription(
   e: { reps: string; durationSeconds?: number | null; notes?: string },
   name: string,
-): { reps: string; durationSeconds: number | null; notes: string | undefined } {
+): { reps: string; durationSeconds: number | null; perSide: boolean; notes: string | undefined } {
   const seconds =
     e.durationSeconds ?? parseDuration(e.reps) ?? (isTimedMovement(name) ? 30 : null);
-  if (!seconds) return { reps: e.reps, durationSeconds: null, notes: e.notes };
+  if (!seconds) return { reps: e.reps, durationSeconds: null, perSide: false, notes: e.notes };
 
   // "12s each side" carries an instruction that rewriting reps to "1" would
   // destroy, and it is twice the work of "12s". Keep it in the notes.
@@ -135,7 +135,9 @@ function timedPrescription(
     qualifier && !(e.notes ?? "").toLowerCase().includes(qualifier)
       ? [e.notes, qualifier].filter(Boolean).join(" · ")
       : e.notes;
-  return { reps: "1", durationSeconds: seconds, notes };
+  // Recorded as a column as well as kept in the notes: the note is what the
+  // athlete reads, the column is what the logger acts on.
+  return { reps: "1", durationSeconds: seconds, perSide: isPerSideText(e.reps, notes), notes };
 }
 
 export const POST = authedRoute(async ({ userId, db: supabase, request }) => {

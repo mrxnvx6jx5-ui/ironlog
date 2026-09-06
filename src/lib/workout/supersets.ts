@@ -15,6 +15,7 @@
  */
 
 import type { Section } from "@/lib/workout/session-view";
+import { roundRows } from "@/lib/workout/set-rows";
 
 /** Only `done` matters here; the rest of a set entry is irrelevant. */
 export type SetLike = { done: boolean };
@@ -65,21 +66,21 @@ export type Strides = Record<string, number>;
 
 const strideOf = (strides: Strides, id: string) => Math.max(1, Math.floor(strides[id] ?? 1));
 
-/** The entries of one exercise that make up `round`. Empty once it runs out. */
+/**
+ * The entries of one exercise that make up `round`. Empty once it runs out.
+ *
+ * Rounds are carved by lib/workout/set-rows, the same helper the renderers use,
+ * so what the rest timer thinks a round is and what the screen draws as one
+ * cannot drift apart.
+ */
 export function roundEntries(
   exerciseId: string,
   sets: Record<string, SetLike[]>,
   round: number,
   strides: Strides = {},
 ): SetLike[] {
-  const stride = strideOf(strides, exerciseId);
-  const arr = sets[exerciseId] ?? [];
-  const out: SetLike[] = [];
-  for (let k = 0; k < stride; k++) {
-    const entry = arr[round * stride + k];
-    if (entry !== undefined) out.push(entry);
-  }
-  return out;
+  return roundRows(sets[exerciseId] ?? [], strideOf(strides, exerciseId), round)
+    .map((row) => row.entry);
 }
 
 /**

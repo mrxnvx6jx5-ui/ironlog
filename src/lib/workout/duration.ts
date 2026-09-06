@@ -118,8 +118,8 @@ export function isPerSideText(reps: string | null | undefined, notes?: string | 
  * splitting it would change how every existing lunge is recorded.
  */
 export const isPerSide = (
-  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null },
-): boolean => isTimed(ex) && isPerSideText(ex.reps, ex.notes);
+  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
+): boolean => isTimed(ex) && (ex.perSide === true || isPerSideText(ex.reps, ex.notes));
 
 /**
  * How many logged entries one prescribed set is worth: two for a timed
@@ -127,7 +127,7 @@ export const isPerSide = (
  * that groups sets into rounds steps by this.
  */
 export const setStride = (
-  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null },
+  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
 ): 1 | 2 => (isPerSide(ex) ? 2 : 1);
 
 /** Left always leads, so the athlete never has to remember which side is next. */

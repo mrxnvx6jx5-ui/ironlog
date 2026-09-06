@@ -229,3 +229,34 @@ describe("setStride", () => {
     expect(setStride({ reps: "10 each side", durationSeconds: null })).toBe(1);
   });
 });
+
+describe("isPerSide, once the column exists", () => {
+  it("trusts the column over re-reading the prose", () => {
+    // The point of the column: a migrated row says so outright, and a coach can
+    // edit the note without silently changing how the set is logged.
+    expect(isPerSide({ reps: "1", perSide: true, durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "brace hard", perSide: true, durationSeconds: 30 })).toBe(true);
+  });
+
+  it("still reads the qualifier on rows the migration hasn't reached", () => {
+    // Freestyle and hand-edited rows don't set the column, and the migration
+    // may not have been run yet — those must not silently lose their second side.
+    expect(isPerSide({ reps: "30s each side", perSide: false, durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: 30 })).toBe(true);
+  });
+
+  it("is still timed-only, column or not", () => {
+    expect(isPerSide({ reps: "10 each side", perSide: true, durationSeconds: null })).toBe(false);
+  });
+
+  it("is false for an ordinary two-sided hold", () => {
+    expect(isPerSide({ reps: "1", perSide: false, durationSeconds: 30 })).toBe(false);
+  });
+});
+
+describe("setStride, once the column exists", () => {
+  it("follows the column", () => {
+    expect(setStride({ reps: "1", perSide: true, durationSeconds: 30 })).toBe(2);
+    expect(setStride({ reps: "1", perSide: false, durationSeconds: 30 })).toBe(1);
+  });
+});
