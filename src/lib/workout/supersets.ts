@@ -15,6 +15,7 @@
  */
 
 import type { Section } from "@/lib/workout/session-view";
+import { roundRows } from "@/lib/workout/set-rows";
 
 /** Only `done` matters here; the rest of a set entry is irrelevant. */
 export type SetLike = { done: boolean };
@@ -54,12 +55,46 @@ export function supersetPeers(
 }
 
 /**
+ * Entries per round, by exercise id.
+ *
+ * One for a movement counted in reps; two for a timed movement prescribed per
+ * side, which logs a left and a right entry (see lib/workout/duration). An
+ * exercise missing from the map counts as one, so callers that don't care about
+ * per-side work can leave it out entirely.
+ */
+export type Strides = Record<string, number>;
+
+const strideOf = (strides: Strides, id: string) => Math.max(1, Math.floor(strides[id] ?? 1));
+
+/**
+ * The entries of one exercise that make up `round`. Empty once it runs out.
+ *
+ * Rounds are carved by lib/workout/set-rows, the same helper the renderers use,
+ * so what the rest timer thinks a round is and what the screen draws as one
+ * cannot drift apart.
+ */
+export function roundEntries(
+  exerciseId: string,
+  sets: Record<string, SetLike[]>,
+  round: number,
+  strides: Strides = {},
+): SetLike[] {
+  return roundRows(sets[exerciseId] ?? [], strideOf(strides, exerciseId), round)
+    .map((row) => row.entry);
+}
+
+/**
  * Has the round just been finished?
  *
- * A round is done when every exercise in the group that *has* a set at this
- * position has ticked it. Members are allowed to differ in length — the logger
- * lets you add a set to one movement of a pair — and a member that has run out
- * of sets simply isn't part of this round rather than blocking it forever.
+ * A round is done when every exercise in the group that *has* entries in it has
+ * ticked all of them. Members are allowed to differ in length — the logger lets
+ * you add a set to one movement of a pair — and a member that has run out of
+ * sets simply isn't part of this round rather than blocking it forever.
+ *
+ * Both sides of a per-side movement have to be ticked, which is why this counts
+ * in rounds rather than in raw set positions: with a per-side movement in the
+ * pair, position 1 is the right side of round 1 for one member and round 2 for
+ * the other, and comparing them directly rests at the wrong moment.
  *
  * `sets` must already reflect the tick being judged; this reads state, it
  * doesn't guess at it.
@@ -67,28 +102,37 @@ export function supersetPeers(
 export function isRoundComplete(
   peers: string[],
   sets: Record<string, SetLike[]>,
-  index: number,
+  round: number,
+  strides: Strides = {},
 ): boolean {
-  const participating = peers.filter((id) => (sets[id] ?? [])[index] !== undefined);
+  const participating = peers.filter((id) => roundEntries(id, sets, round, strides).length > 0);
   if (participating.length === 0) return false;
-  return participating.every((id) => sets[id][index].done);
+  return participating.every((id) =>
+    roundEntries(id, sets, round, strides).every((entry) => entry.done),
+  );
 }
 
 /**
  * Should ticking set `index` of `exerciseId` start the rest timer?
  *
- * Straight sets: yes, immediately. In a superset: only once the round is
- * complete, so the countdown starts when the athlete actually starts resting.
+ * Straight sets: once the round is done — which is immediately for a normal
+ * movement, and only after the second side for a per-side one, because half a
+ * round is not the end of the round. In a superset: only once every movement in
+ * the group has finished the round.
  */
 export function shouldStartRest(
   exerciseId: string,
   index: number,
   sets: Record<string, SetLike[]>,
   peers: Record<string, string[]>,
+  strides: Strides = {},
 ): boolean {
+  const round = Math.floor(index / strideOf(strides, exerciseId));
   const group = peers[exerciseId];
-  if (!group || group.length < 2) return true;
-  return isRoundComplete(group, sets, index);
+  if (!group || group.length < 2) {
+    return roundEntries(exerciseId, sets, round, strides).every((entry) => entry.done);
+  }
+  return isRoundComplete(group, sets, round, strides);
 }
 
 /**

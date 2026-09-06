@@ -82,6 +82,59 @@ export function durationQualifier(reps: string | null | undefined): string {
   return rest;
 }
 
+/**
+ * Whether a timed prescription is performed on each side separately.
+ *
+ * "30s each side" is two efforts, not one, and logging it as a single entry
+ * means one side is recorded from memory or quietly skipped. The logger splits
+ * it into a left and a right entry, so this has to be answerable from the
+ * prescription alone.
+ *
+ * It reads from two places because the qualifier lives in two places. On rows
+ * the timed migration touched it was moved into `notes` (rewriting reps to "1"
+ * would have destroyed it); on rows entered since — freestyle, a hand-edited
+ * program — it is still sitting in `reps`.
+ *
+ * The notes check matches a WHOLE "·"-separated segment, which is the shape the
+ * migration and the generator both write. That is deliberate: a loose search
+ * for "side" anywhere in free text would turn every side plank into a two-sided
+ * movement, and a note reading "keep the left side down" with it.
+ */
+const PER_SIDE_INLINE =
+  /\b(?:each|per|every)\s*(?:side|leg|arm|hand|hip|shoulder)s?\b|\/\s*(?:side|leg|arm)s?\b/i;
+const PER_SIDE_QUALIFIER =
+  /^(?:(?:each|per|every)\s+)?(?:side|leg|arm|hand|hip|shoulder)s?$/i;
+
+export function isPerSideText(reps: string | null | undefined, notes?: string | null): boolean {
+  if (PER_SIDE_INLINE.test(String(reps ?? ""))) return true;
+  return String(notes ?? "")
+    .split("·")
+    .some((segment) => PER_SIDE_QUALIFIER.test(segment.trim()));
+}
+
+/**
+ * A timed movement prescribed per side. Scoped to timed work on purpose: a
+ * rep-counted "10 each side" already logs a number the athlete types, and
+ * splitting it would change how every existing lunge is recorded.
+ */
+export const isPerSide = (
+  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
+): boolean => isTimed(ex) && (ex.perSide === true || isPerSideText(ex.reps, ex.notes));
+
+/**
+ * How many logged entries one prescribed set is worth: two for a timed
+ * per-side movement (left, then right), one for everything else. Every reader
+ * that groups sets into rounds steps by this.
+ */
+export const setStride = (
+  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
+): 1 | 2 => (isPerSide(ex) ? 2 : 1);
+
+/** Left always leads, so the athlete never has to remember which side is next. */
+export const SIDES = ["L", "R"] as const;
+export type Side = (typeof SIDES)[number];
+export const SIDE_LABELS: Record<Side, string> = { L: "Left", R: "Right" };
+
 const SECOND_UNITS = new Set(["s", "sec", "secs", "second", "seconds"]);
 const MINUTE_UNITS = new Set(["m", "min", "mins", "minute", "minutes"]);
 

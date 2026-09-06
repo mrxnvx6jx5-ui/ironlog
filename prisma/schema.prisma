@@ -172,6 +172,12 @@ model Exercise {
   /// `reps` is "1" — one effort per set — and the logger shows a clock instead
   /// of a reps box. Null for everything counted in repetitions.
   durationSeconds   Int?
+  /// Performed on each side separately (a 30s side plank, a suitcase carry).
+  /// The prescription is PER SIDE, not split across them: a per-side 3 x 30s is
+  /// six efforts of thirty seconds, and each side logs its own SetLog row.
+  /// Derived once from the "each side" qualifier rather than re-read from prose
+  /// on every render — the same argument that gave time its own column.
+  perSide           Boolean @default(false)
   loadTarget        Float?
   restSeconds       Int? // rest between sets, in seconds
   supersetGroup     String? // exercises sharing a label are performed as a superset/circuit
@@ -213,6 +219,10 @@ model SetLog {
   /// reader — volume, PBs, adherence — keeps working untouched and only the
   /// readers that care about time need to know this column exists.
   durationSeconds Int?
+  /// Which side this record is for on a per-side movement: "L" or "R". Null for
+  /// a two-sided movement, and on every row logged before the column existed —
+  /// those sets are honestly of unknown side rather than guessed at.
+  side            String?
   load         Float
   rpe          Float?
   /// Ramp-up set rather than a working set. Warm-ups were previously dropped at

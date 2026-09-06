@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   completesRestGroup,
   isRoundComplete,
+  roundEntries,
   isSupersetSection,
   restSecondsFor,
   shouldStartRest,
@@ -162,5 +163,58 @@ describe("completesRestGroup", () => {
 
   it("is false for nothing at all", () => {
     expect(completesRestGroup([], peers)).toBe(false);
+  });
+});
+
+/**
+ * Per-side rounds. A timed "30s each side" movement logs two entries per round
+ * — left, then right — so a round is no longer one array position. Rest belongs
+ * after the second side, superset or not; half a round is not the end of one.
+ */
+describe("per-side rounds", () => {
+  const strides = { a: 2, b: 1 };
+
+  it("groups a per-side movement's entries into pairs", () => {
+    const sets = { a: row("xx.."), b: row("x.") };
+    expect(roundEntries("a", sets, 0, strides)).toEqual([{ done: true }, { done: true }]);
+    expect(roundEntries("a", sets, 1, strides)).toEqual([{ done: false }, { done: false }]);
+    expect(roundEntries("b", sets, 0, strides)).toEqual([{ done: true }]);
+  });
+
+  it("runs out rather than wrapping", () => {
+    expect(roundEntries("a", { a: row("xx") }, 1, strides)).toEqual([]);
+  });
+
+  it("defaults to one entry a round when no stride is given", () => {
+    // Every existing caller passes no strides at all, and must keep behaving
+    // exactly as it did.
+    expect(roundEntries("a", { a: row("x.") }, 0)).toEqual([{ done: true }]);
+    expect(roundEntries("a", { a: row("x.") }, 1)).toEqual([{ done: false }]);
+  });
+
+  it("does not rest on a straight-sets movement until both sides are done", () => {
+    const peers = {}; // not a superset — a lone per-side exercise
+    // Left ticked, right still open: the athlete is mid-round.
+    expect(shouldStartRest("a", 0, { a: row("x...") }, peers, strides)).toBe(false);
+    // Right ticked too: the round is over, rest starts.
+    expect(shouldStartRest("a", 1, { a: row("xx..") }, peers, strides)).toBe(true);
+  });
+
+  it("rests a superset only once every movement has finished the round", () => {
+    const peers = { a: ["a", "b"], b: ["a", "b"] };
+    // a's round 1 is complete (both sides), but b hasn't been ticked.
+    expect(shouldStartRest("a", 1, { a: row("xx.."), b: row("..") }, peers, strides)).toBe(false);
+    // b ticked: round 1 is done for the block.
+    expect(shouldStartRest("b", 0, { a: row("xx.."), b: row("x.") }, peers, strides)).toBe(true);
+  });
+
+  it("maps b's position 1 to round 2, not to a's right side", () => {
+    // The trap the stride fixes: comparing raw positions would judge b's set 2
+    // against a's right side of round 1 and rest a round early.
+    const peers = { a: ["a", "b"], b: ["a", "b"] };
+    const sets = { a: row("xx.."), b: row("xx") };
+    expect(isRoundComplete(["a", "b"], sets, 0, strides)).toBe(true);
+    expect(isRoundComplete(["a", "b"], sets, 1, strides)).toBe(false); // a's round 2 is untouched
+    expect(shouldStartRest("b", 1, sets, peers, strides)).toBe(false);
   });
 });

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   describePrescription,
   durationQualifier,
+  isPerSide,
+  isPerSideText,
+  setStride,
   formatDuration,
   isDurationText,
   isTimed,
@@ -176,5 +179,84 @@ describe("isTimedMovement", () => {
     // A wall sit is timed; squats in general are not.
     expect(isTimedMovement("Wall Sit")).toBe(true);
     expect(isTimedMovement("Front Squat")).toBe(false);
+  });
+});
+
+describe("isPerSideText", () => {
+  it("reads the qualifier out of the prescription string", () => {
+    for (const reps of [
+      "30s each side", "30s per side", "30s/side", "30s each leg",
+      "30s per arm", "45s every side", "20s/leg",
+    ]) {
+      expect(isPerSideText(reps)).toBe(true);
+    }
+  });
+
+  it("reads it out of notes, where the timed migration parks it", () => {
+    // The migration rewrites reps to "1" and appends the qualifier to notes.
+    expect(isPerSideText("1", "each side")).toBe(true);
+    expect(isPerSideText("1", "Brace hard · each side")).toBe(true);
+    expect(isPerSideText("1", "side")).toBe(true); // from "20s/side"
+  });
+
+  it("does not turn a side plank into a two-sided movement", () => {
+    // The whole-segment rule is what keeps these single-sided. A loose search
+    // for "side" in free text would catch every one of them.
+    expect(isPerSideText("1", "Side plank")).toBe(false);
+    expect(isPerSideText("1", "Keep the left side down")).toBe(false);
+    expect(isPerSideText("1", "Chest up · slow eccentric")).toBe(false);
+    expect(isPerSideText("30s")).toBe(false);
+    expect(isPerSideText("")).toBe(false);
+  });
+});
+
+describe("isPerSide", () => {
+  it("only splits timed work, never a rep count", () => {
+    // "10 each side" already logs a number the athlete types; splitting it
+    // would change how every existing lunge is recorded.
+    expect(isPerSide({ reps: "10 each side", durationSeconds: null })).toBe(false);
+    expect(isPerSide({ reps: "30s each side", durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: null })).toBe(false);
+    expect(isPerSide({ reps: "30s", durationSeconds: 30 })).toBe(false);
+  });
+});
+
+describe("setStride", () => {
+  it("is 2 only for a timed per-side movement", () => {
+    expect(setStride({ reps: "30s each side", durationSeconds: 30 })).toBe(2);
+    expect(setStride({ reps: "30s", durationSeconds: 30 })).toBe(1);
+    expect(setStride({ reps: "10 each side", durationSeconds: null })).toBe(1);
+  });
+});
+
+describe("isPerSide, once the column exists", () => {
+  it("trusts the column over re-reading the prose", () => {
+    // The point of the column: a migrated row says so outright, and a coach can
+    // edit the note without silently changing how the set is logged.
+    expect(isPerSide({ reps: "1", perSide: true, durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "brace hard", perSide: true, durationSeconds: 30 })).toBe(true);
+  });
+
+  it("still reads the qualifier on rows the migration hasn't reached", () => {
+    // Freestyle and hand-edited rows don't set the column, and the migration
+    // may not have been run yet — those must not silently lose their second side.
+    expect(isPerSide({ reps: "30s each side", perSide: false, durationSeconds: 30 })).toBe(true);
+    expect(isPerSide({ reps: "1", notes: "each side", durationSeconds: 30 })).toBe(true);
+  });
+
+  it("is still timed-only, column or not", () => {
+    expect(isPerSide({ reps: "10 each side", perSide: true, durationSeconds: null })).toBe(false);
+  });
+
+  it("is false for an ordinary two-sided hold", () => {
+    expect(isPerSide({ reps: "1", perSide: false, durationSeconds: 30 })).toBe(false);
+  });
+});
+
+describe("setStride, once the column exists", () => {
+  it("follows the column", () => {
+    expect(setStride({ reps: "1", perSide: true, durationSeconds: 30 })).toBe(2);
+    expect(setStride({ reps: "1", perSide: false, durationSeconds: 30 })).toBe(1);
   });
 });

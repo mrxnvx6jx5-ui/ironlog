@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { assertSessionOwner } from "@/lib/api-session";
-import { isTimedMovement, parseDuration } from "@/lib/workout/duration";
+import { isPerSideText, isTimedMovement, parseDuration } from "@/lib/workout/duration";
 
 const bodySchema = z.object({
   libraryExerciseId: z.string().uuid(),
@@ -75,6 +75,9 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       // the caller didn't say — pulling in a plank should offer a clock.
       reps: timed ? "1" : body.data.reps.trim(),
       durationSeconds: timed,
+      // "30s each side" pulled in mid-workout logs a left and a right record,
+      // the same as one the program prescribed.
+      perSide: timed !== null && isPerSideText(body.data.reps),
       loadTarget: body.data.loadTarget ?? null,
       restSeconds: body.data.restSeconds ?? null,
       order: nextOrder,
