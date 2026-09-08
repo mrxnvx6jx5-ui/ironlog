@@ -4,6 +4,11 @@ import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route
 import { completionIndex, completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
 import { focusForDate, weeksForProgram } from "@/lib/programs/week-focus";
 
+/** A YYYY-MM-DD filter, or null for "no bound". Anything else is ignored. */
+function dayParam(raw: string | null): string | null {
+  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
+
 type RawScheduled = {
   id: string;
   date: string;
@@ -22,27 +27,40 @@ type RawScheduled = {
 };
 
 export const GET = authedRoute(async ({ userId, db, request }) => {
+  const params = new URL(request.url).searchParams;
   // The athlete's IANA zone, sent by the client. Completion compares a UTC
   // timestamp against a local calendar day, so without it a morning session
   // in UTC+10 lands on the previous UTC day and never marks its scheduled slot.
-  const tz = safeTimeZone(new URL(request.url).searchParams.get("tz"));
-
-  const { data, error } = await db
-    .from("ScheduledSession")
-    .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, "weekFocus", isArchived, completedAt))`)
-    .eq("userId", userId)
-    .order("date", { ascending: true });
-
-  if (error) return serverError(error.message);
+  const tz = safeTimeZone(params.get("tz"));
+  // An optional day window. Applied to the RESPONSE, not to the query: a
+  // caller that draws one day (/today) shouldn't be sent the whole block's
+  // rows, each carrying several hundred words of progression detail — but the
+  // week number is derived from the program's earliest scheduled day, so the
+  // query still has to see every one of them. Filtering the SQL instead would
+  // make every windowed request report itself as week 1.
+  const from = dayParam(params.get("from"));
+  const to = dayParam(params.get("to"));
 
   // A scheduled session counts as "completed" when a WorkoutLog exists for the
   // same session on the same calendar day. Keyed by sessionId|YYYY-MM-DD so a
   // weekly-repeating session only marks the day it was actually done.
-  const { data: logs } = await db
-    .from("WorkoutLog")
-    .select("id, sessionId, date")
-    .eq("userId", userId);
-  const logRows = logs as Array<{ id: string; sessionId: string; date: string }> | null;
+  //
+  // Issued alongside the schedule rather than after it: the two are
+  // independent, and run in series they cost two round trips to a database on
+  // the other side of the world instead of one.
+  const [scheduleResult, logResult] = await Promise.all([
+    db
+      .from("ScheduledSession")
+      .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, "weekFocus", isArchived, completedAt))`)
+      .eq("userId", userId)
+      .order("date", { ascending: true }),
+    db.from("WorkoutLog").select("id, sessionId, date").eq("userId", userId),
+  ]);
+
+  const { data, error } = scheduleResult;
+  if (error) return serverError(error.message);
+
+  const logRows = logResult.data as Array<{ id: string; sessionId: string; date: string }> | null;
   const doneKeys = completionKeys(logRows, tz);
   const logIds = completionIndex(logRows, tz);
 
@@ -72,7 +90,14 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
     weeksByProgram.set(prog.id, weeksForProgram(prog.weekFocus, prog.description));
   }
 
-  const scheduled = live.map((r) => {
+  // Windowed after the week numbers are worked out, so they are the same
+  // numbers a full request would have produced.
+  const shown = live.filter((r) => {
+    const day = String(r.date).slice(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+  });
+
+  const scheduled = shown.map((r) => {
     const prog = r.session!.program!;
     const day = String(r.date).slice(0, 10);
     const focus = focusForDate(day, blockStart.get(prog.id) ?? day, weeksByProgram.get(prog.id) ?? []);

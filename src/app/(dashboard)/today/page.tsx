@@ -41,12 +41,17 @@ export default function TodayPage() {
   const todayKey = dateKey(today);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`);
+    // Only today's rows. The week number still comes back right — the window is
+    // applied to the response, after the whole block has been read (see
+    // /api/schedule) — but the block's other days, each carrying its own
+    // progression detail, stay on the server.
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const res = await fetch(`/api/schedule?tz=${tz}&from=${todayKey}&to=${todayKey}`);
     if (res.status === 401) { router.push("/login"); return; }
     const data = await res.json().catch(() => ({}));
     setScheduled(data.scheduled ?? []);
     setLoading(false);
-  }, [router]);
+  }, [router, todayKey]);
 
   useEffect(() => { load(); }, [load]);
 

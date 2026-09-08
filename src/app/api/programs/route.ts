@@ -8,10 +8,33 @@ const createProgramSchema = z.object({
   goal: z.string().max(200).optional(),
 });
 
-export const GET = authedRoute(async ({ userId, db }) => {
+/**
+ * The columns a program editor needs, named rather than `*`.
+ *
+ * `*` down three levels is the single most expensive read in the app: it
+ * expands to every program, crossed with every session, crossed with every
+ * exercise — the AI's full notes and prescription for each — when the caller
+ * usually wants a name and a list of session names. Naming the columns also
+ * stops a new column silently joining the payload.
+ */
+const FULL_SELECT =
+  `id, name, description, goal, isActive, isArchived, completedAt, createdAt,
+   sessions:Session(id, name, dayOfWeek, order, exercises:Exercise(id, name, sets, reps, durationSeconds, loadTarget, restSeconds, order, ephemeral))`;
+
+/** Enough to list programs and pick a session out of one (the calendar). */
+const SUMMARY_SELECT = `id, name, isActive, isArchived, sessions:Session(id, name, order)`;
+
+/**
+ * `?shape=summary` for callers that only draw names — the calendar builds its
+ * "add a session" picker from this and would otherwise pull every exercise in
+ * every program to render a dropdown.
+ */
+export const GET = authedRoute(async ({ userId, db, request }) => {
+  const summary = new URL(request.url).searchParams.get("shape") === "summary";
+
   const { data: programs, error } = await db
     .from("Program")
-    .select(`*, sessions:Session(*, exercises:Exercise(*))`)
+    .select(summary ? SUMMARY_SELECT : FULL_SELECT)
     .eq("userId", userId)
     .eq("isArchived", false)
     .order("createdAt", { ascending: false });

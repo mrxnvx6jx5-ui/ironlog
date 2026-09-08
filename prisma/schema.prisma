@@ -79,6 +79,10 @@ model Program {
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessions Session[]
+
+  // Postgres does not index a foreign key for you. Every list of an athlete's
+  // programs filters on this.
+  @@index([userId])
 }
 
 model Session {
@@ -100,6 +104,9 @@ model Session {
   logs      WorkoutLog[]
   scheduled ScheduledSession[]
   progress  SessionProgress[]
+
+  // The calendar and the program editor both walk Program -> Session.
+  @@index([programId])
 }
 
 // A named, typed block within a session. reps = straight sets; superset =
@@ -192,6 +199,9 @@ model Exercise {
   section         WorkoutSection?  @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   libraryExercise LibraryExercise? @relation(fields: [libraryExerciseId], references: [id])
   logs            SetLog[]
+
+  // Loading a session's exercises is on the critical path of the logger.
+  @@index([sessionId])
 }
 
 model WorkoutLog {
@@ -206,6 +216,11 @@ model WorkoutLog {
   user             User               @relation(fields: [userId], references: [id])
   sets             SetLog[]
   trainingFeedback TrainingFeedback[]
+
+  // History and the calendar's completion check both read "this athlete's logs,
+  // newest first"; the last-set prefill reads them by session.
+  @@index([userId, date])
+  @@index([sessionId])
 }
 
 model SetLog {
@@ -232,6 +247,12 @@ model SetLog {
 
   workoutLog WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
   exercise   Exercise   @relation(fields: [exerciseId], references: [id])
+
+  // The table that grows fastest — every set of every session lands here — and
+  // it is read by join from both sides: by workout (history) and by exercise
+  // (personal bests, the per-movement chart).
+  @@index([workoutLogId])
+  @@index([exerciseId])
 }
 
 // An in-flight workout, checkpointed to the database as the athlete completes
@@ -275,6 +296,9 @@ model TrainingFeedback {
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   workoutLog WorkoutLog? @relation(fields: [workoutLogId], references: [id])
+
+  @@index([userId])
+  @@index([workoutLogId])
 }
 
 model GenerationLog {
@@ -291,4 +315,6 @@ model GenerationLog {
   gaps          String[] @default([])
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

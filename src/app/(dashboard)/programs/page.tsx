@@ -50,7 +50,12 @@ export default function CalendarPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [schedRes, progRes] = await Promise.all([fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`), fetch("/api/programs")]);
+    // The picker needs program and session names, nothing else — `shape=summary`
+    // keeps every exercise in every program off the wire.
+    const [schedRes, progRes] = await Promise.all([
+      fetch(`/api/schedule?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
+      fetch("/api/programs?shape=summary"),
+    ]);
     if (schedRes.status === 401 || progRes.status === 401) { router.push("/login"); return; }
     const schedData = await schedRes.json().catch(() => ({}));
     const progData = await progRes.json().catch(() => []);
