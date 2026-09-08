@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
@@ -22,13 +22,17 @@ import {
 } from "@/lib/workout/session-view";
 import {
   checkpointSignature, describeProgress, hasLoggedWork, PROGRESS_VERSION, restoreSnapshot,
-  type SavedProgress,
+  type ProgressSnapshot, type SavedProgress,
 } from "@/lib/workout/progress";
 import { useSessionProgress, type SnapshotPayload } from "@/lib/workout/useSessionProgress";
+import {
+  clearActiveSession, readActiveSession, resumeElapsedSeconds, writeActiveSession,
+} from "@/lib/workout/active-session";
 import { applySwaps, buildStandIn, findAlternatives, isSwapId, type LibraryItem } from "@/lib/workout/substitutions";
 import { completesRestGroup, restSecondsFor, shouldStartRest, supersetPeers } from "@/lib/workout/supersets";
 import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
+import { useCompactLandscape } from "@/lib/useCompactLandscape";
 
 // Component state — not part of the shared view model.
 /**
@@ -132,6 +136,9 @@ function LogWorkoutInner() {
     roundRest: Number(params.get("roundRest")) || undefined,
   };
   const [showTimer, setShowTimer] = useState(true);
+  // Phone held sideways: the timers and the rest bar get a flatter, shorter
+  // treatment so the clock stays on screen next to the set you're logging.
+  const compact = useCompactLandscape();
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [sets, setSets] = useState<Record<string, SetEntry[]>>({});
@@ -149,11 +156,14 @@ function LogWorkoutInner() {
   const pausedMsRef = useRef(0); // total time spent paused
   const pauseStartRef = useRef<number | null>(null); // when the current pause began
 
-  const liveDurationSeconds = () => {
+  // A useCallback rather than a plain function because the device mirror below
+  // depends on it: recreated every render it would restart that effect on every
+  // tick of the clock it is there to record.
+  const liveDurationSeconds = useCallback(() => {
     if (startedAt == null) return 0;
     const pausedNow = pauseStartRef.current ? Date.now() - pauseStartRef.current : 0;
     return Math.max(0, Math.floor((Date.now() - startedAt - pausedMsRef.current - pausedNow) / 1000));
-  };
+  }, [startedAt]);
 
   function togglePause() {
     if (pauseStartRef.current) {
@@ -193,6 +203,21 @@ function LogWorkoutInner() {
   // silently: restoring sets the athlete didn't expect would be worse than
   // asking. Cleared once resumed or discarded.
   const [savedProgress, setSavedProgress] = useState<SavedProgress | null>(null);
+
+  /**
+   * A snapshot waiting to be poured back into the page.
+   *
+   * Both ways back into a session go through here — the mirror this device kept
+   * of a session that was interrupted, and a checkpoint the athlete accepted
+   * from the prompt — so restoring is written once and behaves identically
+   * however the athlete got there.
+   */
+  const [pendingRestore, setPendingRestore] = useState<
+    { state: ProgressSnapshot; elapsed: number; paused: boolean; tab: number } | null
+  >(null);
+  // Set when a session was picked back up without being asked, so the page can
+  // say so. An unexplained running clock is worse than no clock at all.
+  const [resumed, setResumed] = useState(false);
 
   // Start splash + 5s countdown; completion summary; stop confirmation.
   const [started, setStarted] = useState(false);
@@ -271,12 +296,91 @@ function LogWorkoutInner() {
       setSets(init);
       setRestByExercise(restInit);
       setRoundEx(roundExInit);
-      // Only offer a resume that would actually restore something.
+
+      // A session this device was in the middle of — a reload, a crash, a tab
+      // the phone dropped. Picked straight back up rather than offered: the
+      // athlete never stopped training, so there is no decision to interrupt
+      // them for, and the whole point is that a refresh costs them nothing.
+      const live = readActiveSession(sessionId);
+      if (live) {
+        setPendingRestore({
+          state: live.state,
+          elapsed: resumeElapsedSeconds(live),
+          paused: live.paused,
+          tab: live.activeTab,
+        });
+        setResumed(true);
+        setLoading(false);
+        return;
+      }
+
+      // Nothing live here, so fall back to the server draft — a session
+      // interrupted on another device, or on another day. That one is offered
+      // rather than applied: restoring sets the athlete isn't expecting, hours
+      // or a phone later, would be worse than asking. Only offer a resume that
+      // would actually restore something.
       const saved = draft?.progress as SavedProgress | null | undefined;
       if (saved && hasLoggedWork(saved.state)) setSavedProgress(saved);
       setLoading(false);
     });
   }, [sessionId, router]);
+
+  /**
+   * Pour a snapshot back into the page and put the session back on the clock.
+   *
+   * Merged onto the freshly prefilled session rather than replacing it, so an
+   * exercise added to the template since the checkpoint keeps its prefill
+   * instead of disappearing. There is no start countdown on this path — the
+   * athlete is already warm — and the clock is wound back so the session
+   * duration stays honest across the interruption.
+   *
+   * `sets` is a dependency because the prefill is what the snapshot is merged
+   * onto; the guard is `pendingRestore`, which is cleared here, so this runs
+   * once per resume and not on every keystroke afterwards.
+   */
+  useEffect(() => {
+    if (!pendingRestore) return;
+    setPendingRestore(null);
+    const restored = restoreSnapshot(pendingRestore.state, sets);
+    // A snapshot we no longer understand restores nothing and leaves the
+    // athlete on the start splash, rather than half a session.
+    if (!restored.restored) return;
+    setSets(restored.sets);
+    setRoundsBySection(restored.roundsBySection);
+    setRoundEx((prev) => ({ ...prev, ...restored.roundEx }));
+    setSectionDone(restored.sectionDone);
+    setSupersetGroups(restored.supersetGroups);
+    // Bring back any travel-mode stand-ins, and the mode itself, so a resumed
+    // session looks like the one that was interrupted. The library isn't
+    // fetched here: it feeds the stand-in dropdowns on the start splash, which
+    // a session already underway is past.
+    setSwaps(restored.swaps);
+    if (Object.keys(restored.swaps).length > 0) setTravelMode(true);
+    setAddedIds(new Set(pendingRestore.state.addedIds ?? []));
+    // Restored group ids are "g0", "g1"…; keep the counter clear of them so a
+    // superset made after resuming doesn't collide with a restored one.
+    for (const gid of Object.keys(restored.supersetGroups)) {
+      const n = Number(gid.replace(/^g/, ""));
+      if (Number.isFinite(n)) groupSeq.current = Math.max(groupSeq.current, n + 1);
+    }
+    // The clock. A session interrupted while paused comes back paused, at the
+    // reading it stopped at.
+    pausedMsRef.current = 0;
+    pauseStartRef.current = pendingRestore.paused ? Date.now() : null;
+    setPaused(pendingRestore.paused);
+    setStartedAt(Date.now() - pendingRestore.elapsed * 1000);
+    setElapsed(pendingRestore.elapsed);
+    setActiveTab(pendingRestore.tab);
+    setStarted(true);
+  }, [pendingRestore, sets]);
+
+  // The "picked up where you left off" line explains a state the athlete didn't
+  // ask for. Once it has been read it is just clutter, so it goes on its own.
+  useEffect(() => {
+    if (!resumed) return;
+    const id = setTimeout(() => setResumed(false), 10_000);
+    return () => clearTimeout(id);
+  }, [resumed]);
 
   // Profile (sex + bodyweight) for the energy estimate on completion.
   useEffect(() => {
@@ -326,14 +430,21 @@ function LogWorkoutInner() {
   // a pause too — the user is still mid-session and expects to come back to it.
   useWakeLock(countdown !== null || inProgress);
 
-  // Guard against abandoning an in-progress session. In-app navigation (the
-  // Back button) and the browser back gesture surface the "complete this
-  // session?" splash; a tab close / refresh gets the browser's native warning
-  // (we can't render our own UI during an unload).
+  /**
+   * Guard against abandoning an in-progress session.
+   *
+   * In-app navigation (the Back button) and the browser back gesture surface
+   * the "complete this session?" splash — leaving the page is a decision about
+   * the session, and the athlete should get to make it deliberately.
+   *
+   * A reload is not that. It used to raise the browser's native "changes you
+   * made may not be saved" warning, which was both an obstacle and, since the
+   * session is mirrored to this device after every render, untrue: the page
+   * comes back mid-session with the clock running and every set intact. So the
+   * `beforeunload` handler is gone and a refresh is simply free.
+   */
   useEffect(() => {
     if (!inProgress) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", onBeforeUnload);
     // Push a sentinel entry so the first Back pops back onto this page; we then
     // re-push it and show the splash instead of actually leaving.
     window.history.pushState(null, "", window.location.href);
@@ -342,10 +453,7 @@ function LogWorkoutInner() {
       setPendingLeave("/today");
     };
     window.addEventListener("popstate", onPopState);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      window.removeEventListener("popstate", onPopState);
-    };
+    return () => window.removeEventListener("popstate", onPopState);
   }, [inProgress]);
 
   // Navigate away, unless a session is underway — then prompt to complete first.
@@ -954,7 +1062,8 @@ function LogWorkoutInner() {
       setSummary({ volume: Math.round(volume), sets: allSets.length, duration: durationSeconds, energyKJ, distanceKm });
       setWorkoutLogId(log.id);
       setShowFeedback(true); // stops the session timer (effect depends on showFeedback)
-      // The workout is real history now; the resume draft has done its job.
+      // The workout is real history now; both resume copies have done their job.
+      clearActiveSession(session.id);
       void clearProgress();
       setSaving(false);
     } else {
@@ -1168,6 +1277,10 @@ function LogWorkoutInner() {
   // snapshot when it saves, and reading the session clock during render isn't
   // allowed (Date.now is impure).
   const snapshotRef = useRef<(() => SnapshotPayload) | null>(null);
+  // The same snapshot, written to this device instead of the network. Held in a
+  // ref alongside it so both are rebuilt from one place and can never describe
+  // different sessions.
+  const mirrorRef = useRef<() => void>(() => {});
   useEffect(() => {
     snapshotRef.current = () => ({
       state: {
@@ -1185,7 +1298,29 @@ function LogWorkoutInner() {
       },
       durationSeconds: liveDurationSeconds(),
     });
+    mirrorRef.current = () => {
+      const snapshot = snapshotRef.current;
+      if (!inProgress || !sessionId || !snapshot) return;
+      const { state, durationSeconds } = snapshot();
+      writeActiveSession({ sessionId, state, durationSeconds, paused, activeTab });
+    };
   });
+
+  /**
+   * Mirror the live session after every render.
+   *
+   * Every render, not every completion: this is the copy that has to survive a
+   * reload, so a rep typed but not ticked is exactly the thing it exists to
+   * keep. It doubles as the clock's heartbeat — the duration ticks once a
+   * second, which re-renders, which re-mirrors — so a resumed session picks up
+   * within a second of where it left off without a timer of its own.
+   *
+   * localStorage is synchronous and the payload is a few kilobytes; the write
+   * is cheaper than the fetch it is standing in for, and it happens whether or
+   * not there is a network. The server checkpoint is unchanged and still runs
+   * on completions (see lib/workout/useSessionProgress).
+   */
+  useEffect(() => { mirrorRef.current(); });
   const { saveState, saveNow: saveProgressNow, clear: clearProgress } = useSessionProgress({
     sessionId,
     enabled: inProgress,
@@ -1194,43 +1329,21 @@ function LogWorkoutInner() {
   });
 
   /**
-   * Pick an interrupted session back up. The checkpoint is merged onto the
-   * freshly prefilled session rather than replacing it, so an exercise added to
-   * the template since the checkpoint keeps its prefill instead of disappearing.
-   * The countdown is skipped — the athlete is already warm — and the clock is
-   * wound back so the session duration stays honest.
+   * Pick up the checkpoint the athlete was offered. The restore itself is the
+   * effect above; this only decides what to hand it — the server draft's own
+   * duration, running, from the first section.
    */
   function resumeSession() {
     if (!savedProgress) return;
-    const restored = restoreSnapshot(savedProgress.state, sets);
-    if (!restored.restored) { setSavedProgress(null); return; }
-    setSets(restored.sets);
-    setRoundsBySection(restored.roundsBySection);
-    setRoundEx((prev) => ({ ...prev, ...restored.roundEx }));
-    setSectionDone(restored.sectionDone);
-    setSupersetGroups(restored.supersetGroups);
-    // Bring back any travel-mode stand-ins, and the mode itself, so a resumed
-    // session looks like the one that was interrupted.
-    setSwaps(restored.swaps);
-    if (Object.keys(restored.swaps).length > 0) { setTravelMode(true); void ensureLibrary(); }
-    setAddedIds(new Set(savedProgress.state.addedIds ?? []));
-    // Restored group ids are "g0", "g1"…; keep the counter clear of them so a
-    // superset made after resuming doesn't collide with a restored one.
-    for (const gid of Object.keys(restored.supersetGroups)) {
-      const n = Number(gid.replace(/^g/, ""));
-      if (Number.isFinite(n)) groupSeq.current = Math.max(groupSeq.current, n + 1);
-    }
+    primeAudio(); // a tap, so this is where audio gets unlocked
+    setPendingRestore({ state: savedProgress.state, elapsed: savedProgress.durationSeconds, paused: false, tab: 0 });
     setSavedProgress(null);
-    primeAudio();
-    pausedMsRef.current = 0;
-    pauseStartRef.current = null;
-    setStartedAt(Date.now() - savedProgress.durationSeconds * 1000);
-    setStarted(true);
   }
 
-  /** Discard the checkpoint and run the session from the top. */
+  /** Discard the checkpoint — both copies of it — and run the session from the top. */
   function startFresh() {
     setSavedProgress(null);
+    clearActiveSession(sessionId ?? undefined);
     void clearProgress();
     startSession();
   }
@@ -1475,9 +1588,9 @@ function LogWorkoutInner() {
           </div>
         )}
       </div>
-      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? "110px" : "var(--gap-section)" }}>
+      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? (compact ? "76px" : "110px") : "var(--gap-section)" }}>
         {!started ? (
-          <div style={{ textAlign: "center", padding: "var(--space-7) 0" }}>
+          <div style={{ textAlign: "center", padding: compact ? "var(--space-3) 0" : "var(--space-7) 0" }}>
             {countdown === null ? (
               <>
                 <div style={{ ...eyebrow, color: "var(--color-brand-accent)" }}>READY TO TRAIN</div>
@@ -1607,8 +1720,8 @@ function LogWorkoutInner() {
             ) : (
               <>
                 <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "var(--space-3)" }}>GET READY…</div>
-                <div style={{ fontFamily: "var(--font-display)", fontSize: "110px", fontWeight: 800, letterSpacing: "-1px", color: "var(--color-brand-primary)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
-                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", margin: "var(--gap-section) auto 0", maxWidth: "320px", lineHeight: 1.5, textAlign: "center" }}>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: compact ? "64px" : "110px", fontWeight: 800, letterSpacing: "-1px", color: "var(--color-brand-primary)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{countdown}</div>
+                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-secondary)", margin: compact ? "var(--gap-inline) auto 0" : "var(--gap-section) auto 0", maxWidth: "320px", lineHeight: 1.5, textAlign: "center" }}>
                   Start your watch or wearable now to track your heart rate and activity for this session.
                 </p>
               </>
@@ -1661,6 +1774,12 @@ function LogWorkoutInner() {
           </>
         ) : (
           <>
+            {resumed && (
+              <Notice tone="info" label="PICKED UP WHERE YOU LEFT OFF">
+                Your session was still running, so nothing was lost — the clock and every set you
+                logged have been restored.
+              </Notice>
+            )}
             {paused && (
               <Notice tone="danger" label="PAUSED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
                 <span>Timer stopped</span>
@@ -2006,16 +2125,18 @@ function LogWorkoutInner() {
 
       {/* Rest timer banner */}
       {rest && !showFeedback && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-inverse)", color: "var(--color-text-inverse)", padding: "14px var(--space-4)", boxShadow: "var(--shadow-md)", zIndex: 20 }}>
-          <div style={{ maxWidth: "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-            <div>
+        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-inverse)", color: "var(--color-text-inverse)", padding: compact ? "var(--space-2) var(--space-4)" : "14px var(--space-4)", boxShadow: "var(--shadow-md)", zIndex: 20 }}>
+          {/* Sideways the bar is a single line: the label sits beside the clock
+              instead of over it, which is a whole row of a 340px page. */}
+          <div style={{ maxWidth: compact ? "820px" : "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+            <div style={compact ? { display: "flex", alignItems: "baseline", gap: "var(--space-2)" } : undefined}>
               <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-inverse-muted)" }}>REST</div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: "32px", fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{formatTime(rest.remaining)}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: compact ? "26px" : "32px", fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{formatTime(rest.remaining)}</div>
             </div>
             <div style={{ display: "flex", gap: "var(--space-2)" }}>
-              <button type="button" onClick={() => adjustRest(-15)} style={restBtn}>−15s</button>
-              <button type="button" onClick={() => adjustRest(15)} style={restBtn}>+15s</button>
-              <button type="button" onClick={() => setRest(null)} style={{ ...restBtn, background: "var(--color-brand-primary)", border: "1px solid var(--color-brand-primary)", color: "var(--color-text-on-primary)" }}>Skip</button>
+              <button type="button" onClick={() => adjustRest(-15)} style={restBtn(compact)}>−15s</button>
+              <button type="button" onClick={() => adjustRest(15)} style={restBtn(compact)}>+15s</button>
+              <button type="button" onClick={() => setRest(null)} style={{ ...restBtn(compact), background: "var(--color-brand-primary)", border: "1px solid var(--color-brand-primary)", color: "var(--color-text-on-primary)" }}>Skip</button>
             </div>
           </div>
         </div>
@@ -2037,7 +2158,9 @@ const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", f
 
 const cellInput: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "var(--text-body-sm-size)", padding: "9px 10px", outline: "none", width: "100%", textAlign: "center", boxSizing: "border-box", transition: "var(--transition-colors)" };
 const stepBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-secondary)", width: "26px", height: "26px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0, transition: "var(--transition-colors)" };
-const restBtn: React.CSSProperties = { background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
+// Rest-bar controls. Sideways they lose the vertical padding rather than the
+// hit area — the bar shortens, the buttons stay thumb-sized.
+const restBtn = (compact: boolean): React.CSSProperties => ({ background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: compact ? "7px 14px" : "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" });
 const addBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-md)", color: "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, padding: "9px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
 
 /** The set tick. Ochre fill when done — the one place a glyph earns its keep. */

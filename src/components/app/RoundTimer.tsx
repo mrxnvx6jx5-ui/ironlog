@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { primeAudio, playRestEnd, playRestStart, playRoundEnd } from "@/lib/sound";
 import { useWakeLock } from "@/lib/useWakeLock";
+import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import { Button } from "@/components/ds";
 import {
   idleState,
@@ -81,6 +82,18 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   // Don't let the phone sleep while the timer is counting.
   useWakeLock(running);
 
+  /**
+   * Phone held sideways.
+   *
+   * Stacked, this timer is around 560px tall — clock, then progress, then five
+   * config fields, then the controls. An iPhone 16 in landscape gives roughly
+   * 340px of page, so the Start button sat below the fold and the clock scrolled
+   * away the moment you reached for it. Sideways the clock takes the left half
+   * and everything you touch takes the right, which fits in one screen with no
+   * scrolling and no element smaller than a thumb.
+   */
+  const compact = useCompactLandscape();
+
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
@@ -158,7 +171,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   const stepButton = (label: string, title: string, onClick: () => void, disabled: boolean) => (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={title} title={title}
       style={{
-        flex: "0 0 36px", height: "40px", border: "var(--border-default)", borderRadius: "var(--radius-sm)",
+        flex: compact ? "0 0 32px" : "0 0 36px", height: compact ? "34px" : "40px", border: "var(--border-default)", borderRadius: "var(--radius-sm)",
         background: disabled ? "var(--color-bg-sunken)" : "var(--color-bg-page)",
         color: disabled ? "var(--color-text-muted)" : "var(--color-text-secondary)",
         fontFamily: "var(--font-mono)", fontSize: "16px", lineHeight: 1,
@@ -168,7 +181,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
 
   const numField = ({ key, label, min, max, step }: Field) => (
     <div key={key}>
-      <label htmlFor={`timer-${key}`} style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginBottom: "var(--space-1)" }}>{label}</label>
+      <label htmlFor={`timer-${key}`} style={{ display: "block", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginBottom: compact ? "2px" : "var(--space-1)" }}>{label}</label>
       <div style={{ display: "flex", gap: "var(--space-1)" }}>
         {stepButton("−", `Decrease ${label}`, () => nudge(key, -step), !editable || cfg[key] <= min)}
         <input id={`timer-${key}`} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
@@ -186,20 +199,32 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
             setDrafts((d) => ({ ...d, [key]: undefined }));
           }}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-          style={{ flex: "1 1 auto", minWidth: 0, padding: "10px 12px", textAlign: "center", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-mono)", fontSize: "15px", color: "var(--color-text-primary)", boxSizing: "border-box", background: editable ? "var(--color-bg-page)" : "var(--color-bg-sunken)", outline: "none", transition: "var(--transition-colors)" }} />
+          style={{ flex: "1 1 auto", minWidth: 0, padding: compact ? "7px 8px" : "10px 12px", textAlign: "center", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-mono)", fontSize: "15px", color: "var(--color-text-primary)", boxSizing: "border-box", background: editable ? "var(--color-bg-page)" : "var(--color-bg-sunken)", outline: "none", transition: "var(--transition-colors)" }} />
         {stepButton("+", `Increase ${label}`, () => nudge(key, step), !editable || cfg[key] >= max)}
       </div>
     </div>
   );
 
-  return (
-    <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", padding: "var(--space-3)" }}>
-      {/* Live display */}
-      <div style={{ background: panelColor, borderRadius: "var(--radius-md)", padding: "var(--gap-section)", textAlign: "center", transition: "var(--transition-colors)" }}>
+  // Sideways the whole timer is two columns: what you watch, and what you
+  // touch. Stacked it is exactly the layout it has always been.
+  const liveColumn = (
+    <div style={compact ? { display: "flex", flexDirection: "column" } : undefined}>
+      {/* Live display. Sideways it grows to fill its column rather than sitting
+          in a pool of empty ground — the clock is what the athlete looks at
+          from across the gym, so it gets the space the layout frees up. */}
+      <div style={{
+        background: panelColor, borderRadius: "var(--radius-md)",
+        padding: compact ? "var(--space-2) var(--space-3)" : "var(--gap-section)",
+        textAlign: "center", transition: "var(--transition-colors)",
+        ...(compact ? { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" } : null),
+      }}>
         <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-eyebrow-size)", letterSpacing: "var(--text-eyebrow-tracking)", color: idle ? "var(--color-text-muted)" : "var(--color-text-inverse-muted)" }}>
           {phaseLabel}
         </div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: "60px", fontWeight: 800, letterSpacing: "-1px", fontVariantNumeric: "tabular-nums", color: idle ? "var(--color-text-primary)" : "var(--color-text-inverse)", lineHeight: 1.1 }}>
+        {/* The clock keeps as much of its size as the screen allows: sideways
+            it is the tallest thing on the page and everything else has to fit
+            beside it. */}
+        <div style={{ fontFamily: "var(--font-display)", fontSize: compact ? "clamp(40px, 13vh, 64px)" : "60px", fontWeight: 800, letterSpacing: "-1px", fontVariantNumeric: "tabular-nums", color: idle ? "var(--color-text-primary)" : "var(--color-text-inverse)", lineHeight: 1.1 }}>
           {/* Before a run the headline number is the whole session; during and
               after it, the phase on the clock. */}
           {st.phase === "idle" ? fmt(total) : fmt(st.remaining)}
@@ -216,17 +241,22 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
         style={{ height: "6px", background: "var(--color-bg-sunken)", borderRadius: "var(--radius-pill)", overflow: "hidden", marginTop: "var(--space-2)" }}>
         <div style={{ width: `${pct}%`, height: "100%", background: barColor, transition: "var(--transition-colors)" }} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)", marginBottom: "14px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-2)", fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)", marginBottom: compact ? 0 : "14px" }}>
         <span>{pct}% COMPLETE</span>
         <span>{fmt(left)} LEFT OF {fmt(total)}</span>
       </div>
+    </div>
+  );
 
-      {/* Config */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+  const controlColumn = (
+    <div>
+      {/* Config. Two columns sideways — five fields in a single row would leave
+          each one too narrow to type into. */}
+      <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: compact ? "var(--space-1) var(--space-2)" : "var(--space-2)", marginBottom: "var(--space-2)" }}>
         {FIELDS.map(numField)}
       </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "14px" }}>
-        <Button variant="ghost" onClick={() => { setDrafts({}); setCfg(TIMER_DEFAULTS); }} disabled={!editable}>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: compact ? "var(--space-2)" : "14px" }}>
+        <Button variant="ghost" size={compact ? "sm" : "md"} onClick={() => { setDrafts({}); setCfg(TIMER_DEFAULTS); }} disabled={!editable}>
           Restore defaults
         </Button>
       </div>
@@ -234,16 +264,29 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
       {/* Controls */}
       <div style={{ display: "flex", gap: "var(--space-2)" }}>
         {!running ? (
-          <Button variant="primary" onClick={startOrResume} style={{ flex: 1 }}>
+          <Button variant="primary" size={compact ? "sm" : "md"} onClick={startOrResume} style={{ flex: 1 }}>
             {idle ? "Start" : "Resume"}
           </Button>
         ) : (
-          <Button variant="outline" onClick={() => setRunning(false)} style={{ flex: 1 }}>
+          <Button variant="outline" size={compact ? "sm" : "md"} onClick={() => setRunning(false)} style={{ flex: 1 }}>
             Pause
           </Button>
         )}
-        <Button variant="ghost" onClick={reset}>Reset</Button>
+        <Button variant="ghost" size={compact ? "sm" : "md"} onClick={reset}>Reset</Button>
       </div>
+    </div>
+  );
+
+  return (
+    <div style={{
+      background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)",
+      boxShadow: "var(--shadow-card)", padding: compact ? "var(--space-2)" : "var(--space-3)",
+      ...(compact
+        ? { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.1fr)", gap: "var(--space-3)", alignItems: "stretch" }
+        : null),
+    }}>
+      {liveColumn}
+      {controlColumn}
     </div>
   );
 }
