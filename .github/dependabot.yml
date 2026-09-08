@@ -33,3 +33,13 @@ updates:
       # eslint-config-next both support TS 7.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Vitest 5 changed the Assertion type to two parameters
+      # (Assertion<void, HTMLElement>); @testing-library/jest-dom 7 still
+      # augments the one-parameter Assertion<T>, so declaration merging fails
+      # and every jest-dom matcher (toBeInTheDocument, toBeDisabled, ...)
+      # vanishes from the types. The tests still run — tsc doesn't. Hold until
+      # jest-dom ships Vitest 5 support, then take both together.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/coverage-v8"
+        update-types: ["version-update:semver-major"]
