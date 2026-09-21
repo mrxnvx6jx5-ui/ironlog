@@ -197,7 +197,13 @@ export default function ProgramSummaryPage() {
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <Tag tone="ochre" size="sm">PB</Tag>
-                            <span style={{ fontSize: "15px", fontWeight: 600, color: "var(--color-text-primary)" }}>{pb.exerciseName}</span>
+                            <button
+                              type="button"
+                              onClick={() => router.push(`/history/exercise/${encodeURIComponent(pb.exerciseName)}`)}
+                              style={{ background: "transparent", border: "none", color: "var(--color-text-link)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "15px", cursor: "pointer", padding: 0 }}
+                            >
+                              {pb.exerciseName} →
+                            </button>
                           </div>
                           <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", fontVariantNumeric: "tabular-nums" }}>
                             {pb.blockHeaviestLoad}kg
