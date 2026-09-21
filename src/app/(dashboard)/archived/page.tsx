@@ -84,6 +84,7 @@ export default function ArchivedPage() {
               {p.completedAt && ` · Completed ${new Date(p.completedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}`}
             </p>
             <div style={{ display: "flex", gap: "6px" }}>
+              <Button variant="outline" size="sm" onClick={() => router.push(`/programs/${p.id}/summary`)}>Summary</Button>
               <Button variant="primary" size="sm" onClick={() => restore(p.id)} disabled={!!acting}>
                 {acting === p.id ? "Restoring…" : "Restore"}
               </Button>

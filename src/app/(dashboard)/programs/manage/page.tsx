@@ -173,13 +173,13 @@ export default function ProgramsPage() {
                 {activePrograms.length > 0 && (
                   <>
                     <p style={{ ...eyebrow, marginBottom: "var(--space-2)" }}>ACTIVE</p>
-                    {activePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} />)}
+                    {activePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} router={router} />)}
                   </>
                 )}
                 {inactivePrograms.length > 0 && (
                   <>
                     <p style={{ ...eyebrow, marginBottom: "var(--space-2)", marginTop: activePrograms.length > 0 ? "var(--space-3)" : 0 }}>INACTIVE</p>
-                    {inactivePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} />)}
+                    {inactivePrograms.map(p => <ProgramCard key={p.id} p={p} onSelect={setSelected} onAction={programAction} onDelete={setConfirmDelete} acting={acting} router={router} />)}
                   </>
                 )}
               </>
@@ -192,6 +192,7 @@ export default function ProgramsPage() {
               <Button variant="outline" size="sm" onClick={() => { setSelected(null); setError(null); }}>Back</Button>
               <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", flex: 1, margin: 0 }}>{selected.name}</h1>
               {selected.isActive && <Tag tone="ochre" size="sm">Active</Tag>}
+              <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${selected.id}/summary`)}>Summary</Button>
             </div>
 
             {selected.goal && <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "12px" }}>{selected.goal}</p>}
@@ -303,12 +304,13 @@ export default function ProgramsPage() {
   );
 }
 
-function ProgramCard({ p, onSelect, onAction, onDelete, acting }: {
+function ProgramCard({ p, onSelect, onAction, onDelete, acting, router }: {
   p: Program;
   onSelect: (p: Program) => void;
   onAction: (id: string, action: "activate" | "complete" | "archive" | "restore") => void;
   onDelete: (id: string) => void;
   acting: boolean;
+  router: ReturnType<typeof useRouter>;
 }) {
   return (
     <Card tone="surface" padding="var(--space-3) var(--gap-section)" style={{ marginBottom: "var(--gap-inline)" }}>
@@ -322,6 +324,7 @@ function ProgramCard({ p, onSelect, onAction, onDelete, acting }: {
 
       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
         <Button variant="outline" size="sm" onClick={() => onSelect(p)}>View</Button>
+        <Button variant="outline" size="sm" onClick={() => router.push(`/programs/${p.id}/summary`)}>Summary</Button>
         {p.isActive ? (
           <Button variant="outline" size="sm" onClick={() => onAction(p.id, "complete")} disabled={acting}
             style={{ borderColor: "var(--color-brand-primary)", color: "var(--color-brand-primary)" }}>

@@ -40,6 +40,7 @@ const programs = await import("@/app/api/programs/route");
 const history = await import("@/app/api/history/route");
 const library = await import("@/app/api/library/route");
 const lastSets = await import("@/app/api/sessions/[id]/last-sets/route");
+const programSummary = await import("@/app/api/programs/[id]/summary/route");
 
 /** A promise a test opens and closes by hand. */
 function deferred(): { promise: Promise<void>; release: () => void } {
@@ -71,6 +72,34 @@ describe("round trips per route", () => {
       name: "GET /api/sessions/[id]/last-sets",
       budget: 1,
       run: () => lastSets.GET(request("/api/sessions/s1/last-sets"), { params: Promise.resolve({ id: "s1" }) }),
+    },
+    {
+      // A detail page, not a hot list — 4 rather than 1 is the decision this
+      // budget exists to make explicit. It costs two round trips, not four:
+      // the program lookup, then three independent reads (what's still
+      // scheduled, what was trained, prior history for the PB baseline)
+      // together — see "round trips" in program-summary.test.ts, which pins
+      // that overlap directly.
+      name: "GET /api/programs/[id]/summary",
+      budget: 4,
+      run: () => {
+        db = createDbMock({
+          Program: {
+            data: {
+              id: "prog-1", name: "Block", description: null, goal: null,
+              isActive: true, isArchived: false, completedAt: null,
+              createdAt: "2026-01-01T00:00:00.000Z", weekFocus: null,
+              sessions: [{ id: "sess-1", name: "Day 1" }],
+            },
+          },
+          ScheduledSession: { data: [] },
+          WorkoutLog: { data: [] },
+        });
+        return programSummary.GET(
+          request("/api/programs/prog-1/summary"),
+          { params: Promise.resolve({ id: "prog-1" }) },
+        );
+      },
     },
   ];
 
