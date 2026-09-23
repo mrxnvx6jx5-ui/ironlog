@@ -133,6 +133,12 @@ Each session is an ordered list of **sections**, each with a `name` and a `type`
 3. **Accessories** — one or more sections: `superset` for exercises performed back-to-back (2 = superset, 3+ = circuit), otherwise `reps`.
 4. **Finisher** (optional) — a conditioning section, `amrap` (set `timeCapSeconds`) or `interval` (set `workSeconds`, `restBetweenRoundsSeconds`, `rounds`). For amrap/interval, exercise `sets` = 1 (one round's prescription).
 
+**An `amrap` section is mandatory in two ways, both enforced by the app — not advisory:**
+- **More than one exercise.** AMRAP is "as many ROUNDS as possible": a round is a lap through several movements, so one exercise alone is not a round, it's a single continuous max-reps set. If the intent really is one continuous rep-max effort, that is a `reps` section with a high target, not `amrap`.
+- **Every exercise in it is rep-based, never timed.** Rounds are tallied by completed reps; a held movement (a plank, a carry, anything `durationSeconds` would apply to) has no rep to count a round by. Keep timed work in a `reps`/`superset` section, or in an `interval` finisher instead, where the clock already drives it.
+
+The app rejects a generated program outright if an `amrap` section violates either rule — the same way an off-library exercise reference is rejected — so getting this right the first time avoids a wasted generation.
+
 ## 13. Athlete-specific standing briefs
 
 A standing brief fixes the parameters of an individual athlete's block so they don't have to be restated every time. It is **additive**: every other section of this file still applies in full. Precedence is:

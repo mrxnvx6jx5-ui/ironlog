@@ -4,6 +4,7 @@ import {
   durationQualifier,
   isPerSide,
   isPerSideText,
+  normaliseTimedPrescription,
   setStride,
   formatDuration,
   isDurationText,
@@ -258,5 +259,64 @@ describe("setStride, once the column exists", () => {
   it("follows the column", () => {
     expect(setStride({ reps: "1", perSide: true, durationSeconds: 30 })).toBe(2);
     expect(setStride({ reps: "1", perSide: false, durationSeconds: 30 })).toBe(1);
+  });
+});
+
+describe("normaliseTimedPrescription", () => {
+  /**
+   * The one function every place an Exercise row gets written calls to decide
+   * "reps box, or clock" — AI generation, a hand-added exercise, a freestyle
+   * session, a mid-workout pull-in. Regression-tested directly rather than
+   * only through whichever route happened to call it, because it used to be
+   * copy-pasted with small drifts between two of them.
+   */
+
+  it("passes a plain rep prescription through untouched", () => {
+    const r = normaliseTimedPrescription({ reps: "8-10" }, "Back Squat");
+    expect(r).toEqual({ reps: "8-10", durationSeconds: null, perSide: false, notes: undefined });
+  });
+
+  it("trusts an explicit durationSeconds over anything in reps", () => {
+    const r = normaliseTimedPrescription({ reps: "some junk", durationSeconds: 45 }, "Plank");
+    expect(r.durationSeconds).toBe(45);
+    expect(r.reps).toBe("1");
+  });
+
+  it("recovers a duration the model left sitting in reps text", () => {
+    // This is the case the AMRAP rule depends on being caught: a "timed"
+    // exercise that only LOOKS rep-based until this runs.
+    const r = normaliseTimedPrescription({ reps: "30s" }, "Wall Sit");
+    expect(r.durationSeconds).toBe(30);
+    expect(r.reps).toBe("1");
+  });
+
+  it("defaults a movement the library names as a hold, even with no time anywhere", () => {
+    const r = normaliseTimedPrescription({ reps: "10" }, "Front Plank");
+    expect(r.durationSeconds).toBe(30);
+    expect(r.reps).toBe("1");
+  });
+
+  it("carries an each-side qualifier into notes and sets perSide", () => {
+    const r = normaliseTimedPrescription({ reps: "30s each side" }, "Side Plank");
+    expect(r.perSide).toBe(true);
+    expect(r.notes).toBe("each side");
+    expect(r.reps).toBe("1");
+  });
+
+  it("appends the qualifier to existing notes rather than replacing them", () => {
+    const r = normaliseTimedPrescription({ reps: "30s each side", notes: "Brace hard" }, "Side Plank");
+    expect(r.notes).toBe("Brace hard · each side");
+  });
+
+  it("doesn't duplicate the qualifier if it's already in notes", () => {
+    const r = normaliseTimedPrescription({ reps: "30s each side", notes: "Cue: each side" }, "Side Plank");
+    expect(r.notes).toBe("Cue: each side");
+  });
+
+  it("is never per-side for a plain rep count, whatever the wording", () => {
+    const r = normaliseTimedPrescription({ reps: "10 each side" }, "Dumbbell Lunge");
+    expect(r.durationSeconds).toBeNull();
+    expect(r.perSide).toBe(false);
+    expect(r.reps).toBe("10 each side");
   });
 });

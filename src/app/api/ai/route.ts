@@ -6,7 +6,7 @@ import { buildStrengthSummary, type LoggedWorkoutRow } from "@/lib/programs/stre
 import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief";
 import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
-import { durationQualifier, isPerSideText, isTimedMovement, parseDuration } from "@/lib/workout/duration";
+import { normaliseTimedPrescription } from "@/lib/workout/duration";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -111,33 +111,31 @@ const generatedProgramSchema = z.object({
 });
 
 /**
- * Settle what a generated exercise's prescription actually is.
- *
- * The model is told to use durationSeconds, and mostly does — but it has years
- * of "3 x 30s" in its training data and will still write time into the reps
- * string. Rather than trust it, every generated exercise is normalised: an
- * explicit duration wins, a time hidden in reps is recovered, and a movement
- * the library names as a hold gets a default. A timed exercise is one effort
- * per set, so its reps become "1".
+ * An AMRAP section that couldn't have come from a correct read of §12: a
+ * single exercise (AMRAP is a circuit — "as many ROUNDS as possible" needs
+ * more than one movement to round through), or one normalised as timed
+ * (rounds are tallied by completed reps; a held movement has no rep to
+ * count). Checked after normalisation, not against the model's raw output —
+ * "30s" sitting unparsed in reps is exactly the kind of violation this exists
+ * to catch, so it has to be checked once that text has been read.
  */
-function timedPrescription(
-  e: { reps: string; durationSeconds?: number | null; notes?: string },
-  name: string,
-): { reps: string; durationSeconds: number | null; perSide: boolean; notes: string | undefined } {
-  const seconds =
-    e.durationSeconds ?? parseDuration(e.reps) ?? (isTimedMovement(name) ? 30 : null);
-  if (!seconds) return { reps: e.reps, durationSeconds: null, perSide: false, notes: e.notes };
-
-  // "12s each side" carries an instruction that rewriting reps to "1" would
-  // destroy, and it is twice the work of "12s". Keep it in the notes.
-  const qualifier = durationQualifier(e.reps);
-  const notes =
-    qualifier && !(e.notes ?? "").toLowerCase().includes(qualifier)
-      ? [e.notes, qualifier].filter(Boolean).join(" · ")
-      : e.notes;
-  // Recorded as a column as well as kept in the notes: the note is what the
-  // athlete reads, the column is what the logger acts on.
-  return { reps: "1", durationSeconds: seconds, perSide: isPerSideText(e.reps, notes), notes };
+function amrapViolations(
+  sessions: Array<{ sections: Array<{ name: string; type: string; exercises: Array<{ durationSeconds: number | null }> }> }>,
+): string[] {
+  const problems: string[] = [];
+  for (const s of sessions) {
+    for (const sec of s.sections) {
+      if (sec.type !== "amrap") continue;
+      if (sec.exercises.length <= 1) {
+        problems.push(`"${sec.name}" has only ${sec.exercises.length} exercise — an AMRAP needs more than one`);
+      }
+      const timed = sec.exercises.filter((e) => e.durationSeconds !== null).length;
+      if (timed > 0) {
+        problems.push(`"${sec.name}" has ${timed} timed exercise${timed === 1 ? "" : "s"} — AMRAP exercises must be rep-based`);
+      }
+    }
+  }
+  return problems;
 }
 
 export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
@@ -396,11 +394,29 @@ For a movement that is HELD rather than repeated — a plank, a wall sit, a carr
             // only lives in the reps string is the bug this feature removes.
             // Supplies reps, durationSeconds and notes together, so it must
             // come last — it carries a trailing qualifier into the notes.
-            ...timedPrescription(e, libraryById.get(e.libraryExerciseId)!.name as string),
+            ...normaliseTimedPrescription(e, libraryById.get(e.libraryExerciseId)!.name as string),
           })),
         })),
       })),
     };
+
+    // §12 (mandatory): an AMRAP section is a circuit of MORE THAN ONE
+    // exercise, and every exercise in it is REP-BASED. Checked after
+    // normalisation above, so a duration the model left sitting in reps text
+    // is caught here rather than slipping through as an apparently rep-based
+    // exercise. Rejected outright, the same as an off-library reference —
+    // never silently corrected, because deciding which exercise to add to a
+    // one-movement AMRAP is a programming decision, not a mechanical fix.
+    const amrapProblems = amrapViolations(enriched.sessions);
+    if (amrapProblems.length > 0) {
+      await supabase.from("GenerationLog").insert({
+        userId: userId, modelVersion: model, promptContext, rawResponse, status: "rejected", gaps,
+      });
+      return NextResponse.json(
+        { error: `An AMRAP section broke the mandatory rule (more than one exercise, all rep-based): ${amrapProblems.join("; ")}. Generation was rejected. Please try again.` },
+        { status: 422 },
+      );
+    }
 
     const { data: generationLog, error: logError } = await supabase
       .from("GenerationLog")

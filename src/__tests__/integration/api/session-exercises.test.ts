@@ -107,3 +107,20 @@ describe("POST /api/sessions/[id]/exercises", () => {
     expect(db.queriesFor("Exercise")).toHaveLength(0);
   });
 });
+
+describe("POST /api/sessions/[id]/exercises — timed and per-side (mandatory)", () => {
+  it("stores an explicit duration and rewrites reps to one effort", async () => {
+    await post({ libraryExerciseId: LIB_ID, reps: "some text", durationSeconds: 45, sets: 3 });
+    expect(inserted()).toMatchObject({ durationSeconds: 45, reps: "1" });
+  });
+
+  it("recovers a duration written into reps and sets perSide from the qualifier", async () => {
+    await post({ libraryExerciseId: LIB_ID, reps: "30s each side", sets: 3 });
+    expect(inserted()).toMatchObject({ durationSeconds: 30, perSide: true, reps: "1" });
+  });
+
+  it("stores false/null for an ordinary rep-based addition", async () => {
+    await post({ libraryExerciseId: LIB_ID, reps: "10", sets: 3 });
+    expect(inserted()).toMatchObject({ durationSeconds: null, perSide: false });
+  });
+});

@@ -71,6 +71,18 @@ function reply(ids: string[]) {
   });
 }
 
+/** A program whose only section is one of the given shape — for the AMRAP rule. */
+function replyWithSection(section: Record<string, unknown>) {
+  return JSON.stringify({
+    name: "Test Block",
+    description: "d",
+    blockWeeks: 4,
+    progression: "p",
+    gaps: [],
+    sessions: [{ name: "Finisher day", sections: [section] }],
+  });
+}
+
 function seed() {
   return createDbMock({
     LibraryExercise: { data: LIB },
@@ -164,5 +176,80 @@ describe("POST /api/ai — exercise handles", () => {
     const res = await call();
     expect(res.status).toBe(401);
     expect(db.queries).toEqual([]);
+  });
+});
+
+describe("POST /api/ai — AMRAP is mandatory: more than one exercise, all rep-based", () => {
+  it("rejects a single-exercise AMRAP, and stores nothing as a draft", async () => {
+    modelReply = replyWithSection({
+      name: "Finisher", type: "amrap", timeCapSeconds: 600,
+      exercises: [{ libraryExerciseId: "E1", sets: 1, warmupSets: 0, reps: "10" }],
+    });
+    const res = await call();
+
+    expect(res.status).toBe(422);
+    expect(await readJson(res)).toMatchObject({ error: expect.stringContaining("more than one") });
+    expect(storedProgram().status).toBe("rejected");
+    expect(db.queriesFor("Program").some((q) => q.ops.some((o) => o.method === "insert"))).toBe(false);
+  });
+
+  it("rejects an AMRAP exercise carrying an explicit duration", async () => {
+    modelReply = replyWithSection({
+      name: "Finisher", type: "amrap", timeCapSeconds: 600,
+      exercises: [
+        { libraryExerciseId: "E1", sets: 1, warmupSets: 0, reps: "1", durationSeconds: 30 },
+        { libraryExerciseId: "E2", sets: 1, warmupSets: 0, reps: "10" },
+      ],
+    });
+    const res = await call();
+
+    expect(res.status).toBe(422);
+    expect(await readJson(res)).toMatchObject({ error: expect.stringContaining("rep-based") });
+    expect(storedProgram().status).toBe("rejected");
+  });
+
+  it("rejects a duration the model left sitting in reps text — normalisation runs before this check", async () => {
+    // "30s" here is indistinguishable from a rep count until normaliseTimedPrescription
+    // reads it — this is the case the AMRAP rule exists to still catch.
+    modelReply = replyWithSection({
+      name: "Finisher", type: "amrap", timeCapSeconds: 600,
+      exercises: [
+        { libraryExerciseId: "E1", sets: 1, warmupSets: 0, reps: "30s" },
+        { libraryExerciseId: "E2", sets: 1, warmupSets: 0, reps: "10" },
+      ],
+    });
+    const res = await call();
+    expect(res.status).toBe(422);
+    expect(await readJson(res)).toMatchObject({ error: expect.stringContaining("rep-based") });
+  });
+
+  it("accepts an AMRAP circuit of two or more rep-based exercises", async () => {
+    modelReply = replyWithSection({
+      name: "Finisher", type: "amrap", timeCapSeconds: 600,
+      exercises: [
+        { libraryExerciseId: "E1", sets: 1, warmupSets: 0, reps: "10" },
+        { libraryExerciseId: "E2", sets: 1, warmupSets: 0, reps: "10" },
+      ],
+    });
+    const res = await call();
+    expect(res.status).toBe(201);
+    expect(storedProgram().status).toBe("draft");
+  });
+
+  it("doesn't apply the AMRAP rule to a plain reps section", async () => {
+    // A single-exercise "reps" section (e.g. a lone main lift) is normal —
+    // the rule is scoped to type "amrap" only.
+    modelReply = reply(["E1"]);
+    const res = await call();
+    expect(res.status).toBe(201);
+  });
+
+  it("doesn't apply the AMRAP rule to an interval section", async () => {
+    modelReply = replyWithSection({
+      name: "Finisher", type: "interval", workSeconds: 40, restBetweenRoundsSeconds: 20, rounds: 8,
+      exercises: [{ libraryExerciseId: "E1", sets: 1, warmupSets: 0, reps: "1", durationSeconds: 40 }],
+    });
+    const res = await call();
+    expect(res.status).toBe(201);
   });
 });

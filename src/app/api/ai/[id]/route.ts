@@ -115,6 +115,13 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
             sets: exercise.sets,
             warmupSets: exercise.warmupSets || 0,
             reps: exercise.reps,
+            // The draft (built by normaliseTimedPrescription in /api/ai) has
+            // already worked these out — durationSeconds for a held movement,
+            // perSide for one prescribed on each side. Both were dropped here
+            // until now: every AI-accepted program lost its time controls at
+            // exactly this step, regardless of what the draft correctly said.
+            durationSeconds: exercise.durationSeconds ?? null,
+            perSide: exercise.perSide === true,
             loadTarget: exercise.loadTarget || null,
             restSeconds: exercise.restSeconds || null,
             notes: exercise.notes || null,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { assertSessionOwner } from "@/lib/api-session";
-import { isPerSideText, isTimedMovement, parseDuration } from "@/lib/workout/duration";
+import { normaliseTimedPrescription } from "@/lib/workout/duration";
 
 const bodySchema = z.object({
   libraryExerciseId: z.string().uuid(),
@@ -54,11 +54,12 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
 
   // Explicit duration wins; otherwise a time hidden in the reps string is
   // honoured ("30s"), and failing both, a movement the library names as a hold
-  // gets a sensible default rather than a reps box it can't use.
-  const timed =
-    body.data.durationSeconds ??
-    parseDuration(body.data.reps) ??
-    (isTimedMovement(lib.name as string) ? 30 : null);
+  // gets a sensible default rather than a reps box it can't use. Same rule as
+  // every other way an exercise reaches the database — see lib/workout/duration.
+  const timed = normaliseTimedPrescription(
+    { reps: body.data.reps, durationSeconds: body.data.durationSeconds },
+    lib.name as string,
+  );
 
   const { data: created, error } = await db
     .from("Exercise")
@@ -73,11 +74,11 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       // A timed movement is one effort per set, so reps is 1 and the time
       // carries the prescription. Falls back to the library's own naming when
       // the caller didn't say — pulling in a plank should offer a clock.
-      reps: timed ? "1" : body.data.reps.trim(),
-      durationSeconds: timed,
+      reps: timed.reps.trim(),
+      durationSeconds: timed.durationSeconds,
       // "30s each side" pulled in mid-workout logs a left and a right record,
       // the same as one the program prescribed.
-      perSide: timed !== null && isPerSideText(body.data.reps),
+      perSide: timed.perSide,
       loadTarget: body.data.loadTarget ?? null,
       restSeconds: body.data.restSeconds ?? null,
       order: nextOrder,

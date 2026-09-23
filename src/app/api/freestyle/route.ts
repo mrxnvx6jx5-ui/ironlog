@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
+import { normaliseTimedPrescription } from "@/lib/workout/duration";
 
 const exSchema = z.object({
   libraryExerciseId: z.string().uuid(),
   sets: z.number().int().min(1).max(30).default(3),
   reps: z.string().min(1).max(20),
+  /** Seconds per set for a held movement. Omit for anything counted in reps. */
+  durationSeconds: z.number().int().min(1).max(3600).optional().nullable(),
   loadTarget: z.number().optional().nullable(),
   restSeconds: z.number().int().min(0).max(3600).optional().nullable(),
 });
@@ -46,6 +49,29 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
     return badRequest("One or more exercises are not in the active library.");
   }
 
+  // Same normalisation as every other way an exercise reaches the database
+  // (see lib/workout/duration) — computed once, up front, so it can both feed
+  // the AMRAP check below and the inserts further down without redoing it.
+  const normalised = body.data.sections.map((sec) =>
+    sec.exercises.map((e) => normaliseTimedPrescription(e, libName.get(e.libraryExerciseId) as string)),
+  );
+
+  // §12 (mandatory): an AMRAP section is a circuit of more than one exercise,
+  // and every exercise in it is rep-based, not timed. Checked — and rejected —
+  // before anything is written, so a broken freestyle AMRAP never reaches the
+  // database half-built.
+  for (let i = 0; i < body.data.sections.length; i++) {
+    const sec = body.data.sections[i];
+    if (sec.type !== "amrap") continue;
+    if (sec.exercises.length <= 1) {
+      return badRequest(`"${sec.name}" has only ${sec.exercises.length} exercise — an AMRAP needs more than one.`);
+    }
+    const timedCount = normalised[i].filter((e) => e.durationSeconds !== null).length;
+    if (timedCount > 0) {
+      return badRequest(`"${sec.name}" has a timed exercise — AMRAP exercises must be rep-based.`);
+    }
+  }
+
   const { data: session, error: sErr } = await db
     .from("Session")
     .insert({ userId, isFreestyle: true, name: body.data.name.trim() })
@@ -73,17 +99,22 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
       .single();
     if (secErr || !section) return serverError(secErr?.message ?? "Could not create section");
 
-    const rows = sec.exercises.map((e, j) => ({
-      sessionId: session.id,
-      sectionId: section.id,
-      libraryExerciseId: e.libraryExerciseId,
-      name: libName.get(e.libraryExerciseId) as string,
-      sets: e.sets,
-      reps: e.reps.trim(),
-      loadTarget: e.loadTarget ?? null,
-      restSeconds: e.restSeconds ?? null,
-      order: j,
-    }));
+    const rows = sec.exercises.map((e, j) => {
+      const timed = normalised[i][j];
+      return {
+        sessionId: session.id,
+        sectionId: section.id,
+        libraryExerciseId: e.libraryExerciseId,
+        name: libName.get(e.libraryExerciseId) as string,
+        sets: e.sets,
+        reps: timed.reps.trim(),
+        durationSeconds: timed.durationSeconds,
+        perSide: timed.perSide,
+        loadTarget: e.loadTarget ?? null,
+        restSeconds: e.restSeconds ?? null,
+        order: j,
+      };
+    });
     const { error: exErr } = await db.from("Exercise").insert(rows);
     if (exErr) return serverError(exErr.message);
   }

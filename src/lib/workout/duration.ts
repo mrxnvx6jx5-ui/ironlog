@@ -208,3 +208,60 @@ export function isTimedMovement(name: string): boolean {
   const n = String(name ?? "").toLowerCase();
   return TIMED_NAME_PATTERNS.some((p) => p.test(n));
 }
+
+/** Everything a prescription needs to decide whether it is timed. */
+export type PrescriptionInput = {
+  reps: string;
+  durationSeconds?: number | null;
+  notes?: string | null;
+};
+
+/** What a prescription settles to once normalised — see below. */
+export type NormalisedPrescription = {
+  reps: string;
+  durationSeconds: number | null;
+  perSide: boolean;
+  notes: string | null | undefined;
+};
+
+/**
+ * Settle what a prescription actually is: rep-counted, or timed.
+ *
+ * Every place an Exercise row gets written — AI generation, a hand-added
+ * exercise, a freestyle session, a mid-workout pull-in — has to answer this the
+ * same way, or the same movement times a coin flip on whether the logger shows
+ * a reps box or a clock depending on which door it came in through. This is
+ * that one answer, called from all of them.
+ *
+ * An explicit `durationSeconds` wins. Failing that, a duration hidden in the
+ * reps text is recovered ("30s each side" is not thirty reps). Failing both, a
+ * movement the library names as a hold — plank, carry, dead hang — still gets a
+ * sensible default rather than a reps box it can't use. A timed prescription is
+ * one effort per set, so its reps become "1"; the per-side qualifier a
+ * rewritten "1" would otherwise destroy is preserved in `notes` instead.
+ */
+export function normaliseTimedPrescription(
+  prescription: PrescriptionInput,
+  exerciseName: string,
+): NormalisedPrescription {
+  const seconds =
+    prescription.durationSeconds ??
+    parseDuration(prescription.reps) ??
+    (isTimedMovement(exerciseName) ? 30 : null);
+  if (!seconds) {
+    return { reps: prescription.reps, durationSeconds: null, perSide: false, notes: prescription.notes };
+  }
+
+  const qualifier = durationQualifier(prescription.reps);
+  const notes =
+    qualifier && !(prescription.notes ?? "").toLowerCase().includes(qualifier)
+      ? [prescription.notes, qualifier].filter(Boolean).join(" · ")
+      : prescription.notes;
+
+  return {
+    reps: "1",
+    durationSeconds: seconds,
+    perSide: isPerSideText(prescription.reps, notes),
+    notes,
+  };
+}
