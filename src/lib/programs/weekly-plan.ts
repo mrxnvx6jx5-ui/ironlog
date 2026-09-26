@@ -32,8 +32,13 @@ const GENERIC = new Set([
   "barbell", "dumbbell", "machine", "cable", "smith", "band", "resistance",
   "kettlebell", "bodyweight", "seated", "standing", "lying", "bent", "over",
   "single", "arm", "neutral", "close", "wide", "grip", "incline", "decline",
-  "flat", "front", "back", "high", "low", "the", "a", "with", "and",
+  "flat", "front", "high", "low", "the", "a", "with", "and",
   "conventional", "paused", "tempo", "assisted", "chest", "supported",
+  // Deliberately NOT "back": it names the squat variant, not the setup — a
+  // "BACK SQUAT" heading with "back" filtered reduces to plain "squat", which
+  // then matches any squat-pattern exercise sharing that one word (a
+  // "Bulgarian Split Squat" included). "front"/"high"/"low" stay generic
+  // because no current heading depends on them to stay distinct.
 ]);
 
 function significantTokens(name: string): string[] {
@@ -91,11 +96,21 @@ export function planSections(progression: string): Section[] {
   });
 }
 
-/** Score how well a section heading names this exercise. */
+/**
+ * Score how well a section heading names this exercise.
+ *
+ * Every word of the heading must appear in the exercise name — a partial
+ * overlap is not a match. Without this, "Bulgarian Split Squat" scores a hit
+ * against a "BACK SQUAT" heading on the shared word "squat" alone, and ends up
+ * shown that lift's numbers; the same happens between any two "... Press"
+ * variants. Requiring full coverage still lets a heading match an exercise
+ * name that carries extra qualifier words ("Barbell Bench Press" against
+ * "BENCH PRESS"), since those extra words simply don't count against it.
+ */
 function score(exerciseTokens: string[], heading: string): number {
   const headingTokens = significantTokens(heading);
   if (headingTokens.length === 0) return 0;
-  return headingTokens.filter((h) => exerciseTokens.includes(h)).length;
+  return headingTokens.every((h) => exerciseTokens.includes(h)) ? headingTokens.length : 0;
 }
 
 /** Pull "@122.5kg" out of a week's text. */

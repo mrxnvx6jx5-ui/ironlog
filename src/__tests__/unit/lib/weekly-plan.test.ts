@@ -73,6 +73,22 @@ describe("weeklyPlanFor on the real plan", () => {
     expect(weeklyPlanFor("Barbell Row", REAL)).toEqual([]);
   });
 
+  it("is not fooled by a shared movement-pattern word", () => {
+    // Hamish's actual Block 2 bug: "Bulgarian Split Squat" shares "squat" with
+    // the "BACK SQUAT" heading and was shown that lift's numbers (up to
+    // 82.5kg) even though the plan never names the split squat at all.
+    // "Incline Dumbbell Press" and "Standing Dumbbell Overhead Press"
+    // likewise shared bare "press" with "BENCH PRESS".
+    const PRESS_AND_SQUAT =
+      "BACK SQUAT (Lower A, best 82.5kg/est1RM 96.3kg): Wk1 3x5 @75kg; Wk2 deload 2x5 @62.5kg. " +
+      "BENCH PRESS (Upper A, best 82.5kg/est1RM 96.3kg): Wk1 3x5 @77.5kg; Wk2 deload 2x5 @60kg.";
+    expect(weeklyPlanFor("Bulgarian Split Squat", PRESS_AND_SQUAT)).toEqual([]);
+    expect(weeklyPlanFor("Incline Dumbbell Press", PRESS_AND_SQUAT)).toEqual([]);
+    expect(weeklyPlanFor("Standing Dumbbell Overhead Press", PRESS_AND_SQUAT)).toEqual([]);
+    // The real lift itself must still match.
+    expect(weeklyPlanFor("Back Squat", PRESS_AND_SQUAT).map((w) => w.load)).toEqual([75, 62.5]);
+  });
+
   it("is empty when there is no plan text", () => {
     expect(weeklyPlanFor("Back Squat", null)).toEqual([]);
     expect(weeklyPlanFor("Back Squat", "")).toEqual([]);
