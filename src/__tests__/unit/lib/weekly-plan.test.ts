@@ -89,6 +89,16 @@ describe("weeklyPlanFor on the real plan", () => {
     expect(weeklyPlanFor("Back Squat", PRESS_AND_SQUAT).map((w) => w.load)).toEqual([75, 62.5]);
   });
 
+  it("is not fooled by a shared lift-family word between deadlift variants", () => {
+    // Same bug, different word: "CONVENTIONAL DEADLIFT" with "conventional"
+    // filtered reduces to bare "deadlift", which "Romanian Deadlift" then
+    // matched too — showing it the conventional deadlift's numbers.
+    const DEADLIFT_VARIANT =
+      "CONVENTIONAL DEADLIFT (Lower B, best 105kg/est1RM 122.5kg): Wk1 3x5 @95kg; Wk2 deload 2x5 @75kg.";
+    expect(weeklyPlanFor("Romanian Deadlift", DEADLIFT_VARIANT)).toEqual([]);
+    expect(weeklyPlanFor("Conventional Deadlift", DEADLIFT_VARIANT).map((w) => w.load)).toEqual([95, 75]);
+  });
+
   it("is empty when there is no plan text", () => {
     expect(weeklyPlanFor("Back Squat", null)).toEqual([]);
     expect(weeklyPlanFor("Back Squat", "")).toEqual([]);

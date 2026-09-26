@@ -33,12 +33,14 @@ const GENERIC = new Set([
   "kettlebell", "bodyweight", "seated", "standing", "lying", "bent", "over",
   "single", "arm", "neutral", "close", "wide", "grip", "incline", "decline",
   "flat", "front", "high", "low", "the", "a", "with", "and",
-  "conventional", "paused", "tempo", "assisted", "chest", "supported",
-  // Deliberately NOT "back": it names the squat variant, not the setup — a
-  // "BACK SQUAT" heading with "back" filtered reduces to plain "squat", which
-  // then matches any squat-pattern exercise sharing that one word (a
-  // "Bulgarian Split Squat" included). "front"/"high"/"low" stay generic
-  // because no current heading depends on them to stay distinct.
+  "paused", "tempo", "assisted", "chest", "supported",
+  // Deliberately NOT "back" or "conventional": each names a specific variant
+  // of its lift, not the setup — a "BACK SQUAT" heading with "back" filtered
+  // reduces to plain "squat", and a "CONVENTIONAL DEADLIFT" heading with
+  // "conventional" filtered reduces to plain "deadlift". Either then matches
+  // ANY exercise sharing that one bare word ("Bulgarian Split Squat" against
+  // the former, "Romanian Deadlift" against the latter). "front"/"high"/"low"
+  // stay generic because no current heading depends on them to stay distinct.
 ]);
 
 function significantTokens(name: string): string[] {
