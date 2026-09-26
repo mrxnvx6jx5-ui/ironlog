@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { aggregateExercisePBs, type HistoryWorkout } from "@/lib/history/stats";
+import AppHeader from "@/components/app/AppHeader";
 import { Button } from "@/components/ds";
 import { muted } from "@/components/ds/text";
 
@@ -22,8 +23,12 @@ export default function PersonalBestsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/history")}>Back</Button>
+        {/* Reached from history's own "Personal bests" button, but also
+            straight from the profile menu on any screen — router.back()
+            covers both instead of assuming the first. */}
+        <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Personal bests</h1>
       </div>
 

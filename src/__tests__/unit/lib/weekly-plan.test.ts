@@ -101,3 +101,39 @@ describe("upcomingWeeks", () => {
     expect(upcomingWeeks(plan, 9)).toEqual([]);
   });
 });
+
+describe("weeklyPlanFor keeps one lift's week out of the next lift's name", () => {
+  // Every section's body runs to the next heading's own colon (see
+  // planSections), so the raw slice for a lift's LAST week always includes
+  // the next lift's full heading text — this is the shape that produces.
+  const CHAINED =
+    "BACK SQUAT (Lower A, best 82.5kg/est1RM 96.3kg): Wk1 3x5 @75kg; " +
+    "Wk2 DELOAD 2x5 @62.5kg (~65% 1RM). " +
+    "CONVENTIONAL DEADLIFT (Lower B, best 105kg/est1RM 122.5kg): Wk1 3x5 @95kg; Wk2 deload 2x5 @75kg.";
+
+  it("does not carry the next lift's heading into the last week's note", () => {
+    const squat = weeklyPlanFor("Back Squat", CHAINED);
+    const wk2 = squat.find((w) => w.week === 2);
+    expect(wk2?.note).toBe("DELOAD 2x5 @62.5kg (~65% 1RM)");
+    expect(wk2?.note).not.toContain("CONVENTIONAL");
+    expect(wk2?.note).not.toContain("DEADLIFT");
+  });
+
+  it("still reads the load correctly once the bleed is stripped", () => {
+    const wk2 = weeklyPlanFor("Back Squat", CHAINED).find((w) => w.week === 2);
+    expect(wk2?.load).toBe(62.5);
+  });
+
+  it("leaves the deadlift's own last week untouched — nothing follows it to bleed in", () => {
+    const wk2 = weeklyPlanFor("Conventional Deadlift", CHAINED).find((w) => w.week === 2);
+    expect(wk2?.note).toBe("deload 2x5 @75kg");
+  });
+
+  it("doesn't strip real week text that happens to start with a capital", () => {
+    // A week clause beginning "Add a set" must survive — one capitalised word
+    // followed by ordinary lowercase text is not a heading shape.
+    const text = "ROW (Upper A): Wk1 3x8 @40kg; Wk2 Add a set at the same load.";
+    const wk2 = weeklyPlanFor("Row", text).find((w) => w.week === 2);
+    expect(wk2?.note).toBe("Add a set at the same load");
+  });
+});

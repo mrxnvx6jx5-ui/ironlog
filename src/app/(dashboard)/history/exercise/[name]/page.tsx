@@ -10,6 +10,7 @@ import {
   type ExercisePB,
   type ExercisePoint,
 } from "@/lib/history/stats";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
@@ -45,8 +46,12 @@ export default function ExerciseDetailPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/history")}>Back</Button>
+        {/* Reached from a history day's set list, the PBs table, and a
+            program summary's new-bests list — three different places, so
+            "Back" has to mean whichever of them actually sent you here. */}
+        <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>{name}</h1>
       </div>
 

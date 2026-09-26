@@ -131,6 +131,29 @@ export default function CalendarPage() {
     }
   }
 
+  /**
+   * Take a session off the calendar — one already on the program's default
+   * schedule, or one pulled in through "Add" on a day. Both are the same
+   * ScheduledSession row, so one action covers either case. This only
+   * unschedules the day; it never touches the session itself or, for a
+   * completed one, the workout already logged against it.
+   */
+  async function removeSession(s: Scheduled) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/schedule", {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: s.id }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setScheduled((prev) => prev.filter((x) => x.id !== s.id));
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setError(d.error || "Could not remove this session.");
+    }
+  }
+
   const weekLabel = `${days[0].toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${days[6].toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
   const thisWeekStart = startOfWeek(today);
   const isThisWeek = dateKey(weekStart) === dateKey(thisWeekStart);
@@ -253,6 +276,19 @@ export default function CalendarPage() {
                           <MiniBtn as="a" href={`/api/schedule/${s.id}/ics`} download title="Add this session to your calendar">CAL</MiniBtn>
                           <MiniBtn onClick={() => moveSession(s, -1)} disabled={busy || i === 0} title="Move to previous day" aria-label="Move to previous day">↑</MiniBtn>
                           <MiniBtn onClick={() => moveSession(s, 1)} disabled={busy || i === 6} title="Move to next day" aria-label="Move to next day">↓</MiniBtn>
+                          {/* Takes the day off the calendar — the program and
+                              (for a completed one) its logged workout are
+                              untouched, so this is always safe to undo by
+                              adding the session back. */}
+                          <MiniBtn
+                            onClick={() => removeSession(s)}
+                            disabled={busy}
+                            title={s.completed ? "Remove from calendar (your logged workout stays in history)" : "Remove from calendar"}
+                            aria-label={`Remove ${s.sessionName} from calendar`}
+                            style={{ color: "var(--color-status-danger)", borderColor: "var(--color-status-danger)" }}
+                          >
+                            ✕
+                          </MiniBtn>
                         </div>
                       </div>
                     ))}

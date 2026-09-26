@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Select, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { parseWorkoutSheet } from "@/lib/history/import/parse";
@@ -169,7 +170,10 @@ export default function ImportHistoryPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+        {/* Only reachable from history's own "Import" button — one entry
+            point, so a fixed destination is fine here. */}
         <Button variant="outline" size="sm" onClick={() => router.push("/history")}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>
           Import history

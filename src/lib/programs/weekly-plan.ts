@@ -132,6 +132,16 @@ export function weeklyPlanFor(
     const note = best!.body
       .slice(hit.end, end)
       .replace(/^[\s:;,\-–—]+/, "")
+      // A section's body runs to the NEXT heading's own colon (see
+      // planSections), which includes that heading's full text — so every
+      // lift's last week, except the block's final one, ends with the next
+      // lift's name bleeding in ("...DELOAD 2x5 @62.5kg. CONVENTIONAL
+      // DEADLIFT (Lower B, best 105kg..."). Real week text is written in
+      // sentence case; a heading is the one thing in this string that reads
+      // as consecutive ALL-CAPS words immediately followed by "(" — so that
+      // shape is where the bleed starts, and everything from there is
+      // dropped rather than shown as if it were this week's own prescription.
+      .replace(/\s+[A-Z][A-Z0-9/'-]*(?:\s+[A-Z][A-Z0-9/'-]*){0,4}\s*\([\s\S]*$/, "")
       .replace(/[\s;.,]+$/, "")
       .replace(/\s+/g, " ")
       .trim();

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HistoryWorkout } from "@/lib/history/stats";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, muted } from "@/components/ds/text";
@@ -130,8 +131,12 @@ export default function HistoryPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Back</Button>
+        {/* History is reached from the profile menu on almost every screen, so
+            "Back" has no single sensible destination — it has to mean
+            whatever page actually sent you here. */}
+        <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Workout history</h1>
         <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
           <Button variant="ghost" size="sm" onClick={() => router.push("/history/pbs")}>Personal bests</Button>

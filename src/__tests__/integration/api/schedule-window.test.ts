@@ -27,7 +27,7 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => db.client,
 }));
 
-const { GET } = await import("@/app/api/schedule/route");
+const { GET, DELETE } = await import("@/app/api/schedule/route");
 
 const program = {
   id: "prog-1",
@@ -123,5 +123,33 @@ describe("GET /api/schedule", () => {
     currentUserId = null;
     const res = await GET(request(), undefined);
     expect(res.status).toBe(401);
+  });
+});
+
+describe("DELETE /api/schedule", () => {
+  // The mechanism behind the calendar's "remove" button — one action for both
+  // a session on the program's default schedule and one pulled in via "Add",
+  // since both are the same ScheduledSession row.
+  const del = (body: unknown) =>
+    DELETE(new Request("https://ironlog.test/api/schedule", { method: "DELETE", body: JSON.stringify(body) }), undefined);
+
+  it("unschedules the day", async () => {
+    const res = await del({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
+    expect(res.status).toBe(200);
+  });
+
+  it("scopes the delete to the signed-in athlete", async () => {
+    await del({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" });
+    expect(db.scopedBy("ScheduledSession", "userId", TEST_USER_ID)).toBe(true);
+    expect(db.scopedBy("ScheduledSession", "id", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).toBe(true);
+  });
+
+  it("rejects a malformed id", async () => {
+    expect((await del({ id: "not-a-uuid" })).status).toBe(422);
+  });
+
+  it("refuses a signed-out request", async () => {
+    currentUserId = null;
+    expect((await del({ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" })).status).toBe(401);
   });
 });

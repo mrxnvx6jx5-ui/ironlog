@@ -168,6 +168,24 @@ describe("progressionFromDescription", () => {
   it("handles an absent description", () => {
     expect(progressionFromDescription(null)).toBe("");
   });
+
+  it("is not fooled by the word appearing in the description's own prose", () => {
+    // The preamble routinely says things like "load progression is roughly
+    // halved for this age band" well before the real heading — an unanchored
+    // match locks onto that and returns everything from there on, which is
+    // the whole rest of the description, not the plan.
+    const description =
+      "35-49 band: load progression is roughly halved versus a 20-something, " +
+      "and deload frequency increases.\n\nProgression:\nSQUAT: Wk1 3x5 @75kg.";
+    expect(progressionFromDescription(description)).toBe("SQUAT: Wk1 3x5 @75kg.");
+  });
+
+  it("requires the heading to start its own line, not just follow a colon", () => {
+    // "...progression: adjust weekly" inline in a sentence is not the marker,
+    // even though it has the word and a colon — there's no line break.
+    const description = "Overload progression: adjust weekly based on RPE.";
+    expect(progressionFromDescription(description)).toBe(description);
+  });
 });
 
 describe("parseStoredWeekFocus — the generator's declared plan", () => {

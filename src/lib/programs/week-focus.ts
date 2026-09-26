@@ -154,8 +154,16 @@ export function focusForDate(
 /** Pull the progression plan out of a program description. */
 export function progressionFromDescription(description: string | null | undefined): string {
   const text = String(description ?? "");
-  // Accepted programs store it as "<description>\n\nProgression:\n<plan>".
-  const marked = text.match(/progression\s*:?\s*\n?([\s\S]*)$/i);
+  // Accepted programs store it as "<description>\n\nProgression:\n<plan>" — a
+  // heading on its own line, not just the word anywhere in the prose. That
+  // distinction matters: the description's own preamble routinely uses
+  // "progression" in a sentence ("load progression is roughly halved for
+  // this age band"), and an unanchored match locks onto that first instead
+  // of the real heading — pulling in the whole rest of the description as
+  // the "plan" and losing everything the real heading actually introduces.
+  // Requiring a line break on both sides is what makes this the heading and
+  // not a word said in passing.
+  const marked = text.match(/\n\s*progression\s*:\s*\n([\s\S]*)$/i);
   return (marked ? marked[1] : text).trim();
 }
 

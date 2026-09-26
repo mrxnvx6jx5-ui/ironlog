@@ -41,6 +41,7 @@ const history = await import("@/app/api/history/route");
 const library = await import("@/app/api/library/route");
 const lastSets = await import("@/app/api/sessions/[id]/last-sets/route");
 const programSummary = await import("@/app/api/programs/[id]/summary/route");
+const programProgression = await import("@/app/api/programs/[id]/progression/route");
 
 /** A promise a test opens and closes by hand. */
 function deferred(): { promise: Promise<void>; release: () => void } {
@@ -97,6 +98,27 @@ describe("round trips per route", () => {
         });
         return programSummary.GET(
           request("/api/programs/prog-1/summary"),
+          { params: Promise.resolve({ id: "prog-1" }) },
+        );
+      },
+    },
+    {
+      // The plan lives entirely on the Program row — no schedule, no
+      // WorkoutLog history — so one query is genuinely enough here.
+      name: "GET /api/programs/[id]/progression",
+      budget: 1,
+      run: () => {
+        db = createDbMock({
+          Program: {
+            data: {
+              id: "prog-1", name: "Block", description: null,
+              isActive: true, isArchived: false, completedAt: null, weekFocus: null,
+              sessions: [{ exercises: [{ name: "Back Squat", ephemeral: false }] }],
+            },
+          },
+        });
+        return programProgression.GET(
+          request("/api/programs/prog-1/progression"),
           { params: Promise.resolve({ id: "prog-1" }) },
         );
       },

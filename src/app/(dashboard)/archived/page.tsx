@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; };
@@ -46,8 +47,13 @@ export default function ArchivedPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Programs</Button>
+        {/* Archived is only ever reached from the manage screen's "Archived"
+            button, so that — not the calendar — is where Back actually
+            belongs. router.back() would work too, but this page never has a
+            second entry point to make that necessary. */}
+        <Button variant="outline" size="sm" onClick={() => router.push("/programs/manage")}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Archived programs</h1>
       </div>
 
@@ -73,7 +79,7 @@ export default function ArchivedPage() {
         ) : programs.length === 0 ? (
           <div style={{ textAlign: "center", padding: "var(--space-8) 0" }}>
             <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-3)" }}>No archived programs</p>
-            <Button variant="primary" size="sm" onClick={() => router.push("/programs")}>Back to programs</Button>
+            <Button variant="primary" size="sm" onClick={() => router.push("/programs/manage")}>Manage programs</Button>
           </div>
         ) : programs.map(p => (
           <Card key={p.id} tone="surface" padding="var(--space-3) var(--gap-section)" style={{ marginBottom: "var(--gap-inline)" }}>

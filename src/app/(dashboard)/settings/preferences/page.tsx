@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { chip, FIELD_GROUPS } from "@/components/app/PreferenceFields";
@@ -73,8 +74,11 @@ export default function PreferencesPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AppHeader />
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Back</Button>
+        {/* Only reachable via the profile menu, from any screen — router.back()
+            returns to whichever one that was. */}
+        <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Training preferences</h1>
       </div>
 

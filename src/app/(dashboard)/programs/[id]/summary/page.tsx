@@ -138,6 +138,9 @@ export default function ProgramSummaryPage() {
               {data.week !== null && ` · WEEK ${data.week}${data.totalWeeks ? ` OF ${data.totalWeeks}` : ""}`}
               {data.focus && ` · ${data.focus.toUpperCase()}`}
             </div>
+            <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${data.id}/progression`)} style={{ marginTop: "var(--space-2)" }}>
+              See planned progression by lift →
+            </Button>
 
             {untrained ? (
               <Card style={{ marginTop: "var(--space-4)" }}>

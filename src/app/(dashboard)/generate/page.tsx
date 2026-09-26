@@ -6,6 +6,7 @@ import { Button, Card, Input, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow } from "@/components/ds/text";
 import { describePrescription } from "@/lib/workout/duration";
+import { parseWeekFocus, type FocusLabel, type WeekFocus } from "@/lib/programs/week-focus";
 
 const PROGRAM_COST_AUD = estimatedProgramCostAUD();
 
@@ -15,7 +16,19 @@ type GenerationLog = {
   modelVersion: string;
   status: string;
   programId: string | null;
-  program?: { name: string; description: string; blockWeeks?: number; progression?: string; sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; loadTarget?: number; restSeconds?: number; }> }> }> };
+  program?: {
+    name: string; description: string; blockWeeks?: number; progression?: string;
+    weekFocus?: Array<{ week: number; focus: FocusLabel; detail: string }> | null;
+    gaps?: string[];
+    sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; loadTarget?: number; restSeconds?: number; }> }> }>;
+  };
+};
+
+/** Brand-toned, not status-toned — a deload is a planned part of the block,
+ *  not a warning. Mirrors WeekFocusBadge's palette. */
+const FOCUS_TONE: Record<string, "eucalypt" | "sunburn" | "ochre" | "gumleaf" | "neutral"> = {
+  Deload: "eucalypt", Peak: "sunburn", Intensification: "ochre", Accumulation: "gumleaf",
+  Technique: "neutral", Progression: "neutral",
 };
 
 /** Generation status → Tag tone. The system has no status colours of its own;
@@ -78,10 +91,25 @@ export default function GeneratePage() {
     setActing(false);
   }
 
+  // The declared plan (weekFocus) is authoritative when the model gave one —
+  // same "declared beats derived" rule as everywhere else this data is read
+  // (see lib/programs/week-focus). Falling back to parsing the prose keeps
+  // this readable even the rare time weekFocus is missing. Declared entries
+  // key the field "focus"; WeekFocus (what the parser returns) calls the same
+  // thing "label" — reconciled here rather than renaming one of the two.
+  const declaredWeeks = draft?.program?.weekFocus;
+  const weekRows: WeekFocus[] =
+    declaredWeeks && declaredWeeks.length > 0
+      ? declaredWeeks.map((w) => ({ week: w.week, label: w.focus, detail: w.detail }))
+      : parseWeekFocus(draft?.program?.progression);
+
   return (
     <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>Back</Button>
+        {/* Reached from the profile menu, Today, Manage programs and
+            Programming — router.back() is the only destination that's right
+            from all of them. */}
+        <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-brand-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>New program</h1>
       </div>
 
@@ -178,12 +206,46 @@ export default function GeneratePage() {
                 <div style={{ ...eyebrow, marginBottom: "6px" }}>{draft.program.blockWeeks}-WEEK BLOCK · REPEATS WEEKLY, AUTO-SCHEDULED WITH REST DAYS ON ACCEPT</div>
               ) : null}
               <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)" }}>{draft.program?.description}</p>
-              {draft.program?.progression ? (
-                <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-eyebrow-size)", marginTop: "var(--gap-inline)", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
-                  <strong>Progression:</strong> {draft.program.progression}
-                </p>
-              ) : null}
             </Card>
+
+            {/* Week by week, one row each — the same plan used to arrive as a
+                single semicolon-joined paragraph ("Wk1 3x8 @RPE7; Wk2 +2.5-5%
+                load; Wk3 add a set; Wk4 deload -40% volume"), which read as a
+                wall of text exactly when the athlete most wants to skim it. */}
+            {weekRows.length > 0 && (
+              <>
+                <h2 style={{ ...eyebrow, marginBottom: "var(--space-2)" }}>WEEK BY WEEK</h2>
+                <Card tone="surface" padding="var(--space-3)" style={{ marginBottom: "var(--gap-section)" }}>
+                  <div style={{ display: "grid", gap: "var(--space-2)" }}>
+                    {weekRows.map((w, i) => (
+                      <div
+                        key={w.week}
+                        style={{
+                          display: "flex", alignItems: "baseline", gap: "var(--space-2)", flexWrap: "wrap",
+                          padding: "var(--space-2) 0",
+                          borderTop: i === 0 ? "none" : "var(--border-hairline)",
+                        }}
+                      >
+                        <span style={{ ...eyebrow, minWidth: "52px", flexShrink: 0 }}>WK {w.week}</span>
+                        <Tag tone={FOCUS_TONE[w.label] ?? "neutral"} size="sm">{w.label}</Tag>
+                        <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-label-size)", lineHeight: 1.5, flex: "1 1 200px" }}>{w.detail}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </>
+            )}
+
+            {/* What the model couldn't find in the library — surfaced rather
+                than silently substituted, so a swap reads as a deliberate
+                choice instead of a surprise on session one. */}
+            {(draft.program?.gaps?.length ?? 0) > 0 && (
+              <Notice tone="info" label="SUBSTITUTED" style={{ marginBottom: "var(--gap-section)" }}>
+                <ul style={{ margin: 0, paddingLeft: "18px", lineHeight: 1.6 }}>
+                  {draft.program!.gaps!.map((g, i) => <li key={i}>{g}</li>)}
+                </ul>
+              </Notice>
+            )}
 
             {draft.program?.sessions.map((session, si) => (
               <Card key={si} tone="surface" padding="var(--space-3)" style={{ marginBottom: "var(--gap-inline)" }}>

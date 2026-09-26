@@ -193,6 +193,7 @@ export default function ProgramsPage() {
               <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", flex: 1, margin: 0 }}>{selected.name}</h1>
               {selected.isActive && <Tag tone="ochre" size="sm">Active</Tag>}
               <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${selected.id}/summary`)}>Summary</Button>
+              <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${selected.id}/progression`)}>Progression</Button>
             </div>
 
             {selected.goal && <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "12px" }}>{selected.goal}</p>}
