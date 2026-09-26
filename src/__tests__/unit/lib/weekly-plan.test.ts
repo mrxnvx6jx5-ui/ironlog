@@ -137,3 +137,29 @@ describe("weeklyPlanFor keeps one lift's week out of the next lift's name", () =
     expect(wk2?.note).toBe("Add a set at the same load");
   });
 });
+
+describe("planSections finds a heading whose colon is followed by a lead-in aside", () => {
+  // Hamish's actual Block 2 text: "rung = 5 reps @80kg." sits between the
+  // heading's colon and its first week marker, with a real next heading
+  // (CHIN-UP) still bounding the section — same shape as production, where
+  // the trailing "Accessories" prose only ever follows the LAST lift.
+  const ASIDE =
+    "BACK SQUAT (Lower A, best 82.5kg/est1RM 96.3kg): Wk1 3x5 @75kg; Wk2 deload 2x5 @62.5kg. " +
+    "BENCH PRESS (Upper A, best 82.5kg/est1RM 96.3kg): rung = 5 reps @80kg. Wk1 3x5 @77.5kg; " +
+    "Wk2 deload 2x5 @60kg. " +
+    "CHIN-UP (Upper B): Wk1 4x5 bodyweight; Wk2 deload 3x5 bodyweight. " +
+    "Accessories: hold load, add 1 rep/week within the range through wk4, back off wk5-6.";
+
+  it("still finds the section even with an aside before week 1", () => {
+    const plan = weeklyPlanFor("Bench Press", ASIDE);
+    expect(plan.map((w) => w.week)).toEqual([1, 2]);
+    expect(plan.map((w) => w.load)).toEqual([77.5, 60]);
+  });
+
+  it("does not read the accessories aside's own week marker as a heading", () => {
+    // "Accessories:" is followed eventually by "wk4" — that must not turn
+    // "Accessories" into a section, since it isn't a lift name.
+    const headings = planSections(ASIDE).map((s) => s.heading);
+    expect(headings).not.toContain("Accessories");
+  });
+});

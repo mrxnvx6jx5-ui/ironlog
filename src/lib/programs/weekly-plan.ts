@@ -49,15 +49,28 @@ type Section = { heading: string; body: string };
 /**
  * Split the plan into per-lift sections.
  *
- * A section starts at a heading immediately followed by week markers — that is
- * the shape the coach writes, and requiring the markers stops prose like
- * "Weekly volume never rises >20%" from being read as a lift.
+ * A section starts at a heading followed by week markers — that is the shape
+ * the coach writes, and requiring the markers stops prose like "Weekly volume
+ * never rises >20%" from being read as a lift.
+ *
+ * The colon isn't always immediately followed by "Wk1" — the coach sometimes
+ * drops a short lead-in first ("BENCH PRESS (...): rung = 5 reps @80kg. Wk1
+ * 3x5 @77.5kg..."). So the lookahead scans past a short aside rather than
+ * requiring the marker right after the colon, but it anchors specifically to
+ * week ONE: every lift's plan runs the full block from week 1 (see
+ * methodology.ts's PROGRESSIVE OVERLOAD instruction), so that's the one
+ * marker guaranteed to open a real heading. Without that anchor, a wider scan
+ * would just as happily walk through "Accessories: hold load, add 1
+ * rep/week..., back off wk5-6" and call "Accessories" a heading too, because
+ * the aside itself contains a later week marker.
  */
 export function planSections(progression: string): Section[] {
   const text = String(progression ?? "");
-  // A colon followed by a week marker ends a heading. The heading itself runs
-  // back to the previous sentence break.
-  const headingEnd = /:\s*(?=wk|week)/gi;
+  // A colon, then any run of non-colon text, ending where week 1 begins. The
+  // heading itself runs back to the previous sentence break. Barring colons
+  // from the run keeps this pinned to the nearest one — "Foo: Bar: Wk1" reads
+  // "Bar" as the heading, not "Foo: Bar".
+  const headingEnd = /:(?:(?!:)[\s\S])*?(?=\b(?:wk|week)\s*\.?\s*1\b)/gi;
   const marks: Array<{ colonAt: number }> = [];
   for (let m = headingEnd.exec(text); m !== null; m = headingEnd.exec(text)) {
     marks.push({ colonAt: m.index });
