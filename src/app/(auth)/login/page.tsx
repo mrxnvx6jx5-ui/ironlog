@@ -1,10 +1,13 @@
 import { SignIn } from "@clerk/nextjs";
 
 /**
- * Clerk-hosted sign-in. Email one-time-code and "Continue with Apple" are
- * configured in the Clerk dashboard (Apple SSO connection). New users are sent
- * to /programs; the dashboard layout's onboarding gate redirects them on to
- * /onboarding if they haven't finished setup.
+ * Clerk-hosted sign-in. Email one-time-code and password are configured in
+ * the Clerk dashboard. Apple SSO was retired in the move to a production
+ * Clerk instance (the one formerly-Apple-SSO user was migrated to password
+ * auth instead) — don't re-add it without deliberately redoing the Apple
+ * Developer + Clerk setup. New users are sent to /programs; the dashboard
+ * layout's onboarding gate redirects them on to /onboarding if they haven't
+ * finished setup.
  */
 export default function LoginPage() {
   return (

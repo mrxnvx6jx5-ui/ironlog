@@ -1417,6 +1417,13 @@ function LogWorkoutInner() {
           </div>
         )}
         {/* Per-round exercise prescription (editable reps/load) + instructions */}
+        {s.exercises.length > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "4px" }}>
+            <span style={{ flex: 1 }} />
+            <div style={{ ...micro, width: "56px", textAlign: "center" }}>REPS</div>
+            <div style={{ ...micro, width: "56px", textAlign: "center" }}>KG</div>
+          </div>
+        )}
         {s.exercises.map((ex) => {
           const inp = roundEx[ex.id] ?? { reps: ex.reps, load: ex.loadTarget?.toString() ?? "" };
           return (
