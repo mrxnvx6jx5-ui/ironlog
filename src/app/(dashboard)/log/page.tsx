@@ -1429,7 +1429,14 @@ function LogWorkoutInner() {
           return (
             <div key={ex.id} style={{ padding: "var(--space-2) 0", borderBottom: "var(--border-hairline)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-                <span style={{ flex: 1, fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{ex.name}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{ex.name}</span>
+                  {/* The editable box below starts from the low end of a range
+                      ("6-8" -> "6") so it has one number to count down from —
+                      this line is the one place the full prescribed range is
+                      still shown as plain, unmissable text. */}
+                  <span style={{ ...meta, display: "block" }}>Target: {ex.reps} reps{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
+                </span>
                 <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
                 <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
               </div>
