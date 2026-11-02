@@ -13,6 +13,7 @@
  */
 
 import { localDayKey } from "@/lib/schedule/completion";
+import { weekNumberFor } from "@/lib/programs/week-focus";
 
 /** A prescription: one Exercise row inside a programmed session. */
 export type Prescription = {
@@ -41,6 +42,8 @@ export type LoggedSet = {
 /** One bar: a planned occurrence and what was actually done against it. */
 export type AdherencePoint = {
   date: string;
+  /** 1-based block week this occurrence falls in — see `buildAdherenceSeries`. */
+  week: number;
   sessionName: string;
   programmedSets: number;
   completedSets: number;
@@ -126,6 +129,15 @@ export function buildAdherenceSeries(
     else bySession.set(p.sessionId, [p]);
   }
 
+  // The block's own week 1 — the earliest day any of this exercise's
+  // sessions were ever scheduled, across every session it appears in. Read
+  // off the occurrences themselves rather than taking a parameter, so a
+  // caller can't pass a block start that disagrees with the very dates it's
+  // numbering.
+  const blockStartKey = occurrences.length > 0
+    ? occurrences.map((o) => String(o.date).slice(0, 10)).sort()[0]
+    : null;
+
   // Logged sets bucketed by sessionId|localDay.
   const loggedByKey = new Map<string, LoggedSet[]>();
   for (const s of logged) {
@@ -162,6 +174,7 @@ export function buildAdherenceSeries(
 
     points.push({
       date: day,
+      week: blockStartKey ? weekNumberFor(day, blockStartKey) ?? 1 : 1,
       sessionName: pres[0].sessionName,
       programmedSets,
       completedSets,

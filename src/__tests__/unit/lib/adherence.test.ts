@@ -144,6 +144,24 @@ describe("buildAdherenceSeries", () => {
   it("is empty when nothing is scheduled", () => {
     expect(buildAdherenceSeries([prescription()], [], loggedSets(4), SYDNEY)).toEqual([]);
   });
+
+  it("numbers weeks 1-based off the earliest occurrence, for the chart's x-axis", () => {
+    // 13 Aug, 20 Aug, 3 Sep — weeks 1, 2, 4 (27 Aug was skipped entirely, so
+    // there is no bar for week 3 at all, not a zero-filled gap).
+    const occ = [
+      { sessionId: "sess-1", date: "2026-08-13" },
+      { sessionId: "sess-1", date: "2026-08-20" },
+      { sessionId: "sess-1", date: "2026-09-03" },
+    ];
+    const series = buildAdherenceSeries([prescription()], occ, [], SYDNEY);
+    expect(series.map((p) => p.week)).toEqual([1, 2, 4]);
+  });
+
+  it("numbers weeks off the earliest occurrence even when it's given out of order", () => {
+    const shuffled = [occurrences[1], occurrences[0]];
+    const series = buildAdherenceSeries([prescription()], shuffled, [], SYDNEY);
+    expect(series.map((p) => p.week)).toEqual([1, 2]);
+  });
 });
 
 describe("summarise", () => {
@@ -346,8 +364,8 @@ describe("toStackedBars in kilos", () => {
 describe("toStackedBars", () => {
   it("scales every bar against the tallest so heights stay comparable", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 10, completedSets: 5, extraSets: 0, missedSets: 5, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
-      { date: "b", sessionName: "s", programmedSets: 2, completedSets: 2, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
+      { date: "a", week: 1, sessionName: "s", programmedSets: 10, completedSets: 5, extraSets: 0, missedSets: 5, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
+      { date: "b", week: 1, sessionName: "s", programmedSets: 2, completedSets: 2, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars, max } = toStackedBars(points);
     expect(max).toBe(10);
@@ -358,7 +376,7 @@ describe("toStackedBars", () => {
 
   it("never stacks past the taller of programmed and completed", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 4, completedSets: 6, extraSets: 2, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
+      { date: "a", week: 1, sessionName: "s", programmedSets: 4, completedSets: 6, extraSets: 2, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars } = toStackedBars(points);
     expect(bars[0].completed + bars[0].missed + bars[0].extra).toBeCloseTo(1);
@@ -366,7 +384,7 @@ describe("toStackedBars", () => {
 
   it("handles an all-zero series without dividing by zero", () => {
     const points = [
-      { date: "a", sessionName: "s", programmedSets: 0, completedSets: 0, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
+      { date: "a", week: 1, sessionName: "s", programmedSets: 0, completedSets: 0, extraSets: 0, missedSets: 0, programmedVolume: 0, completedVolume: 0, programmedLoad: null, completedLoad: null, completedAvgLoad: null, isUpcoming: false },
     ];
     const { bars, max } = toStackedBars(points);
     expect(max).toBe(0);
