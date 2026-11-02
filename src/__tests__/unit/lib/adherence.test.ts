@@ -281,25 +281,57 @@ describe("chooseMetric", () => {
 describe("toStackedBars in kilos", () => {
   const occ = [{ sessionId: "sess-1", date: "2026-08-13" }];
 
-  it("splits the bar at the achieved load", () => {
+  it("splits the bar at the achieved load, with the axis at 120% of the programmed load", () => {
     const series = buildAdherenceSeries(
       [prescription({ loadTarget: 100 })], occ, loggedSets(3, { load: 90 }), SYDNEY, "2026-08-16",
     );
     const { bars, max, unit } = toStackedBars(series, "load");
     expect(unit).toBe("kg");
-    expect(max).toBe(100);
-    expect(bars[0].completed).toBeCloseTo(0.9);
-    expect(bars[0].missed).toBeCloseTo(0.1);
+    expect(max).toBe(120);
+    expect(bars[0].completed).toBeCloseTo(90 / 120);
+    expect(bars[0].missed).toBeCloseTo(10 / 120);
     expect(bars[0].extra).toBe(0);
   });
 
-  it("puts an over-target lift above the prescription", () => {
+  it("widens the axis past 120% only when a real lift exceeds that headroom", () => {
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })], occ, loggedSets(1, { load: 130 }), SYDNEY, "2026-08-16",
+    );
+    const { bars, max } = toStackedBars(series, "load");
+    // 120% of 100 is 120, but the lift itself hit 130 — the axis follows it
+    // rather than clipping the bar off the top of the chart.
+    expect(max).toBe(130);
+    expect(bars[0].extra).toBeCloseTo(30 / 130);
+  });
+
+  it("keeps the 120%-of-programmed axis when the lift falls short of that headroom", () => {
     const series = buildAdherenceSeries(
       [prescription({ loadTarget: 100 })], occ, loggedSets(1, { load: 110 }), SYDNEY, "2026-08-16",
     );
     const { bars, max } = toStackedBars(series, "load");
-    expect(max).toBe(110);
-    expect(bars[0].extra).toBeCloseTo(10 / 110);
+    expect(max).toBe(120);
+    expect(bars[0].extra).toBeCloseTo(10 / 120);
+  });
+
+  it("scales a multi-week series off the heaviest WEEK PROGRAMMED, not off what got lifted", () => {
+    // A ramp from 100kg to 130kg across three weeks, with a lighter deload
+    // week logged exactly as prescribed — the axis should read 130*1.2=156,
+    // regardless of a light early week's actual lift.
+    const occ3 = [
+      { sessionId: "sess-1", date: "2026-08-13" },
+      { sessionId: "sess-1", date: "2026-08-20" },
+      { sessionId: "sess-1", date: "2026-08-27" },
+    ];
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: 100 })],
+      occ3,
+      [], SYDNEY, "2026-08-10", // nothing logged yet; programmedLoad alone drives this
+    );
+    // buildAdherenceSeries takes one prescription per call in this helper, so
+    // drive the per-occurrence programmed load directly instead.
+    const ramped = series.map((p, i) => ({ ...p, programmedLoad: [100, 115, 130][i] ?? p.programmedLoad }));
+    const { max } = toStackedBars(ramped, "load");
+    expect(max).toBe(156);
   });
 
   it("shows no shortfall for a session that isn't due yet", () => {

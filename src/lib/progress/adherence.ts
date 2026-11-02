@@ -263,10 +263,26 @@ export function toStackedBars(
       ? [p.programmedLoad ?? 0, p.completedLoad ?? 0]
       : [p.programmedSets, p.completedSets];
 
-  const max = points.reduce((m, p) => {
-    const [prog, done] = pair(p);
-    return Math.max(m, prog, done);
-  }, 0);
+  let max: number;
+  if (metric === "load") {
+    // Anchored to the PLAN, not to whatever got lifted: 120% of the heaviest
+    // *programmed* week gives headroom above the tallest bar, so the ramp
+    // and a deload's drop read as the shape they actually are rather than
+    // the tallest bar — programmed or lifted — sitting flush against the
+    // top of the chart with nothing to compare it to.
+    //
+    // Widened past that 120% only if a real lift exceeds it — an athlete
+    // having a big day is never clipped off the top just to keep the axis
+    // exactly at the plan's headroom.
+    const maxProgrammed = points.reduce((m, p) => Math.max(m, p.programmedLoad ?? 0), 0);
+    const maxCompleted = points.reduce((m, p) => Math.max(m, p.completedLoad ?? 0), 0);
+    max = Math.max(maxProgrammed * 1.2, maxCompleted);
+  } else {
+    max = points.reduce((m, p) => {
+      const [prog, done] = pair(p);
+      return Math.max(m, prog, done);
+    }, 0);
+  }
 
   if (max === 0) {
     return { bars: points.map((point) => ({ point, completed: 0, missed: 0, extra: 0 })), max: 0, unit };
