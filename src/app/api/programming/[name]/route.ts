@@ -117,13 +117,20 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
   // Today in the athlete's zone, so a session scheduled for later this week
   // isn't counted as already missed.
   const todayKey = localDayKey(new Date().toISOString(), tz);
-  const series = buildAdherenceSeries(prescriptions, occurrences, logged, tz, todayKey);
 
-  // What is coming: the week-by-week load ladder for this lift, from the week
-  // the athlete is in onward. The standing loadTarget is a single number and
-  // cannot express "122.5kg then 127.5kg" — that schedule only exists in the
-  // progression plan, so it is read from there.
+  // The week-by-week load ladder for this lift. The standing loadTarget on
+  // the Exercise row is a single number and cannot express "122.5kg then
+  // 127.5kg then a deload at 97.5kg" — that schedule only exists in the
+  // progression plan, so it is read from there and fed into the series
+  // below (where it overrides the standing load week-by-week) as well as
+  // the "coming weeks" panel.
+  //
+  // Extracted first: passing the whole description could let the
+  // "Progression:" heading itself be read as a lift.
   const program = ((exRows ?? []) as unknown as ExerciseRow[])[0]?.session?.program ?? null;
+  const ladder = weeklyPlanFor(name, progressionFromDescription(program?.description));
+  const series = buildAdherenceSeries(prescriptions, occurrences, logged, tz, todayKey, ladder);
+
   const blockStart = occurrences.length > 0
     ? occurrences.map((o) => o.date).sort()[0]
     : null;
@@ -131,9 +138,6 @@ export const GET = authedRoute<{ name: string }>(async ({ userId, db, request, p
     ? focusForDate(todayKey, blockStart, weeksForProgram(program?.weekFocus, program?.description))?.week ?? null
     : null;
   const weeks = weeksForProgram(program?.weekFocus, program?.description);
-  // Extracted first: passing the whole description could let the
-  // "Progression:" heading itself be read as a lift.
-  const ladder = weeklyPlanFor(name, progressionFromDescription(program?.description));
   const coming = upcomingWeeks(ladder, currentWeek).map((w) => ({
     ...w,
     focus: weeks.find((f) => f.week === w.week)?.label ?? null,

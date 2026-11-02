@@ -14,6 +14,7 @@
 
 import { localDayKey } from "@/lib/schedule/completion";
 import { weekNumberFor } from "@/lib/programs/week-focus";
+import type { WeekPlanEntry } from "@/lib/programs/weekly-plan";
 
 /** A prescription: one Exercise row inside a programmed session. */
 export type Prescription = {
@@ -121,7 +122,22 @@ export function buildAdherenceSeries(
   timeZone?: string | null,
   /** Today in the athlete's zone, YYYY-MM-DD. Occurrences after it aren't due. */
   todayKey?: string,
+  /**
+   * The lift's week-by-week load ladder, parsed from the program's own
+   * progression prose (lib/programs/weekly-plan). `Exercise.loadTarget` is a
+   * single standing number, so without this every bar's "programmed" height
+   * is the SAME value for the whole block — a deload week looks identical to
+   * a peak week, and the chart cannot show a ramp at all. Where the ladder
+   * names a week, its load wins; where it doesn't (an accessory with no
+   * ladder, or a bodyweight-anchored week), the standing loadTarget is still
+   * the fallback.
+   */
+  ladder: WeekPlanEntry[] = [],
 ): AdherencePoint[] {
+  const ladderLoadByWeek = new Map(
+    ladder.filter((w): w is WeekPlanEntry & { load: number } => w.load !== null).map((w) => [w.week, w.load]),
+  );
+
   const bySession = new Map<string, Prescription[]>();
   for (const p of prescriptions) {
     const list = bySession.get(p.sessionId);
@@ -153,13 +169,17 @@ export function buildAdherenceSeries(
     if (!pres || pres.length === 0) continue; // this exercise isn't in that session
 
     const day = String(occ.date).slice(0, 10);
+    const week = blockStartKey ? weekNumberFor(day, blockStartKey) ?? 1 : 1;
     const programmedSets = pres.reduce((a, p) => a + Math.max(0, p.sets), 0);
     const programmedVolume = pres.reduce((a, p) => a + prescribedVolume(p), 0);
 
     // The session's working load. Where a session prescribes the same exercise
     // more than once, the heaviest target is the one being trained toward.
+    // The ladder's OWN number for this week wins over the standing
+    // loadTarget — see the ladder param's doc-comment above.
     const targets = pres.map((p) => p.loadTarget).filter((l): l is number => typeof l === "number" && l > 0);
-    const programmedLoad = targets.length > 0 ? Math.max(...targets) : null;
+    const standingLoad = targets.length > 0 ? Math.max(...targets) : null;
+    const programmedLoad = ladderLoadByWeek.get(week) ?? standingLoad;
 
     const done = loggedByKey.get(`${occ.sessionId}|${day}`) ?? [];
     const completedSets = done.length;
@@ -174,7 +194,7 @@ export function buildAdherenceSeries(
 
     points.push({
       date: day,
-      week: blockStartKey ? weekNumberFor(day, blockStartKey) ?? 1 : 1,
+      week,
       sessionName: pres[0].sessionName,
       programmedSets,
       completedSets,

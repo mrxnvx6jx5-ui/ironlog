@@ -164,6 +164,58 @@ describe("buildAdherenceSeries", () => {
   });
 });
 
+describe("buildAdherenceSeries with a progression ladder", () => {
+  // The Exercise row's own loadTarget is a single standing number — the
+  // live bug this covers: without the ladder, every bar reads the SAME
+  // programmed load for the whole block, so neither the ramp nor a deload
+  // week can show up on the chart no matter how the axis is scaled.
+  const ladder = [
+    { week: 1, load: 80, note: "4x5 @80kg" },
+    { week: 2, load: 82.5, note: "4x6 @82.5kg" },
+    { week: 3, load: 85, note: "4x6 @85kg" },
+    { week: 4, load: 87.5, note: "4x8 @87.5kg" },
+    { week: 5, load: 67.5, note: "deload 2x5 @67.5kg" },
+  ];
+  // Built from a real Date rather than padding "13 + i*7" into the day-of-
+  // month field directly — that overflows past August's 31 days by week 4
+  // and silently rolls into a date Date.parse reads as a different week.
+  const fiveWeeks: ScheduledOccurrence[] = Array.from({ length: 5 }, (_, i) => ({
+    sessionId: "sess-1",
+    date: new Date(Date.UTC(2026, 7, 13 + i * 7)).toISOString().slice(0, 10),
+  }));
+
+  it("takes the week's own number from the ladder instead of the flat loadTarget", () => {
+    const series = buildAdherenceSeries([prescription({ loadTarget: 80 })], fiveWeeks, [], SYDNEY, undefined, ladder);
+    expect(series.map((p) => p.programmedLoad)).toEqual([80, 82.5, 85, 87.5, 67.5]);
+  });
+
+  it("shows the deload week's lighter number, not the standing load", () => {
+    const series = buildAdherenceSeries([prescription({ loadTarget: 80 })], fiveWeeks, [], SYDNEY, undefined, ladder);
+    const week5 = series.find((p) => p.week === 5)!;
+    expect(week5.programmedLoad).toBe(67.5);
+    expect(week5.programmedLoad).toBeLessThan(series[0].programmedLoad!);
+  });
+
+  it("falls back to the standing loadTarget for a week the ladder doesn't name", () => {
+    const sixWeeks = [...fiveWeeks, { sessionId: "sess-1", date: "2026-09-17" }]; // week 6
+    const series = buildAdherenceSeries([prescription({ loadTarget: 80 })], sixWeeks, [], SYDNEY, undefined, ladder);
+    expect(series[5].programmedLoad).toBe(80);
+  });
+
+  it("falls back to the standing loadTarget when no ladder is passed at all", () => {
+    const series = buildAdherenceSeries([prescription({ loadTarget: 80 })], fiveWeeks, [], SYDNEY);
+    expect(series.every((p) => p.programmedLoad === 80)).toBe(true);
+  });
+
+  it("falls back for a bodyweight-anchored week the ladder leaves without a kg figure", () => {
+    const bodyweightLadder = [{ week: 1, load: null, note: "5x4 bodyweight" }];
+    const series = buildAdherenceSeries(
+      [prescription({ loadTarget: null })], [fiveWeeks[0]], [], SYDNEY, undefined, bodyweightLadder,
+    );
+    expect(series[0].programmedLoad).toBeNull();
+  });
+});
+
 describe("summarise", () => {
   const occurrences: ScheduledOccurrence[] = [
     { sessionId: "sess-1", date: "2026-08-13" },
