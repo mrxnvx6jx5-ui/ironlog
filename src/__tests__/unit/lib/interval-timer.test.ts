@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   completedRounds,
+  completedSetsInRound,
   idleState,
   nextState,
   normaliseConfig,
@@ -151,6 +152,51 @@ describe("completedRounds — what pause must preserve", () => {
     expect(completedRounds(paused, cfg)).toBe(4);
     expect(resumed.round).toBe(5);
     expect(resumed.remaining).toBe(39);
+  });
+});
+
+describe("completedSetsInRound", () => {
+  // Needs sets > 1 to exercise the between-set `rest` path at all —
+  // INTERVAL_8x40_80 is one set per round, which never reaches it.
+  const cfg: TimerConfig = { work: 10, rest: 5, sets: 3, rounds: 2, roundRest: 20 };
+
+  it("is zero before anything has finished", () => {
+    expect(completedSetsInRound(idleState(), cfg)).toBe(0);
+    expect(completedSetsInRound(startState(cfg), cfg)).toBe(0);
+  });
+
+  it("counts only sets actually finished, not the one in progress", () => {
+    const midSet3: TimerState = { phase: "work", remaining: 4, set: 3, round: 1 };
+    expect(completedSetsInRound(midSet3, cfg)).toBe(2);
+  });
+
+  it("doesn't count a set as done until its between-set rest also ends", () => {
+    // Set 2's work just finished and its rest has started — same lag
+    // completedRounds applies to a round's own gap.
+    const restingAfterSet2: TimerState = { phase: "rest", remaining: 5, set: 2, round: 1 };
+    expect(completedSetsInRound(restingAfterSet2, cfg)).toBe(1);
+  });
+
+  it("reads the FULL count during roundrest, unlike completedRounds — every set in the round is already done", () => {
+    const betweenRounds: TimerState = { phase: "roundrest", remaining: 20, set: 3, round: 1 };
+    expect(completedSetsInRound(betweenRounds, cfg)).toBe(3);
+  });
+
+  it("reads the full count once the timer is entirely done", () => {
+    expect(completedSetsInRound({ phase: "done", remaining: 0, set: 3, round: 2 }, cfg)).toBe(3);
+  });
+
+  it("resets with each new round, not accumulating across the whole session", () => {
+    const earlyInRound2: TimerState = { phase: "work", remaining: 8, set: 1, round: 2 };
+    expect(completedSetsInRound(earlyInRound2, cfg)).toBe(0);
+  });
+
+  it("survives a paused state being resumed unchanged", () => {
+    const paused: TimerState = { phase: "rest", remaining: 3, set: 1, round: 1 };
+    const resumed = tick(paused, cfg);
+    expect(completedSetsInRound(paused, cfg)).toBe(0);
+    expect(resumed.set).toBe(1);
+    expect(resumed.remaining).toBe(2);
   });
 });
 

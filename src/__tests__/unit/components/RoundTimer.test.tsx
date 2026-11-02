@@ -165,7 +165,7 @@ describe("RoundTimer round-progress boxes", () => {
   it("shows zero completed against the fixed total before anything has run", () => {
     render(<RoundTimer initial={{ work: 5, rest: 0, sets: 1, rounds: 3, roundRest: 0 }} />);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(screen.getByRole("group", { name: "completed 0" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "completed rounds 0" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "total rounds 3" })).toBeInTheDocument();
   });
 
@@ -173,9 +173,9 @@ describe("RoundTimer round-progress boxes", () => {
     render(<RoundTimer initial={{ work: 5, rest: 0, sets: 1, rounds: 3, roundRest: 0 }} />);
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     advance(5); // round 1 finishes, round 2 starts
-    expect(screen.getByRole("group", { name: "completed 1" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "completed rounds 1" })).toBeInTheDocument();
     advance(5); // round 2 finishes, round 3 starts
-    expect(screen.getByRole("group", { name: "completed 2" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "completed rounds 2" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "total rounds 3" })).toBeInTheDocument();
   });
 
@@ -184,6 +184,38 @@ describe("RoundTimer round-progress boxes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     advance(10); // both rounds' work, nothing in between
     expect(screen.getByText("DONE")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "completed 2" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "completed rounds 2" })).toBeInTheDocument();
+  });
+});
+
+describe("RoundTimer set-progress boxes", () => {
+  // Needs sets > 1 and a real between-set rest to show the lag; 1-set-per-
+  // round configs above never exercise this box's interesting case.
+  const cfg = { work: 5, rest: 3, sets: 2, rounds: 2, roundRest: 10 };
+
+  it("shows zero sets done against the round's total before anything has run", () => {
+    render(<RoundTimer initial={cfg} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByRole("group", { name: "completed sets 0" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "total sets 2" })).toBeInTheDocument();
+  });
+
+  it("doesn't credit a set until its own rest also ends, same lag as the round box", () => {
+    render(<RoundTimer initial={cfg} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    advance(5); // set 1's work ends; now resting — not credited yet
+    expect(screen.getByRole("group", { name: "completed sets 0" })).toBeInTheDocument();
+    advance(3); // rest ends, set 2 begins — set 1 now counted
+    expect(screen.getByRole("group", { name: "completed sets 1" })).toBeInTheDocument();
+  });
+
+  it("reads the full count once the round's sets are all done, then resets for the next round", () => {
+    render(<RoundTimer initial={cfg} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    advance(13); // set 1 (work+rest) then set 2's work — round 1 fully worked
+    expect(screen.getByRole("group", { name: "completed sets 2" })).toBeInTheDocument();
+    advance(10); // the round gap elapses; round 2's set 1 begins
+    expect(screen.getByRole("group", { name: "completed sets 0" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "total sets 2" })).toBeInTheDocument();
   });
 });

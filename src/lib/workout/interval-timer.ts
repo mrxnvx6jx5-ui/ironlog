@@ -106,6 +106,29 @@ export function completedRounds(s: TimerState, cfg: TimerConfig): number {
   return Math.max(0, s.round - 1);
 }
 
+/**
+ * Sets fully finished WITHIN THE CURRENT ROUND — a different question from
+ * `completedRounds`, and lagged differently on purpose.
+ *
+ * During an ordinary between-set `rest`, `set` names the set that was just
+ * worked (nextState keeps it unchanged going into the rest), so — mirroring
+ * `completedRounds` treating a round's own gap as part of the round — that
+ * set isn't counted done until the rest ends and the next one's work starts.
+ *
+ * `roundrest` is different: nextState sets `set` to `cfg.sets` going into
+ * it specifically because every set in that round is ALREADY finished —
+ * what's left is the gap BETWEEN rounds, not a gap belonging to any one set.
+ * So unlike `completedRounds` (which still lags during `roundrest`), this
+ * reads the full count there rather than one short.
+ */
+export function completedSetsInRound(s: TimerState, cfg: TimerConfig): number {
+  if (s.phase === "idle") return 0;
+  if (s.phase === "done" || s.phase === "roundrest") return cfg.sets;
+  // "work" or "rest": the set in progress/just-rested isn't counted until
+  // its own work has fully ended and the next set has started.
+  return Math.max(0, s.set - 1);
+}
+
 /** Clamp a config so a malformed section can't produce a stuck timer. */
 export function normaliseConfig(cfg: Partial<TimerConfig>): TimerConfig {
   const merged = { ...TIMER_DEFAULTS, ...cfg };

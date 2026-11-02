@@ -7,6 +7,7 @@ import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import { Button } from "@/components/ds";
 import {
   completedRounds,
+  completedSetsInRound,
   idleState,
   nextState,
   normaliseConfig,
@@ -144,6 +145,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   const left = st.phase === "idle" ? total : remainingSeconds(st, cfg);
   const pct = Math.round(progressFraction(st, cfg) * 100);
   const completed = completedRounds(st, cfg);
+  const completedSets = completedSetsInRound(st, cfg);
   const phaseLabel = paused
     ? "PAUSED"
     : (st.phase === "roundrest" && roundGapIsPlainRest(cfg) ? "Rest" : PHASE_LABEL[st.phase]).toUpperCase();
@@ -241,20 +243,23 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
             {`${cfg.rounds} rounds × ${cfg.sets} sets · ${fmt(total)} total`}
           </div>
         ) : (
-          /* Round progress as two boxes rather than one "n/N" line — colour
-             does the work an icon would (completed vs the fixed target are
-             two different colours, not two halves of the same number), and
-             from across a gym or over a treadmill rail two boxes read faster
-             than a fraction does. Left-aligned rather than centred with
-             everything else in this panel: a deliberate, separate readout,
-             not more clock copy. */
+          /* Progress as boxes rather than "n/N" lines — colour does the work
+             an icon would (done vs the fixed target are two different
+             colours, not two halves of the same number), and from across a
+             gym or over a treadmill rail a box reads faster than a fraction
+             does. Left-aligned rather than centred with everything else in
+             this panel: a deliberate, separate readout, not more clock copy.
+             Two pairs, same colour roles both times (done = light, fixed
+             target = ochre) — rounds for the whole session, sets for the
+             round in progress right now. */
           <>
             <div style={{ display: "flex", gap: "var(--space-2)", justifyContent: "flex-start", marginTop: "var(--space-1)" }}>
-              <RoundBox value={completed} label="COMPLETED" background="var(--color-bg-page)" color="var(--color-text-primary)" compact={compact} />
+              <RoundBox value={completed} label="COMPLETED ROUNDS" background="var(--color-bg-page)" color="var(--color-text-primary)" compact={compact} />
               <RoundBox value={cfg.rounds} label="TOTAL ROUNDS" background="var(--ochre)" color="var(--bark-950)" compact={compact} />
             </div>
-            <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-inverse-muted)", marginTop: "var(--space-1)" }}>
-              Set {st.set}/{cfg.sets}
+            <div style={{ display: "flex", gap: "var(--space-2)", justifyContent: "flex-start", marginTop: "var(--space-1)" }}>
+              <RoundBox value={completedSets} label="COMPLETED SETS" background="var(--color-bg-page)" color="var(--color-text-primary)" compact={compact} />
+              <RoundBox value={cfg.sets} label="TOTAL SETS" background="var(--ochre)" color="var(--bark-950)" compact={compact} />
             </div>
           </>
         )}
