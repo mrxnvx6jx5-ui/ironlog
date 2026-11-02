@@ -147,9 +147,11 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
 3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
 
-**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 45, and hardcoding them would override the other athletes using the app.
+**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 50, and hardcoding them would override the other athletes using the app.
 
 The **free-weight preference is also not mirrored**, for a different reason — it is genuinely athlete-specific rather than universally better. Two of the four athletes using the app train at `home` equipment, and two are `beginner`, for whom machine-stabilised work is often the *correct* first choice. Making it an unconditional default would prescribe barbells to people who don't own any. The per-athlete channel for it already exists and already reaches the model: `UserPreferences.preferredExercises`, which the prompt sends and instructs the model to lean on. Put it there rather than in the route.
+
+The **120s all-rest cap, the resulting higher volume target, and the key-lift variant rotation are likewise not mirrored**, same reasoning — a male-default rest window and a lower-end volume figure are reasonable defaults for other athletes, and forcing everyone's main lift to rotate variants would break continuity for athletes who specifically want to bench the same bar every block. These live in this athlete's `UserPreferences.constraints` free-text field instead, which the prompt already sends verbatim and instructs the model to respect (see "TAILOR TO PREFERENCES" in the methodology). Edit that field (not this file) to actually change what the next generation does — this file documents the brief; `UserPreferences.constraints` is what the model reads.
 
 Change the route and this section together.
 
@@ -158,14 +160,15 @@ Change the route and this section together.
 | Parameter | Value |
 | --- | --- |
 | Strength sessions | **4 per week** |
-| Session duration | **45 minutes** (warm-up + strength work; see cardio below) |
+| Session duration | **45–50 minutes** (warm-up + strength work; see cardio below) |
 | Muscle-group frequency | **every major group trained twice per week** |
 | Cardio | **30 minutes per week** |
 | Progression focus | **deadlift, chin-up, squat, bench press** |
 | Implement | **free weights preferred over machines** (see below) |
-| Main-lift rest | **max 180s** |
+| Rest (main lift AND accessories) | **max 120s** |
 | Warm-up sets | **never more than the working sets** |
 | Warm-up ramp | reps down from working reps; load up to the working weight in 5/10/15kg steps, first set no lighter than **50kg** |
+| Main-lift variation | **rotate the exact variant block-to-block** (see below) — do not reprint the same one two blocks running |
 
 **Structure that satisfies both the 4-session and twice-weekly constraints.** Four distinct main lifts across four sessions does *not* by itself hit every group twice — the accessories are what close the gap. Use a two-lower / two-upper split where each session's accessories cover the *other* session's primary emphasis:
 
@@ -188,7 +191,7 @@ This is a **preference, and it ranks below both safety and the library**:
 - **The closed vocabulary wins (§11).** If no free-weight version of a needed stimulus is in the active library, use what is there and record the shortfall in `gaps[]`.
 - **Cables keep their place where the resistance profile is the point** — face pulls, rear-delt work, lateral raises, triceps pushdowns and cable rows for the mid-back are not "machine substitutes" in the sense meant here, because the free-weight version trains a different strength curve rather than the same one worse.
 
-**Main-lift rest is capped at 3 minutes.** This overrides the 180–300s male default in §4. The session budget is 45 minutes and rest is what spends it: three warm-ups and three working sets at 300s is 30 minutes of standing still. Where a load genuinely needs more than 180s to repeat, drop the load rather than extending the rest.
+**All rest — main lift and accessories — is capped at 2 minutes.** (Lowered from 180s / 3 minutes.) This overrides the 180–300s male default in §4 outright, not just at the main lift. The point is not to bank the saved time as a shorter session: redirect it into the extra working sets below. Where a load genuinely needs more than 120s to repeat, drop the load rather than extending the rest.
 
 **Warm-up sets never outnumber the working sets.** A ramp longer than the work is a warm-up that has become the session. With 3×5 working, ramp in at most 3.
 
@@ -205,9 +208,11 @@ The app computes this from the working weight (`src/lib/workout/warmup.ts`) and 
 
 **Chin-up progresses differently.** It is bodyweight-anchored, so `loadTarget` is added load, not total load. Progress in this order: reps at bodyweight → added load once ~8 clean reps are held → back down in reps at the new load. If the athlete can't yet do working sets unassisted, progress assisted/eccentric variations from the library toward that point and say so in `progression`.
 
-**Volume under a 45-minute cap.** A 45-minute session realistically holds a warm-up, one ramped main lift and 3–4 accessories. With twice-weekly frequency that lands most groups at roughly **8–12 hard sets per week** — the lower end of the §8 hypertrophy range, and correct here. Do **not** inflate set counts to reach the middle of that table, and do **not** overrun the time cap to fit them; the session count and duration are fixed parameters, the volume figure is a consequence of them. Strength progression on the four key lifts is the goal this block is being judged on.
+**Volume under the time cap — now a target, not a ceiling.** The session budget is 45–50 minutes and the 120s rest cap above exists to spend more of it on working sets rather than standing still. A 45–50 minute session with a warm-up, one ramped main lift and 4–5 accessories at 120s rest now realistically lands most groups in the **10–16 hard sets per week** band — the middle of the §8 hypertrophy range, not the floor. Use the time the shorter rest frees up to add a set or an accessory, not to finish early; do not, however, overrun the 50-minute cap to fit more in — drop an exercise before extending the clock. Strength progression on the four key lifts is still the primary thing this block is judged on; the added volume is accessory and conditioning work around it.
 
-**Delivering the 30 minutes of cardio.** Default to **2 × 15-minute conditioning finishers** (§12 `interval` or `amrap` sections) on **Upper A and Upper B**, keeping them off the squat and deadlift days where they would compete with heavy lower-body work for recovery. The 45-minute cap covers the strength portion; state the resulting session total in `description`. If the athlete prefers cardio separated from lifting, a single standalone 30-minute session is equally acceptable — but keep the total at 30 minutes either way, since it is a fixed parameter, not a floor.
+**Rotate the key lifts' exact variant block-to-block.** §9 (vary from the previous block) applies to the key lifts themselves here, not just accessories — defaulting to the same named exercise every block (e.g. always back squat) has in practice made consecutive blocks look identical even though §9 was being followed on accessories. Keep the *pattern* fixed (squat / hinge / horizontal press / vertical pull) but rotate the *variant* each block: squat ↔ front squat ↔ goblet squat ↔ tempo back squat (3-1-1 or similar down-tempo); bench ↔ close-grip bench ↔ incline dumbbell press; deadlift ↔ trap-bar deadlift ↔ deficit deadlift; chin-up ↔ neutral-grip pull-up (per the library). When the variant changes, `strengthHistory` for the new variant is usually thin or absent — follow §8's "no history, no load" rule and start conservative rather than carrying over the previous variant's working weight. Say in `description` which variant each key lift is this block and why (continuing a weak point, or deliberately rotating off a stale one).
+
+**Delivering the 30 minutes of cardio.** Default to **2 × 15-minute conditioning finishers** (§12 `interval` or `amrap` sections) on **Upper A and Upper B**, keeping them off the squat and deadlift days where they would compete with heavy lower-body work for recovery. The 45–50 minute cap covers the strength portion; state the resulting session total in `description`. If the athlete prefers cardio separated from lifting, a single standalone 30-minute session is equally acceptable — but keep the total at 30 minutes either way, since it is a fixed parameter, not a floor.
 
 ## 14. Output contract (app)
 
