@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   completionKeys,
   isCompleted,
+  isFinalScheduledWorkout,
   localDayKey,
   safeTimeZone,
 } from "@/lib/schedule/completion";
@@ -96,6 +97,53 @@ describe("completionKeys / isCompleted", () => {
   it("handles no logs at all", () => {
     expect(completionKeys(null, SYDNEY).size).toBe(0);
     expect(completionKeys([], SYDNEY).size).toBe(0);
+  });
+});
+
+describe("isFinalScheduledWorkout", () => {
+  const SESSION_A = "sess-a";
+  const SESSION_B = "sess-b";
+  const SCHEDULE = [
+    { sessionId: SESSION_A, date: "2026-08-13" },
+    { sessionId: SESSION_B, date: "2026-08-15" },
+  ];
+
+  it("is false while any scheduled slot is still unlogged", () => {
+    const loggedKeys = completionKeys([{ sessionId: SESSION_A, date: "2026-08-13T04:00:00.000Z" }], SYDNEY);
+    expect(isFinalScheduledWorkout(SCHEDULE, loggedKeys, SESSION_A, "2026-08-13")).toBe(false);
+  });
+
+  it("is true once the just-logged slot is the last one still due", () => {
+    // 04:00 UTC is mid-afternoon in Sydney (UTC+10 in August) — safely the
+    // same local calendar day, unlike the 20:00 UTC used elsewhere in this
+    // file, which rolls over to the next one.
+    const loggedKeys = completionKeys(
+      [
+        { sessionId: SESSION_A, date: "2026-08-13T04:00:00.000Z" },
+        { sessionId: SESSION_B, date: "2026-08-15T04:00:00.000Z" },
+      ],
+      SYDNEY,
+    );
+    expect(isFinalScheduledWorkout(SCHEDULE, loggedKeys, SESSION_B, "2026-08-15")).toBe(true);
+  });
+
+  it("is false for an empty schedule — e.g. a program already completed/archived", () => {
+    const loggedKeys = completionKeys([{ sessionId: SESSION_A, date: "2026-08-13T04:00:00.000Z" }], SYDNEY);
+    expect(isFinalScheduledWorkout([], loggedKeys, SESSION_A, "2026-08-13")).toBe(false);
+  });
+
+  it("is false for an extra repeat logged on a day nothing was scheduled", () => {
+    // Everything on the real calendar is done, but this log doesn't match any
+    // of those slots — e.g. "Do this session again" after the block finished.
+    const loggedKeys = completionKeys(
+      [
+        { sessionId: SESSION_A, date: "2026-08-13T04:00:00.000Z" },
+        { sessionId: SESSION_B, date: "2026-08-15T04:00:00.000Z" },
+        { sessionId: SESSION_A, date: "2026-08-22T04:00:00.000Z" },
+      ],
+      SYDNEY,
+    );
+    expect(isFinalScheduledWorkout(SCHEDULE, loggedKeys, SESSION_A, "2026-08-22")).toBe(false);
   });
 });
 

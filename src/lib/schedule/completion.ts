@@ -83,6 +83,32 @@ export function isCompleted(keys: Set<string>, sessionId: string, scheduledDate:
 }
 
 /**
+ * Whether the workout just logged is the one that finishes the LAST session
+ * still due on a program's calendar — every `ScheduledSession` row for the
+ * program now has a matching log, AND this log is itself one of those slots
+ * rather than an extra repeat logged after the block was already fully done
+ * (see the "Do this session again" button on the workout summary page).
+ *
+ * `scheduled` is empty once a program is completed or archived (PATCH
+ * /api/programs/[id] deletes those rows), so this naturally reads false for
+ * any session logged against an already-finished block without the caller
+ * having to check `completedAt`/`isArchived` separately.
+ */
+export function isFinalScheduledWorkout(
+  scheduled: Array<{ sessionId: string; date: string }>,
+  loggedKeys: Set<string>,
+  thisSessionId: string,
+  thisDayKey: string,
+): boolean {
+  if (scheduled.length === 0) return false;
+  const matchesAScheduledSlot = scheduled.some(
+    (s) => s.sessionId === thisSessionId && String(s.date).slice(0, 10) === thisDayKey,
+  );
+  if (!matchesAScheduledSlot) return false;
+  return scheduled.every((s) => isCompleted(loggedKeys, s.sessionId, s.date));
+}
+
+/**
  * A timezone string safe to hand to Intl.
  *
  * The value arrives from a query parameter, so it is untrusted input that ends

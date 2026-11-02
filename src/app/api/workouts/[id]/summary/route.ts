@@ -7,6 +7,7 @@ import {
   type SummaryExerciseRow,
   type SummarySetRow,
 } from "@/lib/workout/session-summary";
+import { completionKeys, isFinalScheduledWorkout, localDayKey, safeTimeZone } from "@/lib/schedule/completion";
 
 type LogRow = {
   id: string;
@@ -17,6 +18,7 @@ type LogRow = {
   session: {
     id: string;
     name: string;
+    programId: string | null;
     program: { name: string } | null;
     exercises: SummaryExerciseRow[] | null;
   } | null;
@@ -30,15 +32,16 @@ type LogRow = {
  * the fetch — this can fail closed at the database. A wrong-owner id simply
  * returns no row, which answers 404 and cannot confirm the id is real.
  */
-export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) => {
+export const GET = authedRoute<{ id: string }>(async ({ userId, db, request, params }) => {
   const id = decodeURIComponent(params.id ?? "").trim();
   if (!id) return badRequest("A workout id is required");
+  const tz = safeTimeZone(new URL(request.url).searchParams.get("tz"));
 
   const { data, error } = await db
     .from("WorkoutLog")
     .select(
       `id, userId, date, notes, durationSeconds,
-       session:Session(id, name, program:Program(name), exercises:Exercise(id, name, sets, reps, durationSeconds, loadTarget, order))`,
+       session:Session(id, name, "programId", program:Program(name), exercises:Exercise(id, name, sets, reps, durationSeconds, loadTarget, order))`,
     )
     .eq("id", id)
     .eq("userId", userId)
@@ -47,6 +50,29 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
   if (error || !data) return badRequest("Workout not found", 404);
 
   const log = data as unknown as LogRow;
+
+  // Did finishing THIS session also finish the last one still due on the
+  // program's calendar? Scoped to this program's sessions, same shape as
+  // /api/programs/[id]/summary's own completion check. A freestyle session
+  // (programId null) never has ScheduledSession rows against a program, so
+  // this is false for those without a special case.
+  let program: { id: string; name: string; isFinalWorkout: boolean } | null = null;
+  const programId = log.session?.programId ?? null;
+  if (programId && log.session?.program?.name) {
+    const { data: programSessions } = await db.from("Session").select("id").eq("programId", programId);
+    const sessionIds = (programSessions ?? []).map((s: { id: string }) => s.id);
+
+    const [{ data: scheduledRows }, { data: loggedRows }] = sessionIds.length === 0
+      ? [{ data: [] }, { data: [] }]
+      : await Promise.all([
+          db.from("ScheduledSession").select("sessionId, date").eq("userId", userId).in("sessionId", sessionIds),
+          db.from("WorkoutLog").select("sessionId, date").eq("userId", userId).in("sessionId", sessionIds),
+        ]);
+    const scheduled = (scheduledRows ?? []) as Array<{ sessionId: string; date: string }>;
+    const loggedKeys = completionKeys((loggedRows ?? []) as Array<{ sessionId: string; date: string }>, tz);
+    const isFinalWorkout = isFinalScheduledWorkout(scheduled, loggedKeys, log.session!.id, localDayKey(log.date, tz));
+    program = { id: programId, name: log.session.program.name, isFinalWorkout };
+  }
 
   const [{ data: setRows, error: setErr }, { data: fbRows }] = await Promise.all([
     db.from("SetLog").select("exerciseId, setNumber, reps, durationSeconds, load, rpe, warmup").eq("workoutLogId", id),
@@ -101,6 +127,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
     sessionId: log.session?.id ?? null,
     sessionName: log.session?.name ?? "Session",
     programName: log.session?.program?.name ?? null,
+    program,
     date: log.date,
     notes: log.notes,
     durationSeconds: log.durationSeconds,

@@ -14,6 +14,7 @@ type Payload = {
   sessionId: string | null;
   sessionName: string;
   programName: string | null;
+  program: { id: string; name: string; isFinalWorkout: boolean } | null;
   date: string;
   notes: string | null;
   durationSeconds: number | null;
@@ -50,7 +51,8 @@ export default function WorkoutSummaryPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/workouts/${encodeURIComponent(id)}/summary`)
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    fetch(`/api/workouts/${encodeURIComponent(id)}/summary?tz=${tz}`)
       .then(async (res) => {
         if (res.status === 401) { router.push("/login"); return null; }
         if (!res.ok) {
@@ -87,6 +89,36 @@ export default function WorkoutSummaryPage() {
               {data.sessionName}
             </h1>
             {data.programName && <div style={eyebrow}>{data.programName.toUpperCase()}</div>}
+
+            {/* This was the last session still due on the block's calendar —
+                a distinct, louder card rather than folding into the Tag row
+                below, since this is a once-per-block thing to notice, not
+                routine information about this one session. Colour is the
+                only lever this design system allows for emphasis (no icons,
+                no entrance animation), so the card leans on the same
+                success tone the program's own "Completed" tag uses. */}
+            {data.program?.isFinalWorkout && (
+              <Card
+                tone="default"
+                style={{ marginTop: "var(--space-3)", border: "2px solid var(--color-status-success)" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                  <Tag tone="success" size="sm">Block complete</Tag>
+                  <span style={{ ...eyebrow }}>EVERY SESSION IN {data.program.name.toUpperCase()} IS LOGGED</span>
+                </div>
+                <p style={{ ...muted, marginTop: "var(--space-2)" }}>
+                  That was the last session on this block&rsquo;s calendar. See how the whole thing tracked
+                  against the plan — and what&rsquo;s next.
+                </p>
+                <Button
+                  size="sm"
+                  style={{ marginTop: "var(--space-2)" }}
+                  onClick={() => router.push(`/programs/${data.program!.id}/complete`)}
+                >
+                  See the block summary →
+                </Button>
+              </Card>
+            )}
 
             {data.personalBests.length > 0 && (
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", margin: "var(--space-3) 0" }}>
