@@ -6,6 +6,7 @@ import { useWakeLock } from "@/lib/useWakeLock";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import { Button } from "@/components/ds";
 import {
+  completedRounds,
   idleState,
   nextState,
   normaliseConfig,
@@ -142,6 +143,7 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
   // nothing is.
   const left = st.phase === "idle" ? total : remainingSeconds(st, cfg);
   const pct = Math.round(progressFraction(st, cfg) * 100);
+  const completed = completedRounds(st, cfg);
   const phaseLabel = paused
     ? "PAUSED"
     : (st.phase === "roundrest" && roundGapIsPlainRest(cfg) ? "Rest" : PHASE_LABEL[st.phase]).toUpperCase();
@@ -229,25 +231,29 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
               after it, the phase on the clock. */}
           {st.phase === "idle" ? fmt(total) : fmt(st.remaining)}
         </div>
-        {idle ? (
+        {st.phase === "idle" ? (
+          // Deliberately `st.phase === "idle"`, not the broader `idle` flag
+          // (which also covers "done") — once a run has finished, the boxes
+          // below are a better readout than reverting to this pre-run
+          // summary: "3 completed / 3 total" says the block got done, where
+          // "3 rounds total" alone doesn't.
           <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)" }}>
             {`${cfg.rounds} rounds × ${cfg.sets} sets · ${fmt(total)} total`}
           </div>
         ) : (
-          /* Round count gets its own line, sized to read from across a gym
-             or over a treadmill rail — not just from arm's length. The clock
-             still answers "how long", but "which round" is what a glance
-             from a distance actually needs, so it outranks the set count
-             rather than sharing one small line with it. */
+          /* Round progress as two boxes rather than one "n/N" line — colour
+             does the work an icon would (completed vs the fixed target are
+             two different colours, not two halves of the same number), and
+             from across a gym or over a treadmill rail two boxes read faster
+             than a fraction does. Left-aligned rather than centred with
+             everything else in this panel: a deliberate, separate readout,
+             not more clock copy. */
           <>
-            <div style={{
-              fontFamily: "var(--font-mono)", fontWeight: 800, fontVariantNumeric: "tabular-nums",
-              fontSize: compact ? "clamp(18px, 4.5vh, 26px)" : "26px",
-              letterSpacing: "-0.5px", color: "var(--color-text-inverse)", lineHeight: 1.15,
-            }}>
-              ROUND {st.round}/{cfg.rounds}
+            <div style={{ display: "flex", gap: "var(--space-2)", justifyContent: "flex-start", marginTop: "var(--space-1)" }}>
+              <RoundBox value={completed} label="COMPLETED" background="var(--color-bg-page)" color="var(--color-text-primary)" compact={compact} />
+              <RoundBox value={cfg.rounds} label="TOTAL ROUNDS" background="var(--ochre)" color="var(--bark-950)" compact={compact} />
             </div>
-            <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-inverse-muted)" }}>
+            <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-inverse-muted)", marginTop: "var(--space-1)" }}>
               Set {st.set}/{cfg.sets}
             </div>
           </>
@@ -311,6 +317,32 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
     }}>
       {liveColumn}
       {controlColumn}
+    </div>
+  );
+}
+
+/** One of the two round-progress boxes — see the comment where it's used. */
+function RoundBox({
+  value, label, background, color, compact,
+}: { value: number; label: string; background: string; color: string; compact: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-label={`${label.toLowerCase()} ${value}`}
+      style={{
+        background, color, borderRadius: "var(--radius-sm)",
+        padding: compact ? "4px 10px" : "6px 14px", textAlign: "center", minWidth: compact ? "52px" : "64px",
+      }}
+    >
+      <div style={{
+        fontFamily: "var(--font-mono)", fontWeight: 800, fontVariantNumeric: "tabular-nums",
+        fontSize: compact ? "18px" : "22px", lineHeight: 1.1,
+      }}>
+        {value}
+      </div>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: "9px", letterSpacing: "0.5px", marginTop: "2px" }}>
+        {label}
+      </div>
     </div>
   );
 }

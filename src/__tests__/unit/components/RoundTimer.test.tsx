@@ -160,3 +160,30 @@ describe("RoundTimer phase signalling", () => {
     expect(screen.getByText("0:15")).toBeInTheDocument();
   });
 });
+
+describe("RoundTimer round-progress boxes", () => {
+  it("shows zero completed against the fixed total before anything has run", () => {
+    render(<RoundTimer initial={{ work: 5, rest: 0, sets: 1, rounds: 3, roundRest: 0 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(screen.getByRole("group", { name: "completed 0" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "total rounds 3" })).toBeInTheDocument();
+  });
+
+  it("advances the completed box as each round finishes, total never changing", () => {
+    render(<RoundTimer initial={{ work: 5, rest: 0, sets: 1, rounds: 3, roundRest: 0 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    advance(5); // round 1 finishes, round 2 starts
+    expect(screen.getByRole("group", { name: "completed 1" })).toBeInTheDocument();
+    advance(5); // round 2 finishes, round 3 starts
+    expect(screen.getByRole("group", { name: "completed 2" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "total rounds 3" })).toBeInTheDocument();
+  });
+
+  it("reads every round as completed once the whole timer is done", () => {
+    render(<RoundTimer initial={{ work: 5, rest: 0, sets: 1, rounds: 2, roundRest: 0 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    advance(10); // both rounds' work, nothing in between
+    expect(screen.getByText("DONE")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "completed 2" })).toBeInTheDocument();
+  });
+});
