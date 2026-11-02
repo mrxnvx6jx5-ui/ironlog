@@ -7,6 +7,7 @@ import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 import { activeWeekFocus } from "@/lib/programs/week-focus";
+import { isMalvernFcDay } from "@/lib/malvern-fc";
 import { eyebrow, muted } from "@/components/ds/text";
 
 type Scheduled = {
@@ -168,13 +169,18 @@ export default function CalendarPage() {
 
         {loading ? (
           <p style={muted}>Loading…</p>
-        ) : !hasProgram ? (
-          <Card padding="var(--space-3)">
-            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "12px" }}>You don&apos;t have any programs yet. Create one to start planning your week.</p>
-            <Button variant="primary" size="sm" onClick={() => router.push("/programs/manage")}>Manage programs</Button>
-          </Card>
         ) : (
           <>
+            {/* A notice, not a takeover — Malvern FC's Tuesday slot below is
+                the same for everyone whether or not they have a personal
+                program, so a program-less user still gets a week grid to
+                see it on rather than this screen replacing it entirely. */}
+            {!hasProgram && (
+              <Card padding="var(--space-3)" style={{ marginBottom: "12px" }}>
+                <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "12px" }}>You don&apos;t have any programs yet. Create one to start planning your week.</p>
+                <Button variant="primary" size="sm" onClick={() => router.push("/programs/manage")}>Manage programs</Button>
+              </Card>
+            )}
             {upNext && (
               <Card padding="var(--space-3)" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", marginBottom: "12px" }}>
                 <div>
@@ -244,7 +250,7 @@ export default function CalendarPage() {
                 const isToday = k === todayKey;
                 return (
                   <Card key={k} padding="var(--space-3)" style={{ border: isToday ? "1.5px solid var(--color-brand-primary)" : "var(--border-hairline)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: items.length || addingDate === k ? "var(--gap-inline)" : 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: items.length || addingDate === k || isMalvernFcDay(d) ? "var(--gap-inline)" : 0 }}>
                       <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: isToday ? "var(--color-brand-primary)" : "var(--color-text-primary)" }}>
                         {DAYNAMES[i]} {d.getDate()}/{d.getMonth() + 1}{isToday ? " · Today" : ""}
                       </div>
@@ -292,6 +298,21 @@ export default function CalendarPage() {
                         </div>
                       </div>
                     ))}
+
+                    {/* Fixed weekly slot, not a ScheduledSession — same for
+                        every user, so it's computed from the day of week
+                        rather than joined off anything per-user. Read-only:
+                        no move/remove, it's not this user's to take off the
+                        calendar. */}
+                    {isMalvernFcDay(d) && (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--space-2) var(--gap-inline)", marginBottom: "6px", gap: "var(--space-2)" }}>
+                        <button type="button" onClick={() => router.push("/malvern-fc")} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0, minWidth: 0 }}>
+                          <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>Malvern FC</div>
+                          <div style={eyebrow}>EVENING</div>
+                        </button>
+                        <MiniBtn onClick={() => router.push("/malvern-fc")} title="See this week's session">VIEW</MiniBtn>
+                      </div>
+                    )}
 
                     {addingDate === k && (
                       <div style={{ borderTop: "var(--border-hairline)", paddingTop: "var(--space-2)", marginTop: "var(--space-1)" }}>

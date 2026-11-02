@@ -69,6 +69,7 @@ export default function AdminConsole() {
             <Link href="/admin/library" arrow style={{ fontSize: "var(--text-label-size)" }}>Exercise library</Link>
             <Link href="/admin/coaching" arrow style={{ fontSize: "var(--text-label-size)" }}>AI coaching</Link>
             <Link href="/admin/coaching/hamish" arrow style={{ fontSize: "var(--text-label-size)" }}>Primary athlete</Link>
+            <Link href="/admin/malvern-fc" arrow style={{ fontSize: "var(--text-label-size)" }}>Malvern FC</Link>
             <span style={meta}>{users.length} user{users.length === 1 ? "" : "s"}</span>
           </div>
         </div>

@@ -301,6 +301,24 @@ model TrainingFeedback {
   @@index([workoutLogId])
 }
 
+// A single shared, read-only training session — not owned by any one user,
+// unlike every other model in this file. Malvern FC is a group Hamish trains
+// with in person; the content is the same for everyone who opens it, and
+// nobody logs sets against it (see the dropdown's "Malvern FC" entry and
+// /malvern-fc). Always exactly one row, at the fixed id "current" — there is
+// no history of past weeks, because publishing a new week overwrites this
+// one rather than appending to a list nobody asked to see.
+model MalvernFcSession {
+  id        String   @id @default("current")
+  weekLabel String?
+  notes     String?
+  // Array of { name: string, exercises: { name, sets, reps, notes? }[] } —
+  // see src/lib/malvern-fc.ts for the exact shape and validation.
+  sections  Json     @default("[]")
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
 model GenerationLog {
   id            String   @id @default(uuid())
   userId        String

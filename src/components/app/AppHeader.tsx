@@ -126,6 +126,7 @@ export default function AppHeader() {
                 )}
                 <MenuItem onClick={() => go("/today")}>Today</MenuItem>
                 <MenuItem onClick={() => go("/programs")}>Calendar</MenuItem>
+                <MenuItem onClick={() => go("/malvern-fc")}>Malvern FC</MenuItem>
                 <MenuItem onClick={() => go("/programs/manage")}>
                   Manage programs
                 </MenuItem>

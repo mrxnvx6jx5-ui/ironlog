@@ -6,6 +6,7 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
+import { isMalvernFcDay } from "@/lib/malvern-fc";
 
 type Scheduled = {
   id: string; date: string; sessionId: string; sessionName: string;
@@ -74,6 +75,18 @@ export default function TodayPage() {
       <div style={{ maxWidth: "620px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
         <div style={eyebrow}>TODAY</div>
         <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--gap-section)" }}>{dateLabel}</h1>
+
+        {/* Fixed weekly slot, same for every athlete — shown regardless of
+            whether today also has a personal session scheduled. */}
+        {isMalvernFcDay(today) && (
+          <Card padding="var(--space-3)" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", marginBottom: "12px" }}>
+            <div>
+              <div style={eyebrow}>THIS EVENING</div>
+              <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--color-text-primary)", marginTop: "var(--space-1)" }}>Malvern FC</div>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => router.push("/malvern-fc")}>View session</Button>
+          </Card>
+        )}
 
         {loading ? (
           <p style={muted}>Loading…</p>

@@ -40,8 +40,11 @@ function findRoutes(dir = API_ROOT): string[] {
 /**
  * Tables that are deliberately not user-scoped.
  * LibraryExercise is the shared closed vocabulary every athlete selects from.
+ * MalvernFcSession is the one shared, read-only session every signed-in
+ * athlete sees the same copy of — no userId column exists on it at all (see
+ * src/lib/malvern-fc.ts).
  */
-const SHARED_TABLES = new Set(["LibraryExercise"]);
+const SHARED_TABLES = new Set(["LibraryExercise", "MalvernFcSession"]);
 
 /**
  * Admin routes read across all users by design — that is their purpose, and
