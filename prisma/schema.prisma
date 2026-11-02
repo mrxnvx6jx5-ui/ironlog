@@ -315,7 +315,11 @@ model MalvernFcSession {
   // Array of { name: string, exercises: { name, sets, reps, notes? }[] } —
   // see src/lib/malvern-fc.ts for the exact shape and validation.
   sections  Json     @default("[]")
-  updatedAt DateTime @updatedAt
+  // NOT `@updatedAt` — that's Prisma Client magic, and this table is never
+  // written through Prisma Client (every write goes through the Supabase
+  // client, like the rest of the app). The PUT route and the publish script
+  // both set this explicitly on every save instead.
+  updatedAt DateTime @default(now())
   createdAt DateTime @default(now())
 }
 

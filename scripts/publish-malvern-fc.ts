@@ -59,6 +59,7 @@ async function main() {
       weekLabel: input.weekLabel?.trim() || null,
       notes: input.notes?.trim() || null,
       sections,
+      updatedAt: new Date().toISOString(),
     })
     .select(`"weekLabel", "updatedAt"`)
     .single();

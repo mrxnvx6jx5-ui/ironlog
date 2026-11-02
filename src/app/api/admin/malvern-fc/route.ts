@@ -55,6 +55,9 @@ export const PUT = adminRoute(async ({ db, request }) => {
       weekLabel: body.data.weekLabel?.trim() || null,
       notes: body.data.notes?.trim() || null,
       sections: body.data.sections,
+      // Not `@updatedAt` in the schema — this write goes through the
+      // Supabase client, not Prisma Client, so nothing sets this but us.
+      updatedAt: new Date().toISOString(),
     })
     .select(`"weekLabel", notes, sections, "updatedAt"`)
     .single();
