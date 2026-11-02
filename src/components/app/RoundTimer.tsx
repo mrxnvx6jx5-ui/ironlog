@@ -229,11 +229,29 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
               after it, the phase on the clock. */}
           {st.phase === "idle" ? fmt(total) : fmt(st.remaining)}
         </div>
-        <div style={{ fontSize: "var(--text-label-size)", color: idle ? "var(--color-text-secondary)" : "var(--color-text-inverse)" }}>
-          {idle
-            ? `${cfg.rounds} rounds × ${cfg.sets} sets · ${fmt(total)} total`
-            : `Round ${st.round}/${cfg.rounds} · Set ${st.set}/${cfg.sets}`}
-        </div>
+        {idle ? (
+          <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)" }}>
+            {`${cfg.rounds} rounds × ${cfg.sets} sets · ${fmt(total)} total`}
+          </div>
+        ) : (
+          /* Round count gets its own line, sized to read from across a gym
+             or over a treadmill rail — not just from arm's length. The clock
+             still answers "how long", but "which round" is what a glance
+             from a distance actually needs, so it outranks the set count
+             rather than sharing one small line with it. */
+          <>
+            <div style={{
+              fontFamily: "var(--font-mono)", fontWeight: 800, fontVariantNumeric: "tabular-nums",
+              fontSize: compact ? "clamp(18px, 4.5vh, 26px)" : "26px",
+              letterSpacing: "-0.5px", color: "var(--color-text-inverse)", lineHeight: 1.15,
+            }}>
+              ROUND {st.round}/{cfg.rounds}
+            </div>
+            <div style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-inverse-muted)" }}>
+              Set {st.set}/{cfg.sets}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Progress through the whole session, not just the phase on screen */}
@@ -250,19 +268,14 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
 
   const controlColumn = (
     <div>
-      {/* Config. Two columns sideways — five fields in a single row would leave
-          each one too narrow to type into. */}
-      <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: compact ? "var(--space-1) var(--space-2)" : "var(--space-2)", marginBottom: "var(--space-2)" }}>
-        {FIELDS.map(numField)}
-      </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: compact ? "var(--space-2)" : "14px" }}>
-        <Button variant="ghost" size={compact ? "sm" : "md"} onClick={() => { setDrafts({}); setCfg(TIMER_DEFAULTS); }} disabled={!editable}>
-          Restore defaults
-        </Button>
-      </div>
-
-      {/* Controls */}
-      <div style={{ display: "flex", gap: "var(--space-2)" }}>
+      {/* Controls come first, not last. Stacked on a phone, these used to sit
+          below five config fields plus "Restore defaults" — on an iPhone
+          that routinely put Start/Pause below the fold, exactly where you
+          can't reach it mid-set. The fields are disabled the instant the
+          clock is running anyway (see `editable`), so there's nothing lost
+          by putting the one control you need while running ahead of the
+          five you only need before it. */}
+      <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: compact ? "var(--space-2)" : "var(--space-3)" }}>
         {!running ? (
           <Button variant="primary" size={compact ? "sm" : "md"} onClick={startOrResume} style={{ flex: 1 }}>
             {idle ? "Start" : "Resume"}
@@ -273,6 +286,17 @@ export default function RoundTimer({ initial, onComplete }: { initial?: Partial<
           </Button>
         )}
         <Button variant="ghost" size={compact ? "sm" : "md"} onClick={reset}>Reset</Button>
+      </div>
+
+      {/* Config. Two columns sideways — five fields in a single row would leave
+          each one too narrow to type into. */}
+      <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fit, minmax(150px, 1fr))", gap: compact ? "var(--space-1) var(--space-2)" : "var(--space-2)", marginBottom: "var(--space-2)" }}>
+        {FIELDS.map(numField)}
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <Button variant="ghost" size={compact ? "sm" : "md"} onClick={() => { setDrafts({}); setCfg(TIMER_DEFAULTS); }} disabled={!editable}>
+          Restore defaults
+        </Button>
       </div>
     </div>
   );
