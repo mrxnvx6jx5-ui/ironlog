@@ -1,0 +1,144 @@
+{
+  "weekLabel": "Week of 3 November 2026",
+  "notes": "Whole-body session, three athletes, about 46 minutes door to door. Bring a towel and water; we start on the warm-up together at the rack.\n\nHow the blocks run: three stations, one athlete each, everyone works at the same time and rotates together. In Blocks A and B you do two sets at your station (about 75 seconds between them), then swap. That means each person gets two sets of all three lifts per block. Block C is one hard round each of rower, bike and rope.\n\nStarting stations: A squats first, B starts on the incline press, C starts on the row. Same order carries into Block B — A on the landmine, B on the chin-up bar, C on the overhead press.\n\nLoad: nothing near a limit. Finish every set feeling like two more reps were there. Nobody has played hockey for years, so treat this as general cross-training, not sport prep.\n\nBalance: two presses (incline, overhead) against two pulls (bent-over row, chin-up), so the upper body is even this week. The hinge is the landmine RDL only, so give it a real load rather than treating it as filler.\n\nRower and bike numbers do not compare with each other — don't chase the other person's screen. Pace each against your own effort: hard but repeatable, not a sprint that dies at 40 seconds.\n\nIf only two turn up: run each block with two stations and leave the third out, or pick it up as a bonus set at the end of the block. Rest stays the same. If a fourth arrives: add dumbbell step-ups to the box in Block A and the Hyper Pro hamstring curl in Block B — both are free in those blocks. Don't add a fourth station in Block C; the rower, bike and rope are one each.",
+  "sections": [
+    {
+      "name": "Warm-up (together, ~7 min)",
+      "exercises": [
+        {
+          "name": "March, arm swing and hip circle",
+          "sets": "1",
+          "reps": "3 min",
+          "notes": "All three together. Start at a walk on the spot, build to an easy jog, then open the hips and shoulders. Should be warm and breathing, not tired."
+        },
+        {
+          "name": "Band pull-apart",
+          "sets": "2",
+          "reps": "15",
+          "notes": "Light handheld band each. Arms long, pull to the chest line, squeeze the shoulder blades and control the way back."
+        },
+        {
+          "name": "Bodyweight squat to overhead reach",
+          "sets": "2",
+          "reps": "10",
+          "notes": "Sit down between the feet, reach both arms overhead at the top. This is the rehearsal for the barbell squat."
+        },
+        {
+          "name": "Walking lunge with torso twist",
+          "sets": "2",
+          "reps": "6 each side",
+          "notes": "Step, drop the back knee, twist over the front leg. Keeps the hips and mid-back moving before the landmine work."
+        }
+      ]
+    },
+    {
+      "name": "Block A - strength (3 stations, 2 sets each)",
+      "exercises": [
+        {
+          "name": "Barbell back squat",
+          "sets": "2",
+          "reps": "6-8",
+          "notes": "Set the j-hooks and safeties to your own height before loading. Work to a weight you could still get two more reps with. 75s between the two sets, then rotate."
+        },
+        {
+          "name": "Incline dumbbell bench press",
+          "sets": "2",
+          "reps": "8-10",
+          "notes": "Bench at about 30 degrees. Elbows at 45 degrees to the body, lower until the dumbbells are level with the chest. 75s between sets."
+        },
+        {
+          "name": "Bent-over dumbbell row",
+          "sets": "2",
+          "reps": "10-12",
+          "notes": "Hinge to about 45 degrees, flat back, both dumbbells. Pull to the hips, pause, lower under control. 75s between sets."
+        }
+      ]
+    },
+    {
+      "name": "Block B - strength (3 stations, 2 sets each)",
+      "exercises": [
+        {
+          "name": "Landmine Romanian deadlift",
+          "sets": "2",
+          "reps": "8-10",
+          "notes": "Both hands on the landmine sleeve, soft knees, push the hips back until you feel the hamstrings, then stand tall. Real load here - it is the only hinge today. 75s between sets."
+        },
+        {
+          "name": "Chin-up",
+          "sets": "2",
+          "reps": "4-8",
+          "notes": "Underhand grip, chest to the bar, full hang at the bottom. If the reps are not there, do slow 5-second lowers from the top and cut the reps rather than kipping. 75s between sets."
+        },
+        {
+          "name": "Half-kneeling dumbbell overhead press",
+          "sets": "2",
+          "reps": "8 each side",
+          "notes": "One knee down, ribs stacked over the hips, no leaning back. One dumbbell, press straight overhead. 75s between sets."
+        }
+      ]
+    },
+    {
+      "name": "Block C - conditioning (3 stations, 1 round)",
+      "exercises": [
+        {
+          "name": "Rower - 90 seconds hard",
+          "sets": "1",
+          "reps": "90s",
+          "notes": "Strong legs first, hands away smoothly. Pick a pace you could hold for three minutes if you had to. 60s to recover and rotate."
+        },
+        {
+          "name": "Exercise bike - 90 seconds hard",
+          "sets": "1",
+          "reps": "90s",
+          "notes": "Moderate resistance, steady high cadence. Do not compare the number on this screen with the rower. 60s to recover and rotate."
+        },
+        {
+          "name": "Skipping",
+          "sets": "1",
+          "reps": "90s",
+          "notes": "Low, quiet skips off the balls of the feet. If you trip, reset and go again straight away. 60s to recover and rotate."
+        }
+      ]
+    },
+    {
+      "name": "Core finisher (together, ~4 min)",
+      "exercises": [
+        {
+          "name": "Dead bug",
+          "sets": "2",
+          "reps": "8 each side",
+          "notes": "Low back flat on the floor the whole time. Slow - if the back arches, shorten the reach."
+        },
+        {
+          "name": "Side plank",
+          "sets": "2",
+          "reps": "30s each side",
+          "notes": "Elbow under the shoulder, hips stacked and lifted. Drop to the bottom knee if the hips start to sag."
+        }
+      ]
+    },
+    {
+      "name": "Cool-down (~4 min)",
+      "exercises": [
+        {
+          "name": "Easy walk and breathe",
+          "sets": "1",
+          "reps": "2 min",
+          "notes": "Walk it off and get the breathing back down before stretching."
+        },
+        {
+          "name": "Couch stretch",
+          "sets": "1",
+          "reps": "45s each side",
+          "notes": "Back knee against the wall, squeeze the glute on that side. Back off if it pinches the knee."
+        },
+        {
+          "name": "Standing chest and lat stretch",
+          "sets": "1",
+          "reps": "30s each side",
+          "notes": "Hand on the wall or doorway, turn away from it. Keeps the shoulders happy after the presses and chin-ups."
+        }
+      ]
+    }
+  ]
+}
