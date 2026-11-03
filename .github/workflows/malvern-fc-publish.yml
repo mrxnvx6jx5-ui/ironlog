@@ -1,0 +1,75 @@
+name: Publish Malvern FC session
+
+# Publishes a merged sessions/malvern-fc/<date>.json to the app database —
+# scripts/publish-malvern-fc.ts, the exact script used for hand-publishing
+# today. The .stations.json sidecar alongside it is deliberately excluded:
+# it's a repo-only equipment-clash check for the generation workflow, never
+# shown to an athlete.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sessions/malvern-fc/*.json"
+      - "!sessions/malvern-fc/*.stations.json"
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Path to the session JSON file (e.g. sessions/malvern-fc/2026-11-10.json)"
+        required: true
+
+jobs:
+  publish:
+    name: Publish changed session files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # One previous commit, to diff what the push actually changed —
+          # assumes one commit per push to main (true for a squash-merged
+          # PR, the default here, and how this repo has worked so far).
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Determine changed session files
+        id: files
+        run: |
+          if [ -n "${{ inputs.file }}" ]; then
+            echo "list=${{ inputs.file }}" >> "$GITHUB_OUTPUT"
+          else
+            FILES=$(git diff --name-only HEAD^ HEAD -- 'sessions/malvern-fc/*.json' | grep -v '\.stations\.json$' || true)
+            {
+              echo "list<<EOF"
+              echo "$FILES"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish each changed file
+        if: steps.files.outputs.list != ''
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            echo "Publishing $f"
+            npx tsx scripts/publish-malvern-fc.ts "$f"
+          done <<< "${{ steps.files.outputs.list }}"
