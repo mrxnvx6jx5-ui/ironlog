@@ -1,0 +1,178 @@
+{
+  "blocks": [
+    {
+      "section": "Warm-up (together, ~7 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "March, arm swing and hip circle", "equipment": [] },
+            { "athlete": "B", "exercise": "March, arm swing and hip circle", "equipment": [] },
+            { "athlete": "C", "exercise": "March, arm swing and hip circle", "equipment": [] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "A", "exercise": "Band pull-apart", "equipment": ["bands-free"] },
+            { "athlete": "B", "exercise": "Band pull-apart", "equipment": ["bands-free"] },
+            { "athlete": "C", "exercise": "Band pull-apart", "equipment": ["bands-free"] }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            { "athlete": "A", "exercise": "Bodyweight squat to overhead reach", "equipment": [] },
+            { "athlete": "B", "exercise": "Bodyweight squat to overhead reach", "equipment": [] },
+            { "athlete": "C", "exercise": "Bodyweight squat to overhead reach", "equipment": [] }
+          ]
+        },
+        {
+          "slot": 4,
+          "assignments": [
+            { "athlete": "A", "exercise": "Walking lunge with torso twist", "equipment": [] },
+            { "athlete": "B", "exercise": "Walking lunge with torso twist", "equipment": [] },
+            { "athlete": "C", "exercise": "Walking lunge with torso twist", "equipment": [] }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block A - strength (3 stations, 2 sets each)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "Barbell back squat", "equipment": ["jhooks"] },
+            { "athlete": "B", "exercise": "Incline dumbbell bench press", "equipment": ["incline", "dumbbells"] },
+            { "athlete": "C", "exercise": "Bent-over dumbbell row", "equipment": ["dumbbells"] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "C", "exercise": "Barbell back squat", "equipment": ["jhooks"] },
+            { "athlete": "A", "exercise": "Incline dumbbell bench press", "equipment": ["incline", "dumbbells"] },
+            { "athlete": "B", "exercise": "Bent-over dumbbell row", "equipment": ["dumbbells"] }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            { "athlete": "B", "exercise": "Barbell back squat", "equipment": ["jhooks"] },
+            { "athlete": "C", "exercise": "Incline dumbbell bench press", "equipment": ["incline", "dumbbells"] },
+            { "athlete": "A", "exercise": "Bent-over dumbbell row", "equipment": ["dumbbells"] }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block B - strength (3 stations, 2 sets each)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "Landmine Romanian deadlift", "equipment": ["landmine"] },
+            { "athlete": "B", "exercise": "Chin-up", "equipment": ["pullup"] },
+            { "athlete": "C", "exercise": "Half-kneeling dumbbell overhead press", "equipment": ["dumbbells"] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "C", "exercise": "Landmine Romanian deadlift", "equipment": ["landmine"] },
+            { "athlete": "A", "exercise": "Chin-up", "equipment": ["pullup"] },
+            { "athlete": "B", "exercise": "Half-kneeling dumbbell overhead press", "equipment": ["dumbbells"] }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            { "athlete": "B", "exercise": "Landmine Romanian deadlift", "equipment": ["landmine"] },
+            { "athlete": "C", "exercise": "Chin-up", "equipment": ["pullup"] },
+            { "athlete": "A", "exercise": "Half-kneeling dumbbell overhead press", "equipment": ["dumbbells"] }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block C - conditioning (3 stations, 1 round)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "Rower - 90 seconds hard", "equipment": ["rower"] },
+            { "athlete": "B", "exercise": "Exercise bike - 90 seconds hard", "equipment": ["bike"] },
+            { "athlete": "C", "exercise": "Skipping", "equipment": ["rope"] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "C", "exercise": "Rower - 90 seconds hard", "equipment": ["rower"] },
+            { "athlete": "A", "exercise": "Exercise bike - 90 seconds hard", "equipment": ["bike"] },
+            { "athlete": "B", "exercise": "Skipping", "equipment": ["rope"] }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            { "athlete": "B", "exercise": "Rower - 90 seconds hard", "equipment": ["rower"] },
+            { "athlete": "C", "exercise": "Exercise bike - 90 seconds hard", "equipment": ["bike"] },
+            { "athlete": "A", "exercise": "Skipping", "equipment": ["rope"] }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Core finisher (together, ~4 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "Dead bug", "equipment": [] },
+            { "athlete": "B", "exercise": "Dead bug", "equipment": [] },
+            { "athlete": "C", "exercise": "Dead bug", "equipment": [] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "A", "exercise": "Side plank", "equipment": [] },
+            { "athlete": "B", "exercise": "Side plank", "equipment": [] },
+            { "athlete": "C", "exercise": "Side plank", "equipment": [] }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Cool-down (~4 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            { "athlete": "A", "exercise": "Easy walk and breathe", "equipment": [] },
+            { "athlete": "B", "exercise": "Easy walk and breathe", "equipment": [] },
+            { "athlete": "C", "exercise": "Easy walk and breathe", "equipment": [] }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            { "athlete": "A", "exercise": "Couch stretch", "equipment": [] },
+            { "athlete": "B", "exercise": "Couch stretch", "equipment": [] },
+            { "athlete": "C", "exercise": "Couch stretch", "equipment": [] }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            { "athlete": "A", "exercise": "Standing chest and lat stretch", "equipment": [] },
+            { "athlete": "B", "exercise": "Standing chest and lat stretch", "equipment": [] },
+            { "athlete": "C", "exercise": "Standing chest and lat stretch", "equipment": [] }
+          ]
+        }
+      ]
+    }
+  ]
+}
