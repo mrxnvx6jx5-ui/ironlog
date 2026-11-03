@@ -39,8 +39,11 @@ async function main() {
     process.exit(1);
   }
 
+  // `version` sits alongside the config fields rather than wrapping them —
+  // every other script here reads `rules.session`/`rules.equipment`/etc.
+  // directly, and the generate workflow's PR body wants the version too.
   mkdirSync(".malvern", { recursive: true });
-  writeFileSync(".malvern/rules.json", JSON.stringify(parsed.data, null, 2));
+  writeFileSync(".malvern/rules.json", JSON.stringify({ version: row.version, ...parsed.data }, null, 2));
   console.log(`Fetched rules version ${row.version} from ${APP_URL}.`);
 }
 

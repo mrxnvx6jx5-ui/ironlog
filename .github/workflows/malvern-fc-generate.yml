@@ -1,0 +1,219 @@
+name: Malvern FC — generate session
+
+# Triggered by the owner replying on the weekly "how many athletes" issue
+# (see malvern-fc-prompt.yml), or manually for testing. Claude Code
+# generates the week; three deterministic validators (NOT Claude's own
+# report) are the actual gate; only on a clean pass does the workflow
+# itself — never Claude — create a branch, commit, and open a PR.
+
+on:
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to generate for and report back to"
+        required: true
+      athletes:
+        description: "Override: athlete count (skips parsing a comment)"
+        required: false
+      focus:
+        description: "Override: session focus"
+        required: false
+
+concurrency:
+  group: malvern-fc-generate
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  generate:
+    name: Generate this week's session
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.issue.labels.*.name, 'malvern-fc') &&
+       github.event.issue.state == 'open' &&
+       github.event.comment.author_association == 'OWNER' &&
+       github.event.comment.user.type != 'Bot')
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve the issue number
+        id: issue
+        run: |
+          NUM="${{ inputs.issue_number }}"
+          if [ -z "$NUM" ]; then NUM="${{ github.event.issue.number }}"; fi
+          echo "number=$NUM" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the rules (for the athlete-count range check)
+        env:
+          MALVERN_RULES_READ_TOKEN: ${{ secrets.MALVERN_RULES_READ_TOKEN }}
+        run: npx tsx scripts/malvern-fc/fetch-rules.ts
+
+      - name: Determine athlete count and focus
+        id: reply
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ inputs.athletes }}" ]; then
+            ATHLETES="${{ inputs.athletes }}"
+            FOCUS="${{ inputs.focus }}"
+          else
+            BODY=$(cat <<'MALVERN_COMMENT_BODY_9f3a2c'
+          ${{ github.event.comment.body }}
+          MALVERN_COMMENT_BODY_9f3a2c
+          )
+            if ! OUTPUT=$(npx tsx scripts/malvern-fc/parse-reply.ts "$BODY" 2>&1); then
+              gh issue comment "${{ steps.issue.outputs.number }}" --body "Couldn't read that reply: $OUTPUT"
+              exit 1
+            fi
+            ATHLETES=$(echo "$OUTPUT" | grep '^ATHLETES=' | cut -d= -f2)
+            FOCUS=$(echo "$OUTPUT" | grep '^FOCUS=' | cut -d= -f2-)
+          fi
+          echo "athletes=$ATHLETES" >> "$GITHUB_OUTPUT"
+          echo "focus=$FOCUS" >> "$GITHUB_OUTPUT"
+
+      - name: Read the week's date from the issue marker
+        id: date
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY=$(gh issue view "${{ steps.issue.outputs.number }}" --json body -q .body)
+          DATE=$(echo "$BODY" | grep -oE 'malvern-date: [0-9]{4}-[0-9]{2}-[0-9]{2}' | cut -d' ' -f2)
+          if [ -z "$DATE" ]; then
+            gh issue comment "${{ steps.issue.outputs.number }}" --body "Couldn't find a \`malvern-date\` marker in this issue's body — not generating."
+            exit 1
+          fi
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+
+      - name: Build recent-exercise history
+        run: npx tsx scripts/malvern-fc/history.ts
+
+      - name: Build the prompt
+        id: build_prompt
+        run: |
+          npx tsx scripts/malvern-fc/build-prompt.ts \
+            "${{ steps.date.outputs.date }}" \
+            "${{ steps.reply.outputs.athletes }}" \
+            "${{ steps.reply.outputs.focus }}"
+          {
+            echo "prompt<<PROMPT_EOF"
+            cat .malvern/prompt.md
+            echo "PROMPT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Assemble claude_args from the rules
+        id: claude_args
+        run: |
+          MODEL=$(node -pe "require('./.malvern/rules.json').model")
+          MAX_TURNS=$(node -pe "require('./.malvern/rules.json').maxTurns")
+          # Write is scoped to sessions/malvern-fc/*.json, which covers both
+          # the published session and the .stations.json sidecar in one
+          # glob. Bash is allowed ONLY for the three exact validators —
+          # the action does NOT stop Claude committing/pushing by default,
+          # so git/gh mutation commands are explicitly denied rather than
+          # assumed absent.
+          ALLOWED="Read(sessions/malvern-fc/*),Write(sessions/malvern-fc/*.json),Bash(npx tsx scripts/malvern-fc/validate-session.ts:*),Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*),Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"
+          DISALLOWED="Bash(git commit:*),Bash(git push:*),Bash(git add:*),Bash(gh:*)"
+          echo "args=--model $MODEL --max-turns $MAX_TURNS --allowedTools $ALLOWED --disallowedTools $DISALLOWED" >> "$GITHUB_OUTPUT"
+
+      - name: Generate with Claude Code
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: ${{ steps.build_prompt.outputs.prompt }}
+          claude_args: ${{ steps.claude_args.outputs.args }}
+
+      - name: Re-validate independently — the real gate, not Claude's own report
+        id: validate
+        env:
+          MALVERN_ATHLETES: ${{ steps.reply.outputs.athletes }}
+        run: |
+          SESSION="sessions/malvern-fc/${{ steps.date.outputs.date }}.json"
+          STATIONS="sessions/malvern-fc/${{ steps.date.outputs.date }}.stations.json"
+          FAILURES=""
+          npx tsx scripts/malvern-fc/validate-session.ts "$SESSION" || FAILURES="$FAILURES\n- Session schema check failed."
+          npx tsx scripts/malvern-fc/validate-stations.ts "$SESSION" "$STATIONS" || FAILURES="$FAILURES\n- Equipment-clash check failed."
+          npx tsx scripts/malvern-fc/check-repeats.ts "$SESSION" || FAILURES="$FAILURES\n- Repeated an exercise from the recent window."
+          if [ -n "$FAILURES" ]; then
+            echo -e "failures=$FAILURES" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Comment validation failure on the issue
+        if: failure() && steps.validate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ steps.issue.outputs.number }}" --body "Generation produced output that failed validation and wasn't published:
+          ${{ steps.validate.outputs.failures }}
+
+          See the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details."
+
+      - name: Create the branch, commit, and open the PR
+        id: pr
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DATE="${{ steps.date.outputs.date }}"
+          RULES_VERSION=$(node -pe "require('./.malvern/rules.json').version")
+          BRANCH="malvern-fc/$DATE"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add "sessions/malvern-fc/$DATE.json" "sessions/malvern-fc/$DATE.stations.json"
+          git commit -m "Malvern FC: week of $DATE"
+          git push origin "$BRANCH"
+          PR_URL=$(gh pr create \
+            --title "Malvern FC: week of $DATE" \
+            --body "**Week of $DATE** — ${{ steps.reply.outputs.athletes }} athletes, focus: ${{ steps.reply.outputs.focus }}. Rules version $RULES_VERSION.
+
+          Merging this is what publishes the session (malvern-fc-publish.yml) — closes the generation issue on merge.
+
+          <details><summary>Session</summary>
+
+          \`\`\`json
+          $(cat sessions/malvern-fc/$DATE.json)
+          \`\`\`
+          </details>
+
+          <details><summary>Station rotation (not published — repo only)</summary>
+
+          \`\`\`json
+          $(cat sessions/malvern-fc/$DATE.stations.json)
+          \`\`\`
+          </details>" \
+            --base main --head "$BRANCH")
+          echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+          gh issue comment "${{ steps.issue.outputs.number }}" --body "Generated and opened $PR_URL — merging it publishes the session."
+          gh issue close "${{ steps.issue.outputs.number }}"
+
+      - name: Comment any other failure on the issue
+        if: failure() && steps.validate.outcome != 'failure' && steps.reply.outcome != 'failure' && steps.date.outcome != 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ steps.issue.outputs.number }}" --body "Generation failed before producing anything — see the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) (this covers auth errors, Claude subscription usage limits, and anything else unexpected)."
