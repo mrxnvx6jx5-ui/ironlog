@@ -30,7 +30,7 @@ import { readFileSync } from "fs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PRIMARY_ATHLETE_EMAIL } from "@/lib/coaching/primary-athlete";
 import { normaliseTimedPrescription } from "@/lib/workout/duration";
-import { MALVERN_FC_PROGRAM_ID, MALVERN_FC_SESSION_ID } from "@/lib/malvern-fc";
+import { MALVERN_FC_PROGRAM_ID, MALVERN_FC_SESSION_ID, malvernFcContentSchema } from "@/lib/malvern-fc";
 
 type InputExercise = { name: string; sets?: string; reps?: string; notes?: string };
 type InputSection = { name: string; exercises?: InputExercise[] };
@@ -54,6 +54,21 @@ async function main() {
 
   if (!Array.isArray(input.sections) || input.sections.length === 0) {
     console.error("The JSON file must have a non-empty \"sections\" array.");
+    process.exit(1);
+  }
+
+  // The same validator the admin PUT route and validate-session.ts use —
+  // one schema, so a week that passes here is guaranteed to pass there too.
+  // Length/count limits only; the non-empty-sections check above is this
+  // script's own, since an EMPTY but otherwise valid week is a legitimate
+  // admin-editor state that just isn't a legitimate thing to publish.
+  const validated = malvernFcContentSchema.safeParse({
+    weekLabel: input.weekLabel ?? null,
+    notes: input.notes ?? null,
+    sections: input.sections,
+  });
+  if (!validated.success) {
+    console.error("Invalid session JSON:", validated.error.message);
     process.exit(1);
   }
 

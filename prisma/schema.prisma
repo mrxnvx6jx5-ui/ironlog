@@ -307,13 +307,15 @@ model TrainingFeedback {
   @@index([workoutLogId])
 }
 
-// A single shared, read-only training session — not owned by any one user,
-// unlike every other model in this file. Malvern FC is a group Hamish trains
-// with in person; the content is the same for everyone who opens it, and
-// nobody logs sets against it (see the dropdown's "Malvern FC" entry and
-// /malvern-fc). Always exactly one row, at the fixed id "current" — there is
-// no history of past weeks, because publishing a new week overwrites this
-// one rather than appending to a list nobody asked to see.
+// A single shared, free-text brief — not owned by any one user, unlike
+// everything else in this file. Malvern FC is a group Hamish trains with in
+// person; the content is the same for everyone who reads it (see the
+// dropdown's "Malvern FC" entry and /malvern-fc). This is the read-only
+// overview only — LOGGING it goes through a real, separate Session/Exercise
+// structure under the shared Program (Program.isShared), not this table.
+// Always exactly one row, at the fixed id "current" — there is no history
+// of past weeks, because publishing a new week overwrites this one rather
+// than appending to a list nobody asked to see.
 model MalvernFcSession {
   id        String   @id @default("current")
   weekLabel String?
@@ -327,6 +329,20 @@ model MalvernFcSession {
   // both set this explicitly on every save instead.
   updatedAt DateTime @default(now())
   createdAt DateTime @default(now())
+}
+
+// Append-only versioned config for the Malvern FC weekly-generation
+// workflow — equipment, constraints, programming principles. Every save is
+// a NEW row; current rules = highest `version`. Never UPDATE or DELETE a
+// row (see src/lib/malvern-fc-rules.ts and prisma/migrations/add_malvern_fc_rules.sql).
+// Documentation only, like every other model here — written through the
+// Supabase client, never Prisma Client.
+model MalvernFcRule {
+  id        String   @id @default(uuid())
+  version   Int      @unique
+  config    Json
+  createdAt DateTime @default(now())
+  createdBy String
 }
 
 model GenerationLog {

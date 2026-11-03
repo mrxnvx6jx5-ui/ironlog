@@ -16,6 +16,8 @@
  *   script rather than edited in place; see that file for why.
  */
 
+import { z } from "zod";
+
 /**
  * The one shared Program and Session every signed-in athlete can log
  * against. Fixed ids rather than looked up by name, so every caller — the
@@ -52,6 +54,33 @@ export const EMPTY_MALVERN_FC: MalvernFcContent = {
   sections: [],
   updatedAt: null,
 };
+
+/**
+ * THE validator for a published week — the one schema every writer of a
+ * session JSON imports, rather than each keeping its own copy of these
+ * limits. Three call sites: the admin PUT route, the publish script's
+ * input check, and scripts/malvern-fc/validate-session.ts's deterministic
+ * gate on whatever the generation workflow produced.
+ *
+ * (Not the same thing as malvernFcRulesConfigSchema in
+ * malvern-fc-rules.ts — that validates the STANDING RULES a generation run
+ * is given; this validates the WEEK it produces.)
+ */
+export const malvernFcExerciseSchema = z.object({
+  name: z.string().max(100),
+  sets: z.string().max(20).default(""),
+  reps: z.string().max(40).default(""),
+  notes: z.string().max(300).default(""),
+});
+export const malvernFcSectionSchema = z.object({
+  name: z.string().max(60),
+  exercises: z.array(malvernFcExerciseSchema).max(20),
+});
+export const malvernFcContentSchema = z.object({
+  weekLabel: z.string().max(80).nullable(),
+  notes: z.string().max(2000).nullable(),
+  sections: z.array(malvernFcSectionSchema).max(12),
+});
 
 /**
  * Whether a local calendar day is Malvern FC's fixed weekly slot — Tuesday

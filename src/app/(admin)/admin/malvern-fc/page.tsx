@@ -104,7 +104,10 @@ export default function AdminMalvernFcPage() {
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>
             Malvern FC
           </h1>
-          <Link href="/admin" style={{ fontSize: "var(--text-label-size)" }}>Admin console</Link>
+          <div style={{ display: "flex", gap: "12px", alignItems: "baseline" }}>
+            <Link href="/admin/malvern-fc/rules" style={{ fontSize: "var(--text-label-size)" }}>Generation rules</Link>
+            <Link href="/admin" style={{ fontSize: "var(--text-label-size)" }}>Admin console</Link>
+          </div>
         </div>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--space-4)" }}>
           What every signed-in athlete sees on the Malvern FC page right now. Saving replaces it immediately — there&rsquo;s no draft or history.
