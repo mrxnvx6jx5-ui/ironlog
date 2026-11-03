@@ -135,8 +135,15 @@ jobs:
           # the action does NOT stop Claude committing/pushing by default,
           # so git/gh mutation commands are explicitly denied rather than
           # assumed absent.
-          ALLOWED="Read(sessions/malvern-fc/*),Write(sessions/malvern-fc/*.json),Bash(npx tsx scripts/malvern-fc/validate-session.ts:*),Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*),Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"
-          DISALLOWED="Bash(git commit:*),Bash(git push:*),Bash(git add:*),Bash(gh:*)"
+          #
+          # claude_args is re-tokenised downstream by splitting on
+          # whitespace (an array-type flag like --allowedTools greedily
+          # consumes every following token up to the next --flag) — each
+          # pattern MUST be its own quoted token, not a comma-joined string,
+          # or any pattern containing a space (every Bash(...) one does)
+          # gets torn apart mid-pattern and silently denied at runtime.
+          ALLOWED='"Read(sessions/malvern-fc/*)" "Write(sessions/malvern-fc/*.json)" "Bash(npx tsx scripts/malvern-fc/validate-session.ts:*)" "Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*)" "Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"'
+          DISALLOWED='"Bash(git commit:*)" "Bash(git push:*)" "Bash(git add:*)" "Bash(gh:*)"'
           echo "args=--model $MODEL --max-turns $MAX_TURNS --allowedTools $ALLOWED --disallowedTools $DISALLOWED" >> "$GITHUB_OUTPUT"
 
       - name: Generate with Claude Code
@@ -154,11 +161,18 @@ jobs:
           SESSION="sessions/malvern-fc/${{ steps.date.outputs.date }}.json"
           STATIONS="sessions/malvern-fc/${{ steps.date.outputs.date }}.stations.json"
           FAILURES=""
-          npx tsx scripts/malvern-fc/validate-session.ts "$SESSION" || FAILURES="$FAILURES\n- Session schema check failed."
-          npx tsx scripts/malvern-fc/validate-stations.ts "$SESSION" "$STATIONS" || FAILURES="$FAILURES\n- Equipment-clash check failed."
-          npx tsx scripts/malvern-fc/check-repeats.ts "$SESSION" || FAILURES="$FAILURES\n- Repeated an exercise from the recent window."
+          npx tsx scripts/malvern-fc/validate-session.ts "$SESSION" || FAILURES="$FAILURES
+          - Session schema check failed."
+          npx tsx scripts/malvern-fc/validate-stations.ts "$SESSION" "$STATIONS" || FAILURES="$FAILURES
+          - Equipment-clash check failed."
+          npx tsx scripts/malvern-fc/check-repeats.ts "$SESSION" || FAILURES="$FAILURES
+          - Repeated an exercise from the recent window."
           if [ -n "$FAILURES" ]; then
-            echo -e "failures=$FAILURES" >> "$GITHUB_OUTPUT"
+            {
+              echo "failures<<MALVERN_FAILURES_EOF_4c8e1a"
+              echo "$FAILURES"
+              echo "MALVERN_FAILURES_EOF_4c8e1a"
+            } >> "$GITHUB_OUTPUT"
             exit 1
           fi
 
