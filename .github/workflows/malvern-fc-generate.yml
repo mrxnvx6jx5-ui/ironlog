@@ -129,12 +129,13 @@ jobs:
         run: |
           MODEL=$(node -pe "require('./.malvern/rules.json').model")
           MAX_TURNS=$(node -pe "require('./.malvern/rules.json').maxTurns")
-          # Write is scoped to sessions/malvern-fc/*.json, which covers both
-          # the published session and the .stations.json sidecar in one
-          # glob. Bash is allowed ONLY for the three exact validators —
-          # the action does NOT stop Claude committing/pushing by default,
-          # so git/gh mutation commands are explicitly denied rather than
-          # assumed absent.
+          # File-editing permission (covering the Write tool) is scoped to
+          # sessions/malvern-fc/*.json, which covers both the published
+          # session and the .stations.json sidecar in one glob. Bash is
+          # allowed ONLY for the three exact validators — the action does
+          # NOT stop Claude committing/pushing by default, so git/gh
+          # mutation commands are explicitly denied rather than assumed
+          # absent.
           #
           # claude_args is re-tokenised downstream by splitting on
           # whitespace (an array-type flag like --allowedTools greedily
@@ -143,14 +144,14 @@ jobs:
           # or any pattern containing a space (every Bash(...) one does)
           # gets torn apart mid-pattern and silently denied at runtime.
           #
-          # Read/Write patterns use a leading **/ because Claude calls
-          # Write with an absolute path (/home/runner/work/<repo>/<repo>/
-          # sessions/...), not a relative one — a bare "sessions/malvern-fc/*"
-          # pattern never matches it, Write gets silently denied every
-          # time, and Claude burns its whole turn budget stuck in a
-          # deny-then-mkdir-then-retry loop without ever writing the file
-          # (confirmed via show_full_output on two live runs).
-          ALLOWED='"Read(**/sessions/malvern-fc/*)" "Write(**/sessions/malvern-fc/*.json)" "Bash(npx tsx scripts/malvern-fc/validate-session.ts:*)" "Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*)" "Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"'
+          # There is no "Write(path)" rule — every file-editing tool,
+          # Write included, is governed by Edit(path) rules (confirmed via
+          # a local claude -p test: a Write(...) rule errors with "is not
+          # matched by file permission checks — use Edit(...) instead").
+          # Using Write(...) here silently denied every write on two live
+          # runs — Claude burned its whole turn budget stuck in a
+          # deny-then-mkdir-then-retry loop without ever writing the file.
+          ALLOWED='"Read(sessions/malvern-fc/*)" "Edit(sessions/malvern-fc/*.json)" "Bash(npx tsx scripts/malvern-fc/validate-session.ts:*)" "Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*)" "Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"'
           DISALLOWED='"Bash(git commit:*)" "Bash(git push:*)" "Bash(git add:*)" "Bash(gh:*)"'
           echo "args=--model $MODEL --max-turns $MAX_TURNS --allowedTools $ALLOWED --disallowedTools $DISALLOWED" >> "$GITHUB_OUTPUT"
 
