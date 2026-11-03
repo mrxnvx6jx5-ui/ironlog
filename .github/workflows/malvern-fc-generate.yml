@@ -142,7 +142,15 @@ jobs:
           # pattern MUST be its own quoted token, not a comma-joined string,
           # or any pattern containing a space (every Bash(...) one does)
           # gets torn apart mid-pattern and silently denied at runtime.
-          ALLOWED='"Read(sessions/malvern-fc/*)" "Write(sessions/malvern-fc/*.json)" "Bash(npx tsx scripts/malvern-fc/validate-session.ts:*)" "Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*)" "Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"'
+          #
+          # Read/Write patterns use a leading **/ because Claude calls
+          # Write with an absolute path (/home/runner/work/<repo>/<repo>/
+          # sessions/...), not a relative one — a bare "sessions/malvern-fc/*"
+          # pattern never matches it, Write gets silently denied every
+          # time, and Claude burns its whole turn budget stuck in a
+          # deny-then-mkdir-then-retry loop without ever writing the file
+          # (confirmed via show_full_output on two live runs).
+          ALLOWED='"Read(**/sessions/malvern-fc/*)" "Write(**/sessions/malvern-fc/*.json)" "Bash(npx tsx scripts/malvern-fc/validate-session.ts:*)" "Bash(npx tsx scripts/malvern-fc/validate-stations.ts:*)" "Bash(npx tsx scripts/malvern-fc/check-repeats.ts:*)"'
           DISALLOWED='"Bash(git commit:*)" "Bash(git push:*)" "Bash(git add:*)" "Bash(gh:*)"'
           echo "args=--model $MODEL --max-turns $MAX_TURNS --allowedTools $ALLOWED --disallowedTools $DISALLOWED" >> "$GITHUB_OUTPUT"
 
