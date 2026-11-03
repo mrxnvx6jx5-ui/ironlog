@@ -109,6 +109,26 @@ describe("GET /api/sessions/[id]", () => {
     expect(body.exercises.map((e) => e.id)).toEqual(["e1"]);
   });
 
+  it("lets any signed-in athlete read a shared session that isn't theirs", async () => {
+    db = createDbMock({
+      Session: {
+        data: session({ programId: "malvern-program", program: { userId: "user_someone_else", isShared: true } }),
+      },
+    });
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(await readJson(res)).toMatchObject({ id: "session-1" });
+  });
+
+  it("still refuses a non-shared program that isn't theirs", async () => {
+    db = createDbMock({
+      Session: {
+        data: session({ programId: "p1", program: { userId: "user_someone_else", isShared: false } }),
+      },
+    });
+    expect((await call()).status).toBe(404);
+  });
+
   it("still requires a signed-in athlete", async () => {
     currentUserId = null;
     db = createDbMock({ Session: { data: session({ userId: TEST_USER_ID }) } });

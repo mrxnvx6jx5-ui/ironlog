@@ -1,14 +1,30 @@
 /**
- * The shared Malvern FC session — the shape both the member-facing read-only
- * page and the admin editor agree on.
+ * Malvern FC — a group Hamish trains with in person, published weekly (by
+ * Hamish, or by asking Claude Code to push it — see
+ * scripts/publish-malvern-fc.ts). Two things live side by side:
  *
- * Unlike everything else in this app, this content belongs to no one user:
- * it's a group Hamish trains with in person, published weekly (by Hamish, or
- * by asking Claude Code to push it — see scripts/publish-malvern-fc.ts), and
- * every signed-in athlete sees the exact same thing. There is no logging
- * against it and no per-user history — see MalvernFcSession in
- * prisma/schema.prisma for why that keeps this to one row.
+ * - `MalvernFcSession`: the rich, free-text weekly brief shown on the
+ *   dedicated /malvern-fc page — notes, station descriptions, changeover
+ *   timing. One row, no per-user anything, same for every athlete who reads
+ *   it. The types and helpers below are for this half.
+ * - A REAL, shared `Session` (and its `Program`, `WorkoutSection` and
+ *   `Exercise` rows) at the fixed ids below, so logging it goes through the
+ *   exact same /log flow, timers (RoundTimer for `interval`, AmrapTimer for
+ *   `amrap`) and history/PBs as any personal session — see
+ *   `Program.isShared` in prisma/schema.prisma for how ownership is relaxed
+ *   for it specifically. This half is rebuilt fresh each week by the publish
+ *   script rather than edited in place; see that file for why.
  */
+
+/**
+ * The one shared Program and Session every signed-in athlete can log
+ * against. Fixed ids rather than looked up by name, so every caller — the
+ * publish script, the calendar markers, the dedicated page's "Start"
+ * button — points at the same row without a round trip to find it, the same
+ * way MalvernFcSession itself uses the fixed id "current".
+ */
+export const MALVERN_FC_PROGRAM_ID = "eb4c99e2-f415-498a-b695-54e4ae63ddca";
+export const MALVERN_FC_SESSION_ID = "15b60966-5a06-49e7-8ebb-b5754ad54dea";
 
 export type MalvernFcExercise = {
   name: string;

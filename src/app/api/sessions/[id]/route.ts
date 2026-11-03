@@ -9,11 +9,15 @@ import { authedRoute, badRequest } from "@/lib/api-route";
  * (`Session.programId -> Program.userId`). Both are checked — the service-role
  * client bypasses RLS, so fetching by id alone let any signed-in user read any
  * session, and every exercise in it, by id.
+ *
+ * One standing exception: a session whose program has `isShared = true`
+ * (Malvern FC — see src/lib/malvern-fc.ts and assertSessionOwner's own
+ * doc-comment) is readable by every signed-in athlete, not just its owner.
  */
 export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) => {
   const { data: session, error } = await db
     .from("Session")
-    .select(`*, program:Program(userId), sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category, equipment, muscleGroup))`)
+    .select(`*, program:Program(userId, isShared), sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category, equipment, muscleGroup))`)
     .eq("id", params.id)
     .single();
 
@@ -21,11 +25,11 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) =>
 
   const row = session as {
     userId?: string | null;
-    program?: { userId?: string | null } | null;
+    program?: { userId?: string | null; isShared?: boolean } | null;
     exercises?: Array<{ ephemeral?: boolean }>;
   };
 
-  if (row.userId !== userId && row.program?.userId !== userId) {
+  if (row.userId !== userId && row.program?.userId !== userId && !row.program?.isShared) {
     // 404 rather than 403 — a wrong-owner request shouldn't confirm the id exists.
     return badRequest("Session not found", 404);
   }

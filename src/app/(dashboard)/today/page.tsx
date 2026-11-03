@@ -6,7 +6,7 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
-import { isMalvernFcDay } from "@/lib/malvern-fc";
+import { isMalvernFcDay, MALVERN_FC_SESSION_ID } from "@/lib/malvern-fc";
 
 type Scheduled = {
   id: string; date: string; sessionId: string; sessionName: string;
@@ -84,7 +84,10 @@ export default function TodayPage() {
               <div style={eyebrow}>THIS EVENING</div>
               <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--color-text-primary)", marginTop: "var(--space-1)" }}>Malvern FC</div>
             </div>
-            <Button variant="outline" size="sm" onClick={() => router.push("/malvern-fc")}>View session</Button>
+            <div style={{ display: "flex", gap: "var(--space-2)" }}>
+              <Button variant="ghost" size="sm" onClick={() => router.push("/malvern-fc")}>View</Button>
+              <Button variant="primary" size="sm" onClick={() => router.push(`/log?sessionId=${MALVERN_FC_SESSION_ID}`)}>Start</Button>
+            </div>
           </Card>
         )}
 

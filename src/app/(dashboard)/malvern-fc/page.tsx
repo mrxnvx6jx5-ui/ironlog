@@ -3,16 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
-import { Card } from "@/components/ds";
+import { Button, Card } from "@/components/ds";
 import { eyebrow, muted, sectionEyebrow } from "@/components/ds/text";
-import { EMPTY_MALVERN_FC, type MalvernFcContent } from "@/lib/malvern-fc";
+import { EMPTY_MALVERN_FC, MALVERN_FC_SESSION_ID, type MalvernFcContent } from "@/lib/malvern-fc";
 
 /**
- * Malvern FC — the one shared, read-only session every signed-in athlete
- * sees the same copy of. No logging, no personal history: see
- * lib/malvern-fc.ts for why. Published weekly by Hamish, often by asking
- * Claude Code to push it (scripts/publish-malvern-fc.ts) rather than typing
- * it into the admin editor by hand.
+ * Malvern FC — the weekly brief every signed-in athlete sees the same copy
+ * of. This page is the read-only overview (notes, station descriptions,
+ * changeover timing); logging it goes through the REAL shared session at
+ * MALVERN_FC_SESSION_ID via the normal /log flow — same timers, same
+ * history — see lib/malvern-fc.ts. Published weekly by Hamish, often by
+ * asking Claude Code to push it (scripts/publish-malvern-fc.ts) rather than
+ * typing it into the admin editor by hand.
  */
 export default function MalvernFcPage() {
   const router = useRouter();
@@ -49,6 +51,17 @@ export default function MalvernFcPage() {
           {content.weekLabel || "This week"}
         </h1>
         {updatedLabel && <div style={{ ...eyebrow, marginTop: "6px" }}>PUBLISHED {updatedLabel.toUpperCase()}</div>}
+
+        {!loading && !error && content.sections.length > 0 && (
+          <Button
+            variant="primary"
+            size="sm"
+            style={{ marginTop: "var(--space-3)" }}
+            onClick={() => router.push(`/log?sessionId=${MALVERN_FC_SESSION_ID}`)}
+          >
+            Start logging
+          </Button>
+        )}
 
         {loading ? (
           <p style={{ ...muted, marginTop: "var(--space-3)" }}>Loading…</p>

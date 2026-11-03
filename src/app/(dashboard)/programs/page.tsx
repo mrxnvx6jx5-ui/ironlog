@@ -7,7 +7,7 @@ import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 import { activeWeekFocus } from "@/lib/programs/week-focus";
-import { isMalvernFcDay } from "@/lib/malvern-fc";
+import { isMalvernFcDay, MALVERN_FC_SESSION_ID } from "@/lib/malvern-fc";
 import { eyebrow, muted } from "@/components/ds/text";
 
 type Scheduled = {
@@ -301,16 +301,22 @@ export default function CalendarPage() {
 
                     {/* Fixed weekly slot, not a ScheduledSession — same for
                         every user, so it's computed from the day of week
-                        rather than joined off anything per-user. Read-only:
-                        no move/remove, it's not this user's to take off the
-                        calendar. */}
+                        rather than joined off anything per-user. No
+                        move/remove (it's not this user's to take off the
+                        calendar), but Start IS real: it logs against the
+                        one shared Session every athlete can log against
+                        (Program.isShared) — same /log flow, same timers,
+                        same history as any personal session. */}
                     {isMalvernFcDay(d) && (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--space-2) var(--gap-inline)", marginBottom: "6px", gap: "var(--space-2)" }}>
                         <button type="button" onClick={() => router.push("/malvern-fc")} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0, minWidth: 0 }}>
                           <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>Malvern FC</div>
                           <div style={eyebrow}>EVENING</div>
                         </button>
-                        <MiniBtn onClick={() => router.push("/malvern-fc")} title="See this week's session">VIEW</MiniBtn>
+                        <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                          <MiniBtn onClick={() => router.push("/malvern-fc")} title="See this week's session">VIEW</MiniBtn>
+                          <MiniBtn onClick={() => router.push(`/log?sessionId=${MALVERN_FC_SESSION_ID}`)} title="Log this session">START</MiniBtn>
+                        </div>
                       </div>
                     )}
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authedRoute, parseBody, serverError } from "@/lib/api-route";
+import { assertSessionOwner } from "@/lib/api-session";
 
 const logSchema = z.object({
   sessionId: z.string().uuid(),
@@ -21,10 +22,22 @@ const logSchema = z.object({
   })),
 });
 
-/** Record a completed workout and its sets. */
+/**
+ * Record a completed workout and its sets.
+ *
+ * Ownership used to go unchecked here entirely — any signed-in athlete could
+ * log against any `sessionId`, since the service-role client bypasses RLS
+ * and nothing stood between this insert and someone else's session. Fixed by
+ * reusing the same `assertSessionOwner` every other write-to-a-session route
+ * goes through — which also makes Malvern FC's shared session loggable by
+ * everyone, since that's the one case it allows past ownership.
+ */
 export const POST = authedRoute(async ({ userId, db, request }) => {
   const body = await parseBody(request, logSchema);
   if (!body.ok) return body.response;
+
+  const owns = await assertSessionOwner(db, body.data.sessionId, userId);
+  if (!owns.ok) return owns.response;
 
   const { data: workoutLog, error: logError } = await db
     .from("WorkoutLog")

@@ -70,6 +70,12 @@ model Program {
   isActive    Boolean   @default(false)
   isArchived  Boolean   @default(false)
   completedAt DateTime?
+  // True for exactly one program: Malvern FC (see src/lib/malvern-fc.ts). Its
+  // `userId` is still required and points at a real account (whoever
+  // publishes it), but ownership checks treat EVERY signed-in athlete as
+  // allowed to read and log against its sessions, not just that one user —
+  // see assertSessionOwner and the inline check in GET /api/sessions/[id].
+  isShared    Boolean   @default(false)
   /// Per-week focus declared by the generator: [{ week, focus, detail }].
   /// Nullable on purpose — programs accepted before this shipped derive their
   /// focus from the progression text instead (lib/programs/week-focus.ts).
