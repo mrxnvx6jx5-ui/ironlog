@@ -1,19 +1,23 @@
 name: Malvern FC — weekly prompt
 
-# Opens the Monday-night "how many athletes, what's the focus" issue that
-# kicks off generation. GitHub Actions cron is always UTC, and
-# Australia/Melbourne crosses a DST boundary, so no single cron expression
-# is correct year-round — the cron window below covers both AEDT and AEST
-# for 19:00 local, and the job itself checks the actual local hour and
-# no-ops outside it.
-
+# Opens the Monday "how many athletes, what's the focus" issue that kicks
+# off generation. GitHub's schedule trigger is NOT reliably timely — in
+# practice it has fired 7-10 hours into the 08:00-11:00 UTC Monday window
+# below (observed: 17:40Z and 18:00Z instead of 08-11Z). An earlier version
+# of this job tried to pin the open to exactly 19:00 Melbourne local time
+# and skip otherwise, but that guard made the job a permanent no-op: by the
+# time the delayed trigger actually ran, Melbourne local time had already
+# rolled past 19:00 into the small hours of Tuesday, so it skipped every
+# single week. See the two workflow_dispatch-created issues (#99, #106) —
+# both had to be opened by hand because the cron never actually fired one.
+#
+# Fix: don't gate on local wall-clock time at all. Anchor the issue's date
+# on the most recent UTC Monday (stable even when the trigger lands hours
+# late, since the delay has stayed within the same UTC Monday so far) and
+# let the existing "already open for this date" dedupe absorb the fact
+# that the 08-11 UTC cron window can fire this job more than once.
 on:
   schedule:
-    # 08:00-11:00 UTC Monday — 19:00 Melbourne is 08:00 UTC in AEDT
-    # (UTC+11, roughly Oct-Apr) and 09:00 UTC in AEST (UTC+10, roughly
-    # Apr-Oct). The extra hours either side are margin; the local-time
-    # check below means only one of these four firings actually opens
-    # anything.
     - cron: "0 8-11 * * 1"
   workflow_dispatch:
 
@@ -29,24 +33,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check Melbourne local time
+      - name: Determine this week's Monday (UTC)
         id: when
         run: |
           OUTPUT=$(node -e '
             const now = new Date();
-            const hour = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", hour12: false }).format(now);
-            const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" }).format(now);
-            console.log(`${hour} ${date}`);
+            const day = now.getUTCDay();
+            const sinceMonday = day === 0 ? 6 : day - 1;
+            const monday = new Date(now);
+            monday.setUTCDate(now.getUTCDate() - sinceMonday);
+            console.log(monday.toISOString().slice(0, 10));
           ')
-          echo "hour=$(echo "$OUTPUT" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
-          echo "date=$(echo "$OUTPUT" | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-
-      - name: Skip outside the 19:00 Melbourne window
-        if: github.event_name == 'schedule' && steps.when.outputs.hour != '19'
-        run: echo "Not 19:00 in Melbourne right now (it's ${{ steps.when.outputs.hour }}:00) — skipping." && exit 0
+          echo "date=$OUTPUT" >> "$GITHUB_OUTPUT"
 
       - name: Check for an already-open issue for this date
-        if: github.event_name != 'schedule' || steps.when.outputs.hour == '19'
         id: existing
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -56,7 +56,7 @@ jobs:
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
 
       - name: Open the issue
-        if: (github.event_name != 'schedule' || steps.when.outputs.hour == '19') && steps.existing.outputs.count == '0'
+        if: steps.existing.outputs.count == '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
