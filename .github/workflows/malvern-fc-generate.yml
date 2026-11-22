@@ -30,6 +30,14 @@ permissions:
   pull-requests: write
   issues: write
   id-token: write
+  # The pushed branch forks from main, whose history can contain commits
+  # that touched .github/workflows/* (e.g. a human editing this workflow
+  # itself). GitHub blocks a GITHUB_TOKEN push of ANY new branch ref whose
+  # history includes a workflow-file change — even one already merged to
+  # main — unless the token has this permission, regardless of whether the
+  # job's own commit (always just sessions/malvern-fc/*.json) touches
+  # workflow files. Confirmed failure: run 45074361975.
+  workflows: write
 
 jobs:
   generate:
