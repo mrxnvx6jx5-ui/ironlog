@@ -30,14 +30,6 @@ permissions:
   pull-requests: write
   issues: write
   id-token: write
-  # The pushed branch forks from main, whose history can contain commits
-  # that touched .github/workflows/* (e.g. a human editing this workflow
-  # itself). GitHub blocks a GITHUB_TOKEN push of ANY new branch ref whose
-  # history includes a workflow-file change — even one already merged to
-  # main — unless the token has this permission, regardless of whether the
-  # job's own commit (always just sessions/malvern-fc/*.json) touches
-  # workflow files. Confirmed failure: run 45074361975.
-  workflows: write
 
 jobs:
   generate:
@@ -53,6 +45,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # actions/checkout defaults to fetch-depth 1 (a single shallow
+          # commit with no recorded parent). Pushing a brand-new branch
+          # from that shallow tip makes its lone commit look, to GitHub's
+          # workflow-file safeguard, like a parentless/orphan commit that
+          # "introduces" every file in the tree — including unchanged
+          # .github/workflows/*.yml files — which trips "refusing to allow
+          # a GitHub App to create or update workflow ... without
+          # workflows permission" even though the job's own commit only
+          # ever touches sessions/malvern-fc/*.json. Full history fixes
+          # the parent chain so the diff is scoped correctly. Confirmed
+          # failure: run 45074361975.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
