@@ -63,6 +63,7 @@ jobs:
           gh issue create --repo "${{ github.repository }}" \
             --title "Malvern FC — ${{ steps.when.outputs.date }}" \
             --label malvern-fc \
+            --assignee "${{ github.repository_owner }}" \
             --body "How many athletes this week, and what's the focus?
 
           Reply with the count first, e.g. \`3, lower body focus\`.
