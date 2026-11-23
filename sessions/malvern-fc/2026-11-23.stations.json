@@ -1,0 +1,460 @@
+{
+  "blocks": [
+    {
+      "section": "Warm-up (together, ~6 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Jog on the spot and shoulder roll",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Jog on the spot and shoulder roll",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Jog on the spot and shoulder roll",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "World's greatest stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "World's greatest stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "World's greatest stretch",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Glute bridge",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Glute bridge",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Glute bridge",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 4,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Banded shoulder pass-through",
+              "equipment": [
+                "bands-free"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Banded shoulder pass-through",
+              "equipment": [
+                "bands-free"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Banded shoulder pass-through",
+              "equipment": [
+                "bands-free"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block A - strength (3 stations, 2 sets each)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Barbell rack pull",
+              "equipment": [
+                "jhooks"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Dumbbell floor press",
+              "equipment": [
+                "dumbbells"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Dumbbell goblet squat",
+              "equipment": [
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "C",
+              "exercise": "Barbell rack pull",
+              "equipment": [
+                "jhooks"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Dumbbell floor press",
+              "equipment": [
+                "dumbbells"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Dumbbell goblet squat",
+              "equipment": [
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            {
+              "athlete": "B",
+              "exercise": "Barbell rack pull",
+              "equipment": [
+                "jhooks"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Dumbbell floor press",
+              "equipment": [
+                "dumbbells"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Dumbbell goblet squat",
+              "equipment": [
+                "dumbbells"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block B - strength (3 stations, 2 sets each)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Neutral-grip pull-up",
+              "equipment": [
+                "pullup"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Landmine single-arm press",
+              "equipment": [
+                "landmine"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Chest-supported dumbbell row",
+              "equipment": [
+                "incline",
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "C",
+              "exercise": "Neutral-grip pull-up",
+              "equipment": [
+                "pullup"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Landmine single-arm press",
+              "equipment": [
+                "landmine"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Chest-supported dumbbell row",
+              "equipment": [
+                "incline",
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            {
+              "athlete": "B",
+              "exercise": "Neutral-grip pull-up",
+              "equipment": [
+                "pullup"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Landmine single-arm press",
+              "equipment": [
+                "landmine"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Chest-supported dumbbell row",
+              "equipment": [
+                "incline",
+                "dumbbells"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Block C - conditioning (3 stations, 1 round)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Rower - 2 minutes strong",
+              "equipment": [
+                "rower"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Exercise bike - 2 minutes strong",
+              "equipment": [
+                "bike"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Dumbbell step-up to the box",
+              "equipment": [
+                "box",
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "C",
+              "exercise": "Rower - 2 minutes strong",
+              "equipment": [
+                "rower"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Exercise bike - 2 minutes strong",
+              "equipment": [
+                "bike"
+              ]
+            },
+            {
+              "athlete": "B",
+              "exercise": "Dumbbell step-up to the box",
+              "equipment": [
+                "box",
+                "dumbbells"
+              ]
+            }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            {
+              "athlete": "B",
+              "exercise": "Rower - 2 minutes strong",
+              "equipment": [
+                "rower"
+              ]
+            },
+            {
+              "athlete": "C",
+              "exercise": "Exercise bike - 2 minutes strong",
+              "equipment": [
+                "bike"
+              ]
+            },
+            {
+              "athlete": "A",
+              "exercise": "Dumbbell step-up to the box",
+              "equipment": [
+                "box",
+                "dumbbells"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Core finisher (together, ~4 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Hollow hold",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Hollow hold",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Hollow hold",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Bird dog",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Bird dog",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Bird dog",
+              "equipment": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "Cool-down (~4 min)",
+      "slots": [
+        {
+          "slot": 1,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Slow walk to finish",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Slow walk to finish",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Slow walk to finish",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 2,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Half-kneeling hip flexor stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Half-kneeling hip flexor stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Half-kneeling hip flexor stretch",
+              "equipment": []
+            }
+          ]
+        },
+        {
+          "slot": 3,
+          "assignments": [
+            {
+              "athlete": "A",
+              "exercise": "Overhead triceps and lat stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "B",
+              "exercise": "Overhead triceps and lat stretch",
+              "equipment": []
+            },
+            {
+              "athlete": "C",
+              "exercise": "Overhead triceps and lat stretch",
+              "equipment": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "weekLabel": "Week of 23 November 2026",
+  "notes": "Whole-body strength, three athletes, about 46 minutes start to finish. Bring water and a towel; we start together on the warm-up beside the rack.\n\nHow the blocks run: three stations, one athlete each, everyone works at the same time and rotates together. In Blocks A and B you do two sets at your station with about 75 seconds between them, then swap. That way each person gets two sets of all three lifts per block. Block C is one round each of rower, bike and step-ups.\n\nStarting stations: A on the rack pull, B on the floor press, C on the goblet squat. The same order carries into Block B - A on the pull-up bar, B on the landmine, C on the chest-supported row.\n\nLoad: nothing near a limit. Finish every set feeling like two more reps were there. The rack pull is the heavy lift of the day. The goblet squat is capped by the 25 kg dumbbells, so slow the lowering to about three seconds instead of chasing weight.\n\nBalance: two presses (floor press, landmine press) against two pulls (pull-up, chest-supported row), so the upper body is even this week. One hinge (rack pull) and one squat (goblet squat), with the step-ups covering single-leg work.\n\nRower and bike numbers do not compare with each other - don't read the other person's screen. Pace each against your own effort: strong but repeatable for the full two minutes, not a sprint that dies at 60 seconds.\n\nIf only two turn up: run each block with two stations and leave the third out, or pick it up as a bonus set at the end of the block. Rest stays the same. If a fourth arrives: add the Hyper Pro hamstring curl as a fourth station in Block A and the Hyper Pro leg extension in Block B - the machine is free in both. Don't add a fourth station in Block C; the rower, bike and box are one each, so the fourth person rests that rotation and leads off the core work.",
+  "sections": [
+    {
+      "name": "Warm-up (together, ~6 min)",
+      "exercises": [
+        {
+          "name": "Jog on the spot and shoulder roll",
+          "sets": "1",
+          "reps": "2 min",
+          "notes": "All three together. Start at a walk on the spot, build to an easy jog, roll the shoulders both ways. Warm and breathing, not tired."
+        },
+        {
+          "name": "World's greatest stretch",
+          "sets": "1",
+          "reps": "4 each side",
+          "notes": "Long lunge, forearm to the floor inside the front foot, then open the top arm to the ceiling. Opens the hips and mid-back before the rack pull."
+        },
+        {
+          "name": "Glute bridge",
+          "sets": "2",
+          "reps": "12",
+          "notes": "On the floor, heels close, drive through the heels and squeeze the glutes at the top. Rib cage stays down. This is the rehearsal for the hinge."
+        },
+        {
+          "name": "Banded shoulder pass-through",
+          "sets": "2",
+          "reps": "10",
+          "notes": "Light handheld band each, wide grip, take it slowly overhead and behind, then back. Stop short of any pinch. Gets the shoulders ready to press and pull."
+        }
+      ]
+    },
+    {
+      "name": "Block A - strength (3 stations, 2 sets each)",
+      "exercises": [
+        {
+          "name": "Barbell rack pull",
+          "sets": "2",
+          "reps": "5-6",
+          "notes": "J-hooks set just below the knee. Push the hips back to the bar, flat back, stand tall and squeeze the glutes - no leaning back at the top. Heaviest lift today, but still two reps in reserve. 75s between the two sets, then rotate."
+        },
+        {
+          "name": "Dumbbell floor press",
+          "sets": "2",
+          "reps": "8-10",
+          "notes": "Lying on the floor, knees bent. Elbows at about 45 degrees to the body, triceps touch the floor each rep, then press. The floor sets the depth, so no overreaching at the bottom. 75s between sets."
+        },
+        {
+          "name": "Dumbbell goblet squat",
+          "sets": "2",
+          "reps": "12-15",
+          "notes": "One dumbbell at the chest, elbows tucked in. Three seconds down, sit between the feet, stand up normally. The weight is capped, so earn it with the slow lowering. 75s between sets."
+        }
+      ]
+    },
+    {
+      "name": "Block B - strength (3 stations, 2 sets each)",
+      "exercises": [
+        {
+          "name": "Neutral-grip pull-up",
+          "sets": "2",
+          "reps": "4-8",
+          "notes": "Palms facing each other if the bar allows it, otherwise a narrow overhand grip. Full hang at the bottom, chest to the bar. Short on reps? Do 5-second lowers from the top rather than kipping. 75s between sets."
+        },
+        {
+          "name": "Landmine single-arm press",
+          "sets": "2",
+          "reps": "8 each side",
+          "notes": "Stand square to the landmine, sleeve in one hand at the shoulder, press up and slightly forward. Ribs stay stacked over the hips - no leaning away from the press. 75s between sets."
+        },
+        {
+          "name": "Chest-supported dumbbell row",
+          "sets": "2",
+          "reps": "10-12",
+          "notes": "Incline bench at about 30 degrees, chest on the pad, a dumbbell in each hand. Pull the elbows past the ribs, pause, lower all the way. The bench takes the low back out of it. 75s between sets."
+        }
+      ]
+    },
+    {
+      "name": "Block C - conditioning (3 stations, 1 round)",
+      "exercises": [
+        {
+          "name": "Rower - 2 minutes strong",
+          "sets": "1",
+          "reps": "2 min",
+          "notes": "Legs first, then back, then arms; hands away smoothly on the return. Pick a pace you could hold for four minutes if you had to. 60s to recover and rotate."
+        },
+        {
+          "name": "Exercise bike - 2 minutes strong",
+          "sets": "1",
+          "reps": "2 min",
+          "notes": "Moderate resistance, steady high cadence, seated the whole way. Don't compare this screen with the rower. 60s to recover and rotate."
+        },
+        {
+          "name": "Dumbbell step-up to the box",
+          "sets": "1",
+          "reps": "2 min, alternate legs",
+          "notes": "A dumbbell in each hand, lighter than you think. Whole foot on the box, drive up through that leg without pushing off the back foot, step down under control. Swap legs each rep. 60s to recover and rotate."
+        }
+      ]
+    },
+    {
+      "name": "Core finisher (together, ~4 min)",
+      "exercises": [
+        {
+          "name": "Hollow hold",
+          "sets": "3",
+          "reps": "20s",
+          "notes": "Low back pressed flat into the floor, shoulders and heels just off it. If the back lifts, bend the knees or bring the arms to the sides. 30s rest between holds."
+        },
+        {
+          "name": "Bird dog",
+          "sets": "2",
+          "reps": "8 each side",
+          "notes": "On hands and knees, opposite arm and leg out long and level. Slow, no rocking through the hips. Pause a second at the end of each rep."
+        }
+      ]
+    },
+    {
+      "name": "Cool-down (~4 min)",
+      "exercises": [
+        {
+          "name": "Slow walk to finish",
+          "sets": "1",
+          "reps": "2 min",
+          "notes": "Walk it off and get the breathing back down before you stretch anything."
+        },
+        {
+          "name": "Half-kneeling hip flexor stretch",
+          "sets": "1",
+          "reps": "45s each side",
+          "notes": "Back knee down, tuck the tailbone under and squeeze that glute, then ease forward. You should feel it at the front of the hip, not in the knee."
+        },
+        {
+          "name": "Overhead triceps and lat stretch",
+          "sets": "1",
+          "reps": "30s each side",
+          "notes": "Hand behind the head, other hand pulls the elbow gently back and over. Keeps the shoulders and triceps happy after the presses and pull-ups."
+        }
+      ]
+    }
+  ]
+}
