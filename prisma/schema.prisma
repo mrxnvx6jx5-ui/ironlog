@@ -158,6 +158,10 @@ model WorkoutSection {
 
   session   Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   exercises Exercise[]
+
+  // Postgres does not index a foreign key for you (see the same note on
+  // Program.userId) — joined on every session/workout view.
+  @@index([sessionId])
 }
 
 // A session planned for a specific calendar day. No recurrence — each week is
