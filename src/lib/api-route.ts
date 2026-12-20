@@ -82,9 +82,20 @@ export async function parseBody<T>(
   return { ok: true, data: result.data };
 }
 
-/** A database failure the handler chose to surface rather than throw. */
+/**
+ * A database failure the handler chose to surface rather than throw.
+ *
+ * The real message is logged, never sent to the client. A Postgres/PostgREST
+ * error routinely names the table, column or constraint involved (e.g.
+ * `duplicate key value violates unique constraint "LibraryExercise_name_key"`)
+ * — schema detail an attacker probing this API has no business learning from
+ * a 500, and every one of the ~70 call sites across the routes was handing it
+ * over verbatim. Logged with the same "[api]" prefix authedRoute's own catch
+ * uses, so both paths show up together in the server logs.
+ */
 export function serverError(message: string): Response {
-  return NextResponse.json({ error: message }, { status: 500 });
+  console.error("[api] database error", message);
+  return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 }
 
 /** A rejected request — bad state, missing resource, failed precondition. */
