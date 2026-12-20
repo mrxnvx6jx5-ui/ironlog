@@ -7,13 +7,10 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, muted } from "@/components/ds/text";
+import { dateKey as dayKey } from "@/lib/programs/schedule";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 /** Sequential ramp through the warm neutrals into Ochre — no cool steps. */
 function heatColor(count: number): string {

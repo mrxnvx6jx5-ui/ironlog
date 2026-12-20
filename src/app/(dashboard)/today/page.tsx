@@ -7,6 +7,7 @@ import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
 import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 import { isMalvernFcDay, MALVERN_FC_SESSION_ID } from "@/lib/malvern-fc";
+import { dateKey } from "@/lib/programs/schedule";
 
 type Scheduled = {
   id: string; date: string; sessionId: string; sessionName: string;
@@ -20,10 +21,6 @@ type ProgramBreakRow = {
   id: string; programId: string; programName: string | null;
   startDate: string; endDate: string; reason: string | null; resumesOn: string;
 };
-
-function dateKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 /** "YYYY-MM-DD" -> "3 Jan", built from the parts rather than `new Date(key)`
  *  (which parses a bare date as UTC midnight — a day early west of Greenwich). */

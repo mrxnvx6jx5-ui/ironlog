@@ -7,6 +7,7 @@ import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, field as input, microLabel as miniLabel, muted } from "@/components/ds/text";
 import { describePrescription } from "@/lib/workout/duration";
+import { dateKey } from "@/lib/programs/schedule";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; durationSeconds?: number | null; distanceMeters?: number | null; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
@@ -17,8 +18,7 @@ type LibraryOption = { id: string; name: string; category: string | null; muscle
 /** Today as YYYY-MM-DD, for comparing against a break's range and for the
  *  date inputs' min attribute — a break can't be backdated. */
 function todayKey(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dateKey(new Date());
 }
 
 function formatBreakDate(key: string): string {

@@ -9,6 +9,7 @@ import WeekFocusBadge from "@/components/app/WeekFocusBadge";
 import { activeWeekFocus } from "@/lib/programs/week-focus";
 import { isMalvernFcDay, MALVERN_FC_SESSION_ID } from "@/lib/malvern-fc";
 import { eyebrow, muted } from "@/components/ds/text";
+import { dateKey } from "@/lib/programs/schedule";
 
 type Scheduled = {
   id: string; date: string; sessionId: string; sessionName: string;
@@ -21,10 +22,6 @@ type PickSession = { id: string; name: string; programName: string };
 type ProgramApi = { id: string; name: string; isActive: boolean; isArchived: boolean; sessions: { id: string; name: string }[] };
 
 const DAYNAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function dateKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 function startOfWeek(d: Date): Date {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const diff = (x.getDay() + 6) % 7; // days since Monday
