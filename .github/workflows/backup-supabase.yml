@@ -1,9 +1,12 @@
 name: Supabase backup (free-tier workaround)
 
 # Supabase's free tier has no automatic backups. This is the workaround:
-# pg_dump over the DIRECT connection (not the pooler — pg_dump needs
-# session-level features the pooler doesn't support), encrypted before it
-# ever touches disk outside the runner, committed to a dedicated `backups`
+# a logical, table-by-table backup over the REST API (scripts/backup-
+# supabase.ts — see its header for why this isn't pg_dump: the direct
+# connection is IPv6-only and GitHub-hosted runners have no IPv6 egress,
+# and the pooler connection rejects a raw libpq connection outright, both
+# confirmed empirically rather than assumed). Encrypted before it ever
+# touches disk outside the runner, committed to a dedicated `backups`
 # branch — never main — so it costs nothing beyond GitHub's own (free, for
 # a public repo) Actions minutes and git storage.
 #
@@ -36,7 +39,7 @@ permissions:
 
 jobs:
   backup:
-    name: Dump, encrypt, commit
+    name: Export, encrypt, commit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -46,38 +49,40 @@ jobs:
           # branch rather than only ever seeing main's shallow tip.
           fetch-depth: 0
 
-      - name: Install postgresql-client
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
 
-      - name: Dump the database
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Export every table
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
-          # Custom format: pg_dump's own zlib compression, and restorable
-          # with a single pg_restore rather than needing psql + a plain-SQL
-          # file. --no-owner/--no-privileges: this project's own role
-          # layout doesn't need to round-trip, and dropping them avoids a
-          # restore failing on a role that doesn't exist in whatever
-          # database it's restored into. --schema=public: every one of this
-          # app's own tables lives there (see prisma/schema.prisma — no
-          # custom schema is configured); without it pg_dump also pulls in
-          # Supabase-managed schemas (auth, graphql, pgbouncer, ...) that
-          # aren't this app's data and aren't restorable the same way.
-          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges --schema=public --file=backup.dump
-          ls -lh backup.dump
+          npx tsx scripts/backup-supabase.ts backup.json
+          ls -lh backup.json
 
-      - name: Encrypt the dump
+      - name: Encrypt the backup
         env:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
           openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
             -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
-            -in backup.dump -out backup.dump.enc
-          # The plaintext dump must never be the thing that gets committed —
+            -in backup.json -out backup.json.enc
+          # The plaintext export must never be the thing that gets committed —
           # removed the instant its encrypted copy exists, same job, same step.
-          rm -f backup.dump
+          rm -f backup.json
 
       - name: Commit the encrypted backup to the backups branch
         env:
@@ -97,8 +102,8 @@ jobs:
 
           mkdir -p backups
           STAMP="$(date -u +%Y%m%d-%H%M%S)"
-          mv backup.dump.enc "backups/ironlog-$STAMP.dump.enc"
-          git add "backups/ironlog-$STAMP.dump.enc"
+          mv backup.json.enc "backups/ironlog-$STAMP.json.enc"
+          git add "backups/ironlog-$STAMP.json.enc"
           git commit -m "Backup $STAMP"
 
           # Keep the branch bounded: only the 30 most recent backups stay in
@@ -119,5 +124,5 @@ jobs:
       - name: Summary
         run: |
           echo "### Supabase backup" >> "$GITHUB_STEP_SUMMARY"
-          echo "Encrypted dump committed to the \`backups\` branch." >> "$GITHUB_STEP_SUMMARY"
+          echo "Encrypted export committed to the \`backups\` branch." >> "$GITHUB_STEP_SUMMARY"
           echo "Restore with: \`scripts/restore-supabase-backup.sh\` (see that file for usage)." >> "$GITHUB_STEP_SUMMARY"
