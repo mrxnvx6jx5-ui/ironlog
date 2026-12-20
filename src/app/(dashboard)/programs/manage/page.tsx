@@ -10,8 +10,24 @@ import { describePrescription } from "@/lib/workout/duration";
 
 type Exercise = { id: string; name: string; sets: number; reps: string; durationSeconds?: number | null; distanceMeters?: number | null; loadTarget: number | null; restSeconds: number | null; order: number; };
 type Session = { id: string; name: string; dayOfWeek: number | null; order: number; exercises: Exercise[]; };
-type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; };
+type ProgramBreak = { id: string; startDate: string; endDate: string; reason: string | null };
+type Program = { id: string; name: string; description: string | null; goal: string | null; isActive: boolean; isArchived: boolean; completedAt: string | null; createdAt: string; sessions: Session[]; breaks?: ProgramBreak[]; };
 type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null; equipment: string | null };
+
+/** Today as YYYY-MM-DD, for comparing against a break's range and for the
+ *  date inputs' min attribute — a break can't be backdated. */
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatBreakDate(key: string): string {
+  // Constructed from the parts rather than `new Date(key)`, which parses a
+  // bare "YYYY-MM-DD" as UTC midnight — a date that reads as yesterday in
+  // every timezone west of Greenwich.
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+}
 
 export default function ProgramsPage() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -33,6 +49,11 @@ export default function ProgramsPage() {
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [showBreakForm, setShowBreakForm] = useState(false);
+  const [breakStart, setBreakStart] = useState("");
+  const [breakEnd, setBreakEnd] = useState("");
+  const [breakReason, setBreakReason] = useState("");
+  const [breakResult, setBreakResult] = useState<string | null>(null);
   const router = useRouter();
 
   const fetchPrograms = useCallback(async () => {
@@ -108,6 +129,35 @@ export default function ProgramsPage() {
       if (action === "archive") setSelected(null);
     }
     setActing(false);
+  }
+
+  async function addBreak(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    setSaving(true); setError(null); setBreakResult(null);
+    const res = await fetch(`/api/programs/${selected.id}/breaks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        startDate: breakStart,
+        endDate: breakEnd,
+        reason: breakReason.trim() || undefined,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setBreakStart(""); setBreakEnd(""); setBreakReason(""); setShowBreakForm(false);
+      setBreakResult(
+        data.sessionsMoved > 0
+          ? `${data.sessionsMoved} session${data.sessionsMoved === 1 ? "" : "s"} moved. Training resumes ${formatBreakDate(data.resumesOn)}.`
+          : `Break added. Training resumes ${formatBreakDate(data.resumesOn)}.`,
+      );
+      await fetchPrograms();
+    } else {
+      setError(data.error || "Could not add the break.");
+    }
+    setSaving(false);
   }
 
   async function deleteProgram(id: string) {
@@ -201,10 +251,15 @@ export default function ProgramsPage() {
             {/* Program-level actions */}
             <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--gap-section)", flexWrap: "wrap" }}>
               {selected.isActive ? (
-                <Button variant="outline" size="sm" onClick={() => programAction(selected.id, "complete")} disabled={acting}
-                  style={{ borderColor: "var(--color-brand-primary)", color: "var(--color-brand-primary)" }}>
-                  Mark complete
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" onClick={() => programAction(selected.id, "complete")} disabled={acting}
+                    style={{ borderColor: "var(--color-brand-primary)", color: "var(--color-brand-primary)" }}>
+                    Mark complete
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => { setShowBreakForm(true); setError(null); setBreakResult(null); }} disabled={acting}>
+                    Take a break
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button variant="primary" size="sm" onClick={() => programAction(selected.id, "activate")} disabled={acting}>Set active</Button>
@@ -213,6 +268,57 @@ export default function ProgramsPage() {
                 </>
               )}
             </div>
+
+            {breakResult && <Notice tone="success" style={{ marginBottom: "var(--gap-inline)" }}>{breakResult}</Notice>}
+
+            {/* Breaks — injury, holiday, anything else. A break ending today
+                or later is still relevant; one that's fully past is kept for
+                the record but shown muted rather than hidden. */}
+            {selected.breaks && selected.breaks.length > 0 && (
+              <div style={{ marginBottom: "var(--gap-inline)" }}>
+                <p style={{ ...eyebrow, marginBottom: "6px" }}>BREAKS</p>
+                {selected.breaks
+                  .slice()
+                  .sort((a, b) => b.startDate.localeCompare(a.startDate))
+                  .map((b) => {
+                    const current = b.endDate >= todayKey();
+                    return (
+                      <div key={b.id} style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", padding: "4px 0", fontSize: "var(--text-label-size)", color: current ? "var(--color-text-primary)" : "var(--color-text-muted)" }}>
+                        {current && <Tag tone="ochre" size="sm">BREAK</Tag>}
+                        <span>{b.reason ? `${b.reason}: ` : ""}{formatBreakDate(b.startDate)} – {formatBreakDate(b.endDate)}</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            {showBreakForm && (
+              <Card tone="surface" padding="var(--space-3) var(--gap-section)" style={{ marginBottom: "var(--gap-inline)" }}>
+                <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "18px", fontWeight: 700, marginBottom: "var(--space-1)" }}>Take a break</h3>
+                <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--space-2)" }}>
+                  Sessions in this date range move out, and training resumes the Monday of the following week.
+                </p>
+                <form onSubmit={addBreak}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+                    <div>
+                      <label style={miniLabel}>Starts *</label>
+                      <input type="date" value={breakStart} min={todayKey()} onChange={e => setBreakStart(e.target.value)} required style={input} />
+                    </div>
+                    <div>
+                      <label style={miniLabel}>Ends *</label>
+                      <input type="date" value={breakEnd} min={breakStart || todayKey()} onChange={e => setBreakEnd(e.target.value)} required style={input} />
+                    </div>
+                  </div>
+                  <label style={miniLabel}>Reason (optional)</label>
+                  <input value={breakReason} onChange={e => setBreakReason(e.target.value)} placeholder="e.g. Injury, holiday" style={{ ...input, marginBottom: "var(--space-2)" }} />
+                  {error && <Notice tone="danger">{error}</Notice>}
+                  <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+                    <Button type="submit" variant="primary" size="sm" disabled={saving}>{saving ? "Adding…" : "Add break"}</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => { setShowBreakForm(false); setError(null); }}>Cancel</Button>
+                  </div>
+                </form>
+              </Card>
+            )}
 
             {selected.sessions.map(session => (
               <Card key={session.id} tone="surface" padding="var(--space-3) var(--gap-section)" style={{ marginBottom: "var(--gap-inline)" }}>

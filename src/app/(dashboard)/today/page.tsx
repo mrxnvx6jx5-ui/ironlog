@@ -16,8 +16,20 @@ type Scheduled = {
   workoutLogId: string | null;
 };
 
+type ProgramBreakRow = {
+  id: string; programId: string; programName: string | null;
+  startDate: string; endDate: string; reason: string | null; resumesOn: string;
+};
+
 function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** "YYYY-MM-DD" -> "3 Jan", built from the parts rather than `new Date(key)`
+ *  (which parses a bare date as UTC midnight — a day early west of Greenwich). */
+function formatShortDate(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
 }
 
 // Curated recovery ideas for days with nothing scheduled. A rotating slice keeps
@@ -36,6 +48,7 @@ const RECOVERY_TASKS = [
 export default function TodayPage() {
   const router = useRouter();
   const [scheduled, setScheduled] = useState<Scheduled[]>([]);
+  const [breaks, setBreaks] = useState<ProgramBreakRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   const today = useMemo(() => new Date(), []);
@@ -45,12 +58,14 @@ export default function TodayPage() {
     // Only today's rows. The week number still comes back right — the window is
     // applied to the response, after the whole block has been read (see
     // /api/schedule) — but the block's other days, each carrying its own
-    // progression detail, stay on the server.
+    // progression detail, stay on the server. `breaks` is never windowed —
+    // it's every live program's breaks regardless of the day asked for.
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
     const res = await fetch(`/api/schedule?tz=${tz}&from=${todayKey}&to=${todayKey}`);
     if (res.status === 401) { router.push("/login"); return; }
     const data = await res.json().catch(() => ({}));
     setScheduled(data.scheduled ?? []);
+    setBreaks(data.breaks ?? []);
     setLoading(false);
   }, [router, todayKey]);
 
@@ -59,6 +74,13 @@ export default function TodayPage() {
   const todaysSessions = useMemo(
     () => scheduled.filter((s) => s.date === todayKey),
     [scheduled, todayKey],
+  );
+
+  // A break covering today, if any — there is normally at most one, but a
+  // multi-program athlete could have two land on the same day.
+  const activeBreaks = useMemo(
+    () => breaks.filter((b) => b.startDate <= todayKey && b.endDate >= todayKey),
+    [breaks, todayKey],
   );
 
   // A stable daily rotation through the recovery tasks.
@@ -161,6 +183,22 @@ export default function TodayPage() {
               </Card>
             ))}
           </>
+        ) : activeBreaks.length > 0 ? (
+          <Card padding="var(--space-3)">
+            {activeBreaks.map((b) => (
+              <div key={b.id} style={{ marginBottom: "var(--space-2)" }}>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "6px" }}>
+                  On a break{b.reason ? ` — ${b.reason}` : ""}
+                </div>
+                <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", lineHeight: 1.6 }}>
+                  {b.programName ? `${b.programName} resumes` : "Training resumes"} on {formatShortDate(b.resumesOn)}.
+                </p>
+              </div>
+            ))}
+            <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
+              <Button variant="outline" size="sm" onClick={() => router.push("/programs")}>View program</Button>
+            </div>
+          </Card>
         ) : (
           <Card padding="var(--space-3)">
             <div style={{ fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "6px" }}>Rest &amp; recovery day</div>

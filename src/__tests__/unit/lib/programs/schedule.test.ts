@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { weekdayLayout, dateKey, nextMonday, blockSchedule } from "@/lib/programs/schedule";
+import {
+  weekdayLayout, dateKey, nextMonday, blockSchedule,
+  addDays, resumeMondayAfterBreak, shiftPastBreak,
+} from "@/lib/programs/schedule";
 
 describe("weekdayLayout", () => {
   it("spaces sessions with rest days for common counts", () => {
@@ -55,5 +58,78 @@ describe("blockSchedule", () => {
   });
   it("returns nothing for zero weeks", () => {
     expect(blockSchedule(new Date(2026, 6, 6), 0, 3)).toEqual([]);
+  });
+});
+
+describe("addDays", () => {
+  it("adds and subtracts days, crossing month/year boundaries", () => {
+    expect(dateKey(addDays(new Date(2026, 6, 6), 1))).toBe("2026-07-07");
+    expect(dateKey(addDays(new Date(2026, 6, 31), 1))).toBe("2026-08-01");
+    expect(dateKey(addDays(new Date(2026, 11, 31), 1))).toBe("2027-01-01");
+    expect(dateKey(addDays(new Date(2026, 6, 6), -1))).toBe("2026-07-05");
+  });
+});
+
+describe("resumeMondayAfterBreak", () => {
+  it("resumes the week after a break ending mid-week", () => {
+    // Wed 8 Jul 2026 -> next Monday is 13 Jul, the week after.
+    expect(dateKey(resumeMondayAfterBreak(new Date(2026, 6, 8)))).toBe("2026-07-13");
+  });
+  it("resumes the week after when the break ends on a Sunday", () => {
+    // Sun 12 Jul 2026 (end of the week starting Mon 6 Jul) -> Mon 13 Jul.
+    expect(dateKey(resumeMondayAfterBreak(new Date(2026, 6, 12)))).toBe("2026-07-13");
+  });
+  it("skips a full week when the break ends exactly on a Monday", () => {
+    // A break ending ON Monday 6 Jul is still IN that week — resuming the next
+    // day (6 Jul) would be the same week, not "the following week".
+    expect(dateKey(resumeMondayAfterBreak(new Date(2026, 6, 6)))).toBe("2026-07-13");
+  });
+});
+
+describe("shiftPastBreak", () => {
+  it("preserves weekday-of-week and week spacing, anchored to the resume Monday", () => {
+    // A 3-session program (Mon/Wed/Fri) mid-block: two affected weeks,
+    // sessions 0,1,2 each week. Break ends Wed 8 Jul -> resume Mon 13 Jul.
+    const rows = [
+      { id: "a", date: "2026-07-06", sessionOrder: 0 }, // Mon, week 1
+      { id: "b", date: "2026-07-08", sessionOrder: 1 }, // Wed, week 1
+      { id: "c", date: "2026-07-10", sessionOrder: 2 }, // Fri, week 1
+      { id: "d", date: "2026-07-13", sessionOrder: 0 }, // Mon, week 2
+      { id: "e", date: "2026-07-15", sessionOrder: 1 }, // Wed, week 2
+    ];
+    const result = shiftPastBreak(rows, new Date(2026, 6, 8), 3);
+    expect(result).toEqual([
+      { id: "a", date: "2026-07-13" }, // resume Monday
+      { id: "b", date: "2026-07-15" }, // still Wednesday
+      { id: "c", date: "2026-07-17" }, // still Friday
+      { id: "d", date: "2026-07-20" }, // one week later, still Monday
+      { id: "e", date: "2026-07-22" }, // one week later, still Wednesday
+    ]);
+  });
+
+  it("keeps a session's weekday even when the break starts mid-week", () => {
+    // Only the Friday of week 1 and both of week 2 are affected (break
+    // starts Thu 9 Jul) — the Friday row alone still defines week 0.
+    const rows = [
+      { id: "c", date: "2026-07-10", sessionOrder: 2 }, // Fri, week 1
+      { id: "d", date: "2026-07-13", sessionOrder: 0 }, // Mon, week 2
+      { id: "e", date: "2026-07-15", sessionOrder: 1 }, // Wed, week 2
+    ];
+    const result = shiftPastBreak(rows, new Date(2026, 6, 20), 3); // break ends Mon 20 Jul
+    // Resume Monday: nextMonday(21 Jul) = Mon 27 Jul.
+    expect(result).toEqual([
+      { id: "c", date: "2026-07-31" }, // week 0's Friday
+      { id: "d", date: "2026-08-03" }, // week 1's Monday
+      { id: "e", date: "2026-08-05" }, // week 1's Wednesday
+    ]);
+  });
+
+  it("is a no-op shape for a single affected row", () => {
+    const result = shiftPastBreak(
+      [{ id: "only", date: "2026-07-08", sessionOrder: 1 }], // Wed
+      new Date(2026, 6, 8),
+      3,
+    );
+    expect(result).toEqual([{ id: "only", date: "2026-07-15" }]); // next Wed, after resume Mon 13 Jul
   });
 });

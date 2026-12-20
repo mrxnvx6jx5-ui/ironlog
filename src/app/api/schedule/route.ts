@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authedRoute, badRequest, parseBody, serverError } from "@/lib/api-route";
 import { completionIndex, completionKeys, isCompleted, safeTimeZone } from "@/lib/schedule/completion";
 import { focusForDate, weeksForProgram } from "@/lib/programs/week-focus";
+import { dateKey, parseDateKey, resumeMondayAfterBreak } from "@/lib/programs/schedule";
 
 /** A YYYY-MM-DD filter, or null for "no bound". Anything else is ignored. */
 function dayParam(raw: string | null): string | null {
@@ -22,6 +23,7 @@ type RawScheduled = {
       weekFocus: unknown;
       isArchived: boolean;
       completedAt: string | null;
+      breaks: Array<{ id: string; startDate: string; endDate: string; reason: string | null }> | null;
     } | null;
   } | null;
 };
@@ -51,7 +53,7 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
   const [scheduleResult, logResult] = await Promise.all([
     db
       .from("ScheduledSession")
-      .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, "weekFocus", isArchived, completedAt))`)
+      .select(`id, date, sessionId, session:Session(name, program:Program(id, name, description, "weekFocus", isArchived, completedAt, breaks:ProgramBreak(id, startDate, endDate, reason)))`)
       .eq("userId", userId)
       .order("date", { ascending: true }),
     db.from("WorkoutLog").select("id, sessionId, date").eq("userId", userId),
@@ -82,12 +84,27 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
     if (!current || day < current) blockStart.set(id, day);
   }
   const weeksByProgram = new Map<string, ReturnType<typeof weeksForProgram>>();
+  // The join above attaches a program's breaks to every one of its scheduled
+  // rows, so the same break shows up once per row that shares its program —
+  // de-duplicated by break id here rather than by the caller.
+  const breaksById = new Map<string, {
+    id: string; programId: string; programName: string | null;
+    startDate: string; endDate: string; reason: string | null; resumesOn: string;
+  }>();
   for (const r of live) {
     const prog = r.session!.program!;
     if (weeksByProgram.has(prog.id)) continue;
     // Declared beats derived; the parser only runs for programs accepted
     // before the generator started stating this outright.
     weeksByProgram.set(prog.id, weeksForProgram(prog.weekFocus, prog.description));
+    for (const b of prog.breaks ?? []) {
+      const endDate = String(b.endDate).slice(0, 10);
+      breaksById.set(b.id, {
+        id: b.id, programId: prog.id, programName: prog.name ?? null,
+        startDate: String(b.startDate).slice(0, 10), endDate,
+        reason: b.reason, resumesOn: dateKey(resumeMondayAfterBreak(parseDateKey(endDate))),
+      });
+    }
   }
 
   // Windowed after the week numbers are worked out, so they are the same
@@ -116,7 +133,7 @@ export const GET = authedRoute(async ({ userId, db, request }) => {
     };
   });
 
-  return NextResponse.json({ scheduled });
+  return NextResponse.json({ scheduled, breaks: Array.from(breaksById.values()) });
 });
 
 const createSchema = z.object({
