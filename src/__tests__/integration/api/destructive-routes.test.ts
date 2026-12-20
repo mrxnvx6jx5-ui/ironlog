@@ -73,7 +73,8 @@ describe("DELETE /api/history", () => {
     db = createDbMock({ TrainingFeedback: { error: { message: "fk violation" } } });
     const res = await wipeHistory();
     expect(res.status).toBe(500);
-    expect(await readJson(res)).toEqual({ error: "fk violation" });
+    // The real message is logged, not handed to the client — see serverError.
+    expect(await readJson(res)).toEqual({ error: "Internal server error" });
     // The second delete must not have run — a half-done wipe is worse than none.
     expect(deletes().map((d) => d.table)).not.toContain("WorkoutLog");
   });
@@ -82,7 +83,7 @@ describe("DELETE /api/history", () => {
     db = createDbMock({ WorkoutLog: { error: { message: "deadlock" } } });
     const res = await wipeHistory();
     expect(res.status).toBe(500);
-    expect(await readJson(res)).toEqual({ error: "deadlock" });
+    expect(await readJson(res)).toEqual({ error: "Internal server error" });
   });
 
   it("deletes nothing at all when signed out", async () => {
@@ -136,6 +137,6 @@ describe("POST /api/feedback", () => {
     db = createDbMock({ TrainingFeedback: { error: { message: "insert failed" } } });
     const res = await feedback.POST(jsonRequest(valid), undefined);
     expect(res.status).toBe(500);
-    expect(await readJson(res)).toEqual({ error: "insert failed" });
+    expect(await readJson(res)).toEqual({ error: "Internal server error" });
   });
 });

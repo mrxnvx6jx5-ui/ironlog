@@ -119,10 +119,15 @@ describe("parseBody", () => {
 });
 
 describe("error helpers", () => {
-  it("serverError is a 500 carrying the message", async () => {
-    const res = serverError("db exploded");
+  it("serverError is a generic 500 — the real message is logged, not sent to the client", async () => {
+    const res = serverError("duplicate key value violates unique constraint \"LibraryExercise_name_key\"");
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toEqual({ error: "db exploded" });
+    await expect(res.json()).resolves.toEqual({ error: "Internal server error" });
+  });
+
+  it("logs the real message so it isn't lost", () => {
+    serverError("db exploded");
+    expect(console.error).toHaveBeenCalledWith("[api] database error", "db exploded");
   });
 
   it("badRequest defaults to 422 and accepts an override", async () => {

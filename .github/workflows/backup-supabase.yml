@@ -1,0 +1,128 @@
+name: Supabase backup (free-tier workaround)
+
+# Supabase's free tier has no automatic backups. This is the workaround:
+# a logical, table-by-table backup over the REST API (scripts/backup-
+# supabase.ts — see its header for why this isn't pg_dump: the direct
+# connection is IPv6-only and GitHub-hosted runners have no IPv6 egress,
+# and the pooler connection rejects a raw libpq connection outright, both
+# confirmed empirically rather than assumed). Encrypted before it ever
+# touches disk outside the runner, committed to a dedicated `backups`
+# branch — never main — so it costs nothing beyond GitHub's own (free, for
+# a public repo) Actions minutes and git storage.
+#
+# Run it manually any time from the Actions tab ("Run workflow"), or let the
+# daily schedule do it. Remove the `schedule:` trigger below if you only
+# want it on demand.
+#
+# Restoring: see scripts/restore-supabase-backup.sh. Deliberately NOT a
+# workflow — restoring into a live database is a decision that needs a
+# human looking at it each time, never a one-click CI job.
+#
+# Encryption is NOT optional here: this is a PUBLIC repo, and the backups
+# branch is as visible as any other branch. BACKUP_ENCRYPTION_PASSPHRASE
+# (a GitHub secret) is what keeps a dump of real people's training and
+# health data from being plaintext-readable by anyone who finds the repo.
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # 03:17 UTC daily — an off-the-hour time, not the top-of-hour slot every
+    # other scheduled workflow on GitHub piles onto.
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: supabase-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    name: Export, encrypt, commit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # Needed to look up (and fast-forward) the existing `backups`
+          # branch rather than only ever seeing main's shallow tip.
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.33.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Export every table
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          npx tsx scripts/backup-supabase.ts backup.json
+          ls -lh backup.json
+
+      - name: Encrypt the backup
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -pass env:BACKUP_ENCRYPTION_PASSPHRASE \
+            -in backup.json -out backup.json.enc
+          # The plaintext export must never be the thing that gets committed —
+          # removed the instant its encrypted copy exists, same job, same step.
+          rm -f backup.json
+
+      - name: Commit the encrypted backup to the backups branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin backups >/dev/null 2>&1; then
+            git fetch origin backups
+            git checkout -B backups origin/backups
+          else
+            git checkout --orphan backups
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          mkdir -p backups
+          STAMP="$(date -u +%Y%m%d-%H%M%S)"
+          mv backup.json.enc "backups/ironlog-$STAMP.json.enc"
+          git add "backups/ironlog-$STAMP.json.enc"
+          git commit -m "Backup $STAMP"
+
+          # Keep the branch bounded: only the 30 most recent backups stay in
+          # the tree (older blobs remain in git history until a manual gc —
+          # see the workflow's header comment — but this keeps the checked-
+          # out tree, and what a casual look at the branch shows, from
+          # growing forever).
+          cd backups
+          OLD=$(ls -1 | sort | head -n -30 || true)
+          cd ..
+          if [ -n "$OLD" ]; then
+            for f in $OLD; do git rm -q "backups/$f"; done
+            git commit -m "Prune backups older than the most recent 30"
+          fi
+
+          git push origin backups
+
+      - name: Summary
+        run: |
+          echo "### Supabase backup" >> "$GITHUB_STEP_SUMMARY"
+          echo "Encrypted export committed to the \`backups\` branch." >> "$GITHUB_STEP_SUMMARY"
+          echo "Restore with: \`scripts/restore-supabase-backup.sh\` (see that file for usage)." >> "$GITHUB_STEP_SUMMARY"
