@@ -10,6 +10,8 @@ const bodySchema = z.object({
   reps: z.string().min(1).max(20).default("10"),
   /** Seconds per set for a held movement. Omit for anything counted in reps. */
   durationSeconds: z.number().int().min(1).max(3600).nullable().optional(),
+  /** Metres per set for a distance-based movement. Omit for anything else. */
+  distanceMeters: z.number().positive().max(100_000).nullable().optional(),
   sets: z.number().int().min(1).max(30).default(3),
   loadTarget: z.number().nullable().optional(),
   restSeconds: z.number().int().min(0).max(3600).nullable().optional(),
@@ -57,7 +59,7 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
   // gets a sensible default rather than a reps box it can't use. Same rule as
   // every other way an exercise reaches the database — see lib/workout/duration.
   const timed = normaliseTimedPrescription(
-    { reps: body.data.reps, durationSeconds: body.data.durationSeconds },
+    { reps: body.data.reps, durationSeconds: body.data.durationSeconds, distanceMeters: body.data.distanceMeters },
     lib.name as string,
   );
 
@@ -76,6 +78,7 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       // the caller didn't say — pulling in a plank should offer a clock.
       reps: timed.reps.trim(),
       durationSeconds: timed.durationSeconds,
+      distanceMeters: timed.distanceMeters,
       // "30s each side" pulled in mid-workout logs a left and a right record,
       // the same as one the program prescribed.
       perSide: timed.perSide,

@@ -102,6 +102,8 @@ const generatedProgramSchema = z.object({
         reps: z.string(),
         /** Seconds per set for a held movement. See lib/workout/duration. */
         durationSeconds: z.number().int().min(1).max(3600).optional().nullable(),
+        /** Metres per set for a distance-based movement. See lib/workout/distance. */
+        distanceMeters: z.number().positive().max(100_000).optional().nullable(),
         loadTarget: z.number().optional(),
         restSeconds: z.number().optional(),
         notes: z.string().optional(),
@@ -113,14 +115,17 @@ const generatedProgramSchema = z.object({
 /**
  * An AMRAP section that couldn't have come from a correct read of §12: a
  * single exercise (AMRAP is a circuit — "as many ROUNDS as possible" needs
- * more than one movement to round through), or one normalised as timed
- * (rounds are tallied by completed reps; a held movement has no rep to
- * count). Checked after normalisation, not against the model's raw output —
- * "30s" sitting unparsed in reps is exactly the kind of violation this exists
+ * more than one movement to round through), or one normalised as timed or
+ * distance-based (rounds are tallied by completed reps; a held movement has
+ * no rep to count, and neither does a movement counted by metres covered).
+ * Checked after normalisation, not against the model's raw output — "30s" or
+ * "20m" sitting unparsed in reps is exactly the kind of violation this exists
  * to catch, so it has to be checked once that text has been read.
  */
 function amrapViolations(
-  sessions: Array<{ sections: Array<{ name: string; type: string; exercises: Array<{ durationSeconds: number | null }> }> }>,
+  sessions: Array<{
+    sections: Array<{ name: string; type: string; exercises: Array<{ durationSeconds: number | null; distanceMeters: number | null }> }>;
+  }>,
 ): string[] {
   const problems: string[] = [];
   for (const s of sessions) {
@@ -132,6 +137,10 @@ function amrapViolations(
       const timed = sec.exercises.filter((e) => e.durationSeconds !== null).length;
       if (timed > 0) {
         problems.push(`"${sec.name}" has ${timed} timed exercise${timed === 1 ? "" : "s"} — AMRAP exercises must be rep-based`);
+      }
+      const distance = sec.exercises.filter((e) => e.distanceMeters !== null).length;
+      if (distance > 0) {
+        problems.push(`"${sec.name}" has ${distance} distance-based exercise${distance === 1 ? "" : "s"} — AMRAP exercises must be rep-based`);
       }
     }
   }
@@ -281,9 +290,9 @@ ${catalogue}
 
 WEEK FOCUS: return a "weekFocus" array with exactly blockWeeks entries, one per week, each { week (1-based integer), focus, detail }. "focus" must be exactly one of: "Technique" (learning or grooving patterns), "Accumulation" (adding sets/volume), "Intensification" (adding load/intensity), "Peak" (heaviest or testing week), "Deload" (planned back-off), "Progression" (steady progress, nothing more specific). "detail" is ONE short line an athlete reads before training — what to do differently this week, e.g. "Add a set to the main lift; hold load." Every deload week required by the rules above MUST be marked "Deload" here, and the labels must agree with the week-by-week plan in "progression".
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional durationSeconds (integer), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional durationSeconds (integer), optional distanceMeters (number), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.
 
-For a movement that is HELD rather than repeated — a plank, a wall sit, a carry, a dead hang, a stretch — put the time in durationSeconds (e.g. 30) and set reps to "1". Never write a duration into reps: "30s" in the reps field is wrong.`;
+For a movement that is HELD rather than repeated — a plank, a wall sit, a dead hang, a stretch — put the time in durationSeconds (e.g. 30) and set reps to "1". For a movement measured by distance — a carry, a sled push/pull, a shuttle run — put the metres in distanceMeters (e.g. 20) and set reps to "1". Never write time or distance into reps as text: "30s" or "20m" in the reps field is wrong.`;
 
     const blockBrief = [
       `Design a ${blockWeeks}-week training block.`,

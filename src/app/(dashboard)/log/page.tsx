@@ -6,6 +6,7 @@ import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
 import RoundTimer, { type TimerConfig } from "@/components/app/RoundTimer";
 import SetTimer from "@/components/app/SetTimer";
 import { formatDuration, isPerSide, isTimed, setStride, SIDE_LABELS } from "@/lib/workout/duration";
+import { formatDistance, isDistance } from "@/lib/workout/distance";
 import { roundCount, roundRows, setRows, timerTarget } from "@/lib/workout/set-rows";
 import { blockProgress, shortDate, type BlockProgress } from "@/lib/programs/block-progress";
 import AmrapTimer from "@/components/app/AmrapTimer";
@@ -38,9 +39,11 @@ import { useCompactLandscape } from "@/lib/useCompactLandscape";
 /**
  * `seconds` is only meaningful on a timed exercise (see lib/workout/duration):
  * it holds what was actually held, starting at the prescription and rewritten
- * by the clock. `reps` stays "1" there — one effort per set.
+ * by the clock. `distance` is the equivalent for a distance-based exercise
+ * (see lib/workout/distance): what was actually covered, typed in rather than
+ * clocked. Both leave `reps` at "1" — one effort per set.
  */
-type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; };
+type SetEntry = { reps: string; load: string; done: boolean; warmup: boolean; seconds?: string; distance?: string; };
 type LastSet = { setNumber: number; reps: number; load: number };
 type Feedback = { energy: number; sleep: number; soreness: number; motivation: number; difficulty: number; notes: string; };
 type Rest = { exId: string; remaining: number; total: number };
@@ -95,6 +98,22 @@ function buildSetEntries(ex: Exercise, recorded?: LastSet[]): SetEntry[] {
     // memory, or quietly skipped. The prescription is copied to each side
     // WHOLE: a per-side 3 x 30s is six thirty-second efforts, not six of
     // fifteen.
+    const perSet = isPerSide(ex) ? 2 : 1;
+    return Array.from({ length: ex.sets * perSet }, entry);
+  }
+  // A distance-based movement has no ramp either, and nothing a clock can
+  // write back on its own — the athlete types what was actually covered,
+  // starting from the prescription. Same per-side doubling as timed work: a
+  // suitcase carry prescribed "20m each side" is two twenty-metre efforts.
+  if (isDistance(ex)) {
+    const distance = String(ex.distanceMeters);
+    const entry = (): SetEntry => ({
+      reps: "1",
+      load: ex.loadTarget?.toString() || "",
+      done: false,
+      warmup: false,
+      distance,
+    });
     const perSet = isPerSide(ex) ? 2 : 1;
     return Array.from({ length: ex.sets * perSet }, entry);
   }
@@ -490,7 +509,7 @@ function LogWorkoutInner() {
     return () => clearInterval(id);
   }, [restActive, paused]);
 
-  function updateSet(exId: string, i: number, field: "reps" | "load", val: string) {
+  function updateSet(exId: string, i: number, field: "reps" | "load" | "distance", val: string) {
     setSets(prev => {
       const arr = prev[exId] || [];
       // Rule 3: for weightless exercises (no load on any working set), editing
@@ -628,6 +647,15 @@ function LogWorkoutInner() {
     }));
   }
 
+  /** Retarget every set of a distance-based exercise that hasn't been done yet. */
+  function setExerciseDistance(exId: string, meters: number) {
+    const target = Math.max(1, Math.min(100_000, meters));
+    setSets(prev => ({
+      ...prev,
+      [exId]: (prev[exId] ?? []).map(s => (s.done ? s : { ...s, distance: String(target) })),
+    }));
+  }
+
   function setExerciseRest(exId: string, seconds: number) {
     setRestByExercise(prev => ({ ...prev, [exId]: Math.max(0, seconds) }));
   }
@@ -644,11 +672,13 @@ function LogWorkoutInner() {
       for (const exId of exIds) {
         const arr = prev[exId] || [];
         const lastWork = [...arr].reverse().find(s => !s.warmup);
-        // `seconds` carries too: adding a set to a timed movement should offer
-        // the same clock the rest of them are running, not fall back to 30.
+        // `seconds`/`distance` carry too: adding a set to a timed or
+        // distance-based movement should offer the same clock or metres box
+        // the rest of them are running, not fall back to 30s / 20m.
         const seed: SetEntry = {
           reps: lastWork?.reps ?? "", load: lastWork?.load ?? "", done: false, warmup: false,
           ...(lastWork?.seconds ? { seconds: lastWork.seconds } : {}),
+          ...(lastWork?.distance ? { distance: lastWork.distance } : {}),
         };
         // A per-side round is a pair — adding one side alone would strand it,
         // and every position after it would then read as the wrong side.
@@ -820,7 +850,11 @@ function LogWorkoutInner() {
     if (!res.ok) { const d = await res.json().catch(() => ({})); setError(d.error || "Could not add exercise."); return; }
     const created: Exercise = await res.json();
     setSession(prev => (prev ? { ...prev, exercises: [...prev.exercises, created] } : prev));
-    setSets(prev => ({ ...prev, [created.id]: Array.from({ length: created.sets }, () => ({ reps: created.reps.split("-")[0], load: created.loadTarget?.toString() || "", done: false, warmup: false })) }));
+    // buildSetEntries rather than a bespoke entry here: it's the one place that
+    // already knows how to prefill a timed or distance-based exercise (seconds
+    // / distance carried onto every entry, not just left to a renderer's
+    // fallback) as well as a plain rep-counted one.
+    setSets(prev => ({ ...prev, [created.id]: buildSetEntries(created) }));
     setRestByExercise(prev => ({ ...prev, [created.id]: created.restSeconds ?? DEFAULT_REST }));
     setAddedIds(prev => { const n = new Set(prev); n.add(created.id); return n; });
     if (pairWith) makeSuperset(pairWith, created.id);
@@ -992,7 +1026,7 @@ function LogWorkoutInner() {
     // exercises; other sections use the ticked working sets. Built from the
     // swapped view, so a travel-mode stand-in is what lands in history — never
     // the programmed exercise the athlete didn't actually do.
-    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; side?: "L" | "R" | null; load: number; warmup?: boolean }[] = [];
+    const allSets: { exerciseId: string; setNumber: number; reps: number; durationSeconds?: number | null; distanceMeters?: number | null; side?: "L" | "R" | null; load: number; warmup?: boolean }[] = [];
     const trained = trainedSession(session);
     for (const sec of sectionsFromSession(trained)) {
       if (isRoundsType(sec.type)) {
@@ -1023,8 +1057,10 @@ function LogWorkoutInner() {
                 reps: parseInt(s.reps) || 0,
                 // A timed set logs the seconds actually held alongside its
                 // single rep, so history knows it was a 42-second hold and not
-                // forty-two of something.
+                // forty-two of something. A distance-based set does the same
+                // with metres covered.
                 durationSeconds: isTimed(ex) ? Number(s.seconds) || null : null,
+                distanceMeters: isDistance(ex) ? Number(s.distance) || null : null,
                 // Which side this effort was. The work is recorded WHOLE on
                 // each side — a per-side 30s hold is two 30-second records,
                 // not one split in half.
@@ -1161,6 +1197,7 @@ function LogWorkoutInner() {
   function renderExerciseCard(ex: Exercise) {
     const badge = roleBadge(ex.role);
     const timed = isTimed(ex);
+    const distance = isDistance(ex);
     const arr = sets[ex.id] || [];
     const working = arr.filter(s => !s.warmup);
     const allDone = working.length > 0 && working.every(s => s.done);
@@ -1190,6 +1227,21 @@ function LogWorkoutInner() {
               </div>
             );
           })()}
+          {distance && (() => {
+            // Same idea as the TIME control above, for a movement measured by
+            // ground covered rather than held — "make every carry 25m today"
+            // is one decision too.
+            const pending = (arr.find(s => !s.done) ?? arr[0]);
+            const current = Number(pending?.distance) || ex.distanceMeters || 20;
+            return (
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Distance per set">
+                <span style={meta}>DISTANCE</span>
+                <button type="button" onClick={() => setExerciseDistance(ex.id, current - 5)} aria-label="Decrease distance per set" style={stepBtn}>−</button>
+                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDistance(current)}</span>
+                <button type="button" onClick={() => setExerciseDistance(ex.id, current + 5)} aria-label="Increase distance per set" style={stepBtn}>+</button>
+              </div>
+            );
+          })()}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
             <span style={meta}>REST</span>
             <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
@@ -1202,7 +1254,7 @@ function LogWorkoutInner() {
 
         <div style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
-          <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : "REPS"}</div>
+          <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : distance ? "METRES" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
           <div></div>
           <div></div>
@@ -1225,6 +1277,14 @@ function LogWorkoutInner() {
                   disabled={set.done}
                   label={`set ${label}${sideName} of ${ex.name}`}
                   onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
+                />
+              ) : distance ? (
+                <input
+                  value={set.distance ?? ""}
+                  onChange={e => updateSet(ex.id, idx, "distance", e.target.value)}
+                  placeholder="m"
+                  aria-label={`Distance in metres, set ${label}`}
+                  style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
                 />
               ) : (
                 <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
@@ -1457,7 +1517,7 @@ function LogWorkoutInner() {
     const maxLen = Math.max(0, ...s.exercises.map((ex) => roundCount((sets[ex.id] || []).length, strideOf(ex.id))));
     // One column width across the whole block, so a clock sitting beside a reps
     // box doesn't leave the grid ragged.
-    const cols = s.exercises.some(isTimed) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
+    const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
     return (
@@ -1492,6 +1552,7 @@ function LogWorkoutInner() {
               const arr = sets[ex.id] || [];
               const stride = strideOf(ex.id);
               const timed = isTimed(ex);
+              const distance = isDistance(ex);
               const only = arr.length <= stride;
               return roundRows(arr, stride, i)
                 .map(({ entry: set, index: j, side }) => {
@@ -1499,9 +1560,10 @@ function LogWorkoutInner() {
                   return (
                     <div key={`${ex.id}-${j}`} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
                       <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-                      {/* A held movement gets its clock inside the block too. It
-                          only ever had one on a lone exercise card, so a plank
-                          supersetted with anything fell back to a reps box. */}
+                      {/* A held or distance-based movement gets its own control
+                          inside the block too. It only ever had one on a lone
+                          exercise card, so a plank or carry supersetted with
+                          anything fell back to a reps box. */}
                       {timed ? (
                         <SetTimer
                           target={timerTarget(set, ex)}
@@ -1509,6 +1571,15 @@ function LogWorkoutInner() {
                           disabled={set.done}
                           label={`${label} round ${i + 1}`}
                           onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
+                        />
+                      ) : distance ? (
+                        <input
+                          value={set.distance ?? ""}
+                          onChange={(e) => updateSet(ex.id, j, "distance", e.target.value)}
+                          placeholder="m"
+                          title="Distance (m)"
+                          aria-label={`Distance in metres, ${label} round ${i + 1}`}
+                          style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
                         />
                       ) : (
                         <input value={set.reps} onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />

@@ -19,6 +19,8 @@
  * convert every high-rep set in every program into a duration.
  */
 
+import { formatDistance, parseDistance, distanceQualifier, isDistance } from "./distance";
+
 /** Longest sensible prescribed effort. Anything above is a parse gone wrong. */
 export const MAX_DURATION_SECONDS = 3600;
 
@@ -113,21 +115,35 @@ export function isPerSideText(reps: string | null | undefined, notes?: string | 
 }
 
 /**
- * A timed movement prescribed per side. Scoped to timed work on purpose: a
- * rep-counted "10 each side" already logs a number the athlete types, and
- * splitting it would change how every existing lunge is recorded.
+ * A timed OR distance-based movement prescribed per side. Scoped to those two
+ * on purpose: a rep-counted "10 each side" already logs a number the athlete
+ * types, and splitting it would change how every existing lunge is recorded.
+ * A suitcase carry is the case that needs both halves of this check — it's
+ * commonly distance-based ("20m each side"), not timed.
  */
 export const isPerSide = (
-  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
-): boolean => isTimed(ex) && (ex.perSide === true || isPerSideText(ex.reps, ex.notes));
+  ex: {
+    reps?: string;
+    notes?: string | null;
+    durationSeconds?: number | null;
+    distanceMeters?: number | null;
+    perSide?: boolean | null;
+  },
+): boolean => (isTimed(ex) || isDistance(ex)) && (ex.perSide === true || isPerSideText(ex.reps, ex.notes));
 
 /**
- * How many logged entries one prescribed set is worth: two for a timed
- * per-side movement (left, then right), one for everything else. Every reader
- * that groups sets into rounds steps by this.
+ * How many logged entries one prescribed set is worth: two for a timed or
+ * distance-based per-side movement (left, then right), one for everything
+ * else. Every reader that groups sets into rounds steps by this.
  */
 export const setStride = (
-  ex: { reps?: string; notes?: string | null; durationSeconds?: number | null; perSide?: boolean | null },
+  ex: {
+    reps?: string;
+    notes?: string | null;
+    durationSeconds?: number | null;
+    distanceMeters?: number | null;
+    perSide?: boolean | null;
+  },
 ): 1 | 2 => (isPerSide(ex) ? 2 : 1);
 
 /** Left always leads, so the athlete never has to remember which side is next. */
@@ -136,7 +152,12 @@ export type Side = (typeof SIDES)[number];
 export const SIDE_LABELS: Record<Side, string> = { L: "Left", R: "Right" };
 
 const SECOND_UNITS = new Set(["s", "sec", "secs", "second", "seconds"]);
-const MINUTE_UNITS = new Set(["m", "min", "mins", "minute", "minutes"]);
+// Deliberately NOT "m": that's the standard abbreviation for METRES (see
+// lib/workout/distance.ts), and treating it as minutes here is exactly what
+// turned a 20-metre suitcase carry into a 1200-second one — see
+// prisma/migrations/add_distance_exercises.sql. Only the unambiguous spellings
+// mean minutes.
+const MINUTE_UNITS = new Set(["min", "mins", "minute", "minutes"]);
 
 function clamp(seconds: number): number | null {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
@@ -161,20 +182,31 @@ export function formatDuration(seconds: number | null | undefined): string {
   return s === 0 ? `${m}:00` : `${m}:${String(s).padStart(2, "0")}`;
 }
 
-/** The prescription for one exercise: "3 × 30s" timed, "3 × 8" by reps. */
+/**
+ * The prescription for one exercise: "3 × 30s" timed, "3 × 20m" by distance,
+ * "3 × 8" by reps. `distanceMeters` is checked ahead of `durationSeconds` only
+ * because a prescription is one or the other, never both — the order doesn't
+ * matter in practice, just needs to pick a tie-break.
+ */
 export function describePrescription(
   sets: number,
   reps: string,
   durationSeconds?: number | null,
+  distanceMeters?: number | null,
 ): string {
-  return `${sets} × ${durationSeconds ? formatDuration(durationSeconds) : reps}`;
+  const prescribed = distanceMeters
+    ? formatDistance(distanceMeters)
+    : durationSeconds
+      ? formatDuration(durationSeconds)
+      : reps;
+  return `${sets} × ${prescribed}`;
 }
 
 /**
  * An exercise is timed when it carries a duration. Read through one helper
- * rather than checked inline, so the rule stays in one place if a later
- * prescription ever pairs reps *and* time (a weighted carry for distance and
- * time, say) and this has to become cleverer.
+ * rather than checked inline, so the rule stays in one place — and so this
+ * reads the same way `isDistance` in lib/workout/distance.ts does, for the
+ * other prescription type a plain reps box can't hold.
  */
 export const isTimed = (ex: { durationSeconds?: number | null }): boolean =>
   typeof ex.durationSeconds === "number" && ex.durationSeconds > 0;
@@ -209,10 +241,11 @@ export function isTimedMovement(name: string): boolean {
   return TIMED_NAME_PATTERNS.some((p) => p.test(n));
 }
 
-/** Everything a prescription needs to decide whether it is timed. */
+/** Everything a prescription needs to decide whether it is timed or distance-based. */
 export type PrescriptionInput = {
   reps: string;
   durationSeconds?: number | null;
+  distanceMeters?: number | null;
   notes?: string | null;
 };
 
@@ -220,39 +253,57 @@ export type PrescriptionInput = {
 export type NormalisedPrescription = {
   reps: string;
   durationSeconds: number | null;
+  distanceMeters: number | null;
   perSide: boolean;
   notes: string | null | undefined;
 };
 
 /**
- * Settle what a prescription actually is: rep-counted, or timed.
+ * Settle what a prescription actually is: rep-counted, timed, or
+ * distance-based.
  *
  * Every place an Exercise row gets written — AI generation, a hand-added
  * exercise, a freestyle session, a mid-workout pull-in — has to answer this the
  * same way, or the same movement times a coin flip on whether the logger shows
- * a reps box or a clock depending on which door it came in through. This is
- * that one answer, called from all of them.
+ * a reps box, a clock or a metres box depending on which door it came in
+ * through. This is that one answer, called from all of them.
  *
- * An explicit `durationSeconds` wins. Failing that, a duration hidden in the
- * reps text is recovered ("30s each side" is not thirty reps). Failing both, a
- * movement the library names as a hold — plank, carry, dead hang — still gets a
- * sensible default rather than a reps box it can't use. A timed prescription is
- * one effort per set, so its reps become "1"; the per-side qualifier a
- * rewritten "1" would otherwise destroy is preserved in `notes` instead.
+ * An explicit `durationSeconds` or `distanceMeters` wins (in that order —
+ * they're never both set in practice, so the tie-break doesn't matter).
+ * Failing both, a duration or distance hidden in the reps text is recovered
+ * ("30s each side" is not thirty reps; "20m" is not twenty either) — time is
+ * checked first, matching the order these units were added in and because
+ * nothing in "30s" could ever be misread as a distance unit. Failing all of
+ * that, a movement the library names as a hold — plank, carry, dead hang —
+ * still gets a sensible TIMED default rather than a reps box it can't use;
+ * there is no equivalent distance default; a carry with no distance or time
+ * given at all falls back to the timed default, same as it always has, so
+ * this never silently changes what an exercise becomes where nothing told it
+ * to. A settled prescription is one effort per set, so its reps become "1";
+ * the per-side qualifier a rewritten "1" would otherwise destroy is preserved
+ * in `notes` instead.
  */
 export function normaliseTimedPrescription(
   prescription: PrescriptionInput,
   exerciseName: string,
 ): NormalisedPrescription {
-  const seconds =
-    prescription.durationSeconds ??
-    parseDuration(prescription.reps) ??
-    (isTimedMovement(exerciseName) ? 30 : null);
-  if (!seconds) {
-    return { reps: prescription.reps, durationSeconds: null, perSide: false, notes: prescription.notes };
+  const seconds = prescription.durationSeconds ?? parseDuration(prescription.reps);
+  const meters = !seconds ? (prescription.distanceMeters ?? parseDistance(prescription.reps)) : null;
+
+  if (!seconds && !meters) {
+    if (isTimedMovement(exerciseName)) {
+      return normaliseTimedPrescription({ ...prescription, durationSeconds: 30 }, exerciseName);
+    }
+    return {
+      reps: prescription.reps,
+      durationSeconds: null,
+      distanceMeters: null,
+      perSide: false,
+      notes: prescription.notes,
+    };
   }
 
-  const qualifier = durationQualifier(prescription.reps);
+  const qualifier = seconds ? durationQualifier(prescription.reps) : distanceQualifier(prescription.reps);
   const notes =
     qualifier && !(prescription.notes ?? "").toLowerCase().includes(qualifier)
       ? [prescription.notes, qualifier].filter(Boolean).join(" · ")
@@ -260,7 +311,8 @@ export function normaliseTimedPrescription(
 
   return {
     reps: "1",
-    durationSeconds: seconds,
+    durationSeconds: seconds ?? null,
+    distanceMeters: meters ?? null,
     perSide: isPerSideText(prescription.reps, notes),
     notes,
   };

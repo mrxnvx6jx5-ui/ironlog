@@ -13,6 +13,8 @@ const createExerciseSchema = z.object({
   reps: z.string().min(1),
   /** Seconds per set for a held movement. Omit for anything counted in reps. */
   durationSeconds: z.number().int().min(1).max(3600).optional().nullable(),
+  /** Metres per set for a distance-based movement. Omit for anything else. */
+  distanceMeters: z.number().positive().max(100_000).optional().nullable(),
   loadTarget: z.number().optional(),
   restSeconds: z.number().int().min(0).max(3600).optional(),
   supersetGroup: z.string().max(8).optional().nullable(),
@@ -44,7 +46,12 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
   // box, whether that's declared explicitly, written into reps as "30s", or
   // implied by the movement's own name.
   const timed = normaliseTimedPrescription(
-    { reps: body.data.reps, durationSeconds: body.data.durationSeconds, notes: body.data.notes },
+    {
+      reps: body.data.reps,
+      durationSeconds: body.data.durationSeconds,
+      distanceMeters: body.data.distanceMeters,
+      notes: body.data.notes,
+    },
     lib.name as string,
   );
 
@@ -57,6 +64,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
       sets: body.data.sets,
       reps: timed.reps,
       durationSeconds: timed.durationSeconds,
+      distanceMeters: timed.distanceMeters,
       perSide: timed.perSide,
       loadTarget: body.data.loadTarget ?? null,
       restSeconds: body.data.restSeconds ?? null,

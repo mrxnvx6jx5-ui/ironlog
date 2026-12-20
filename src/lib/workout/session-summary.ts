@@ -21,6 +21,8 @@ export type SummarySetRow = {
   reps: number;
   /** Seconds held, for a timed movement (reps is 1 there). */
   durationSeconds?: number | null;
+  /** Metres covered, for a distance-based movement (reps is 1 there). */
+  distanceMeters?: number | null;
   load: number;
   rpe: number | null;
   warmup?: boolean | null;
@@ -32,6 +34,7 @@ export type SummaryExerciseRow = {
   sets: number;
   reps: string;
   durationSeconds?: number | null;
+  distanceMeters?: number | null;
   loadTarget: number | null;
   order: number | null;
 };
@@ -48,10 +51,10 @@ export type SummaryFeedback = {
 export type ExerciseSummary = {
   exerciseId: string;
   name: string;
-  programmed: { sets: number; reps: string; durationSeconds: number | null; loadTarget: number | null };
-  sets: Array<{ setNumber: number; reps: number; durationSeconds: number | null; load: number; rpe: number | null }>;
+  programmed: { sets: number; reps: string; durationSeconds: number | null; distanceMeters: number | null; loadTarget: number | null };
+  sets: Array<{ setNumber: number; reps: number; durationSeconds: number | null; distanceMeters: number | null; load: number; rpe: number | null }>;
   /** The ramp, in order. Empty where none was recorded. */
-  warmupSets: Array<{ setNumber: number; reps: number; durationSeconds: number | null; load: number }>;
+  warmupSets: Array<{ setNumber: number; reps: number; durationSeconds: number | null; distanceMeters: number | null; load: number }>;
   topLoad: number | null;
   /** Working-set volume — the training that happened. */
   volumeKg: number;
@@ -128,9 +131,18 @@ export function buildSessionSummary(
       return {
         exerciseId: ex.id,
         name: ex.name,
-        programmed: { sets: ex.sets, reps: ex.reps, durationSeconds: ex.durationSeconds ?? null, loadTarget: ex.loadTarget },
-        sets: logged.map((s) => ({ setNumber: s.setNumber, reps: s.reps, durationSeconds: s.durationSeconds ?? null, load: s.load, rpe: s.rpe })),
-        warmupSets: warmups.map((s) => ({ setNumber: s.setNumber, reps: s.reps, durationSeconds: s.durationSeconds ?? null, load: s.load })),
+        programmed: {
+          sets: ex.sets, reps: ex.reps, durationSeconds: ex.durationSeconds ?? null,
+          distanceMeters: ex.distanceMeters ?? null, loadTarget: ex.loadTarget,
+        },
+        sets: logged.map((s) => ({
+          setNumber: s.setNumber, reps: s.reps, durationSeconds: s.durationSeconds ?? null,
+          distanceMeters: s.distanceMeters ?? null, load: s.load, rpe: s.rpe,
+        })),
+        warmupSets: warmups.map((s) => ({
+          setNumber: s.setNumber, reps: s.reps, durationSeconds: s.durationSeconds ?? null,
+          distanceMeters: s.distanceMeters ?? null, load: s.load,
+        })),
         topLoad,
         volumeKg,
         totalVolumeKg: volumeKg + warmupVolume,

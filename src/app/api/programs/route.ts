@@ -19,7 +19,7 @@ const createProgramSchema = z.object({
  */
 const FULL_SELECT =
   `id, name, description, goal, isActive, isArchived, completedAt, createdAt,
-   sessions:Session(id, name, dayOfWeek, order, exercises:Exercise(id, name, sets, reps, durationSeconds, loadTarget, restSeconds, order, ephemeral))`;
+   sessions:Session(id, name, dayOfWeek, order, exercises:Exercise(id, name, sets, reps, durationSeconds, distanceMeters, loadTarget, restSeconds, order, ephemeral))`;
 
 /** Enough to list programs and pick a session out of one (the calendar). */
 const SUMMARY_SELECT = `id, name, isActive, isArchived, sessions:Session(id, name, order)`;

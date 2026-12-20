@@ -28,7 +28,11 @@ describe("parseDuration", () => {
     expect(parseDuration("1 min")).toBe(60);
     expect(parseDuration("2minutes")).toBe(120);
     expect(parseDuration("1.5 min")).toBe(90);
-    expect(parseDuration("3m")).toBe(180);
+  });
+
+  it("does not read bare 'm' as minutes — that's metres (see distance.ts)", () => {
+    expect(parseDuration("3m")).toBeNull();
+    expect(parseDuration("20m")).toBeNull();
   });
 
   it("reads a clock", () => {
@@ -145,6 +149,11 @@ describe("describePrescription", () => {
     expect(describePrescription(3, "1", 30)).toBe("3 × 30s");
     expect(describePrescription(3, "8-10", null)).toBe("3 × 8-10");
     expect(describePrescription(4, "5")).toBe("4 × 5");
+  });
+
+  it("shows distance for a distance-based movement", () => {
+    expect(describePrescription(3, "1", null, 20)).toBe("3 × 20m");
+    expect(describePrescription(2, "1", null, 1500)).toBe("2 × 1.5km");
   });
 });
 
@@ -273,7 +282,48 @@ describe("normaliseTimedPrescription", () => {
 
   it("passes a plain rep prescription through untouched", () => {
     const r = normaliseTimedPrescription({ reps: "8-10" }, "Back Squat");
-    expect(r).toEqual({ reps: "8-10", durationSeconds: null, perSide: false, notes: undefined });
+    expect(r).toEqual({
+      reps: "8-10", durationSeconds: null, distanceMeters: null, perSide: false, notes: undefined,
+    });
+  });
+
+  it("trusts an explicit distanceMeters over anything in reps", () => {
+    const r = normaliseTimedPrescription({ reps: "some junk", distanceMeters: 20 }, "Suitcase Carry");
+    expect(r.distanceMeters).toBe(20);
+    expect(r.durationSeconds).toBeNull();
+    expect(r.reps).toBe("1");
+  });
+
+  it("recovers a distance the model left sitting in reps text, not a duration", () => {
+    // The actual bug: "20m" used to be read as 20 MINUTES (1200s) because "m"
+    // was in the minute-unit set. It must land as distanceMeters now, and
+    // durationSeconds must stay null.
+    const r = normaliseTimedPrescription({ reps: "20m" }, "Suitcase Carry");
+    expect(r.distanceMeters).toBe(20);
+    expect(r.durationSeconds).toBeNull();
+    expect(r.reps).toBe("1");
+  });
+
+  it("reads a kilometre prescription as metres", () => {
+    const r = normaliseTimedPrescription({ reps: "1.5km" }, "Farmer's Carry");
+    expect(r.distanceMeters).toBe(1500);
+  });
+
+  it("carries an each-side qualifier into notes for a distance prescription too", () => {
+    const r = normaliseTimedPrescription({ reps: "20m each side" }, "Suitcase Carry");
+    expect(r.distanceMeters).toBe(20);
+    expect(r.perSide).toBe(true);
+    expect(r.notes).toBe("each side");
+    expect(r.reps).toBe("1");
+  });
+
+  it("still falls back to the timed default when a hold movement has neither time nor distance", () => {
+    // "Suitcase Carry" matches the timed-name patterns (it contains "carry")
+    // and, given nothing explicit, must still default to a timed hold exactly
+    // as before — adding distance support must not change this case.
+    const r = normaliseTimedPrescription({ reps: "10" }, "Suitcase Carry");
+    expect(r.durationSeconds).toBe(30);
+    expect(r.distanceMeters).toBeNull();
   });
 
   it("trusts an explicit durationSeconds over anything in reps", () => {

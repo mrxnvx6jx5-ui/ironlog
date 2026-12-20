@@ -13,6 +13,8 @@ const logSchema = z.object({
     reps: z.number().int().min(0),
     /** Seconds held, for a timed movement. Sent alongside reps (which is 1). */
     durationSeconds: z.number().int().min(0).max(3600).nullable().optional(),
+    /** Metres covered, for a distance-based movement. Sent alongside reps (which is 1). */
+    distanceMeters: z.number().min(0).max(100_000).nullable().optional(),
     /** Which side a per-side effort was for. Null/absent on a two-sided movement. */
     side: z.enum(["L", "R"]).nullable().optional(),
     load: z.number().min(0),
@@ -61,6 +63,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
         reps: set.reps,
         side: set.side ?? null,
         durationSeconds: set.durationSeconds ?? null,
+        distanceMeters: set.distanceMeters ?? null,
         load: set.load,
         rpe: set.rpe ?? null,
         warmup: set.warmup ?? false,

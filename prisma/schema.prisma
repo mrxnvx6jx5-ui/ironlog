@@ -185,6 +185,16 @@ model Exercise {
   /// `reps` is "1" — one effort per set — and the logger shows a clock instead
   /// of a reps box. Null for everything counted in repetitions.
   durationSeconds   Int?
+  /// Prescribed distance per set, in METRES, for movements measured by ground
+  /// covered rather than reps or time (a 20m suitcase carry, a 400m sled push,
+  /// a sprint). When set, this exercise is distance-based: `reps` is "1" — one
+  /// effort per set — and the logger shows a metres box instead of a reps box.
+  /// Mutually exclusive with `durationSeconds` in practice (a carry is
+  /// prescribed by distance OR by time, not both); null for everything counted
+  /// in repetitions. Always metres — a kilometre prescription ("1.5km") is
+  /// converted on the way in, same as a minute prescription is converted to
+  /// seconds for `durationSeconds`. See lib/workout/distance.ts.
+  distanceMeters    Float?
   /// Performed on each side separately (a 30s side plank, a suitcase carry).
   /// The prescription is PER SIDE, not split across them: a per-side 3 x 30s is
   /// six efforts of thirty seconds, and each side logs its own SetLog row.
@@ -240,6 +250,11 @@ model SetLog {
   /// reader — volume, PBs, adherence — keeps working untouched and only the
   /// readers that care about time need to know this column exists.
   durationSeconds Int?
+  /// Distance actually covered, in METRES, for a distance-based movement.
+  /// Recorded alongside `reps` (which is 1 for a distance-based set) for the
+  /// same reason `durationSeconds` is — every existing reader keeps working
+  /// untouched. See Exercise.distanceMeters.
+  distanceMeters Float?
   /// Which side this record is for on a per-side movement: "L" or "R". Null for
   /// a two-sided movement, and on every row logged before the column existed —
   /// those sets are honestly of unknown side rather than guessed at.

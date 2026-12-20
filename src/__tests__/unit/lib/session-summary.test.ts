@@ -54,7 +54,9 @@ describe("buildSessionSummary", () => {
 
   it("carries the prescription alongside what was done", () => {
     const s = buildSessionSummary([SQUAT], [set({ load: 70 })], new Map());
-    expect(s.exercises[0].programmed).toEqual({ sets: 3, reps: "5", durationSeconds: null, loadTarget: 72.5 });
+    expect(s.exercises[0].programmed).toEqual({
+      sets: 3, reps: "5", durationSeconds: null, distanceMeters: null, loadTarget: 72.5,
+    });
     expect(s.exercises[0].topLoad).toBe(70);
   });
 });

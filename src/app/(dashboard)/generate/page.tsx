@@ -20,7 +20,7 @@ type GenerationLog = {
     name: string; description: string; blockWeeks?: number; progression?: string;
     weekFocus?: Array<{ week: number; focus: FocusLabel; detail: string }> | null;
     gaps?: string[];
-    sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; loadTarget?: number; restSeconds?: number; }> }> }>;
+    sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; distanceMeters?: number | null; loadTarget?: number; restSeconds?: number; }> }> }>;
   };
 };
 
@@ -258,7 +258,7 @@ export default function GeneratePage() {
                     {sec.exercises.map((ex, ei) => (
                       <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "var(--border-hairline)", gap: "var(--space-2)" }}>
                         <span style={{ color: "var(--color-text-primary)", fontSize: "var(--text-label-size)" }}>{ex.name}</span>
-                        <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds)}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+                        <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds, ex.distanceMeters)}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
                       </div>
                     ))}
                   </div>

@@ -10,16 +10,52 @@ function fmt(s: number): string {
   return `${m}:${String(s % 60).padStart(2, "0")}`;
 }
 
+// The cap can be nudged away from the program's prescribed value (an AMRAP
+// finisher is the one section where "as programmed" is routinely wrong for
+// the day — less time left, or the athlete wants to push longer). Bounded to
+// a sane range: never below a minute, never past the 2-hour ceiling the
+// generation and freestyle schemas already enforce for timeCapSeconds.
+const MIN_CAP_SECONDS = 60;
+const MAX_CAP_SECONDS = 7200;
+const STEP_SECONDS = 60;
+
 /**
  * AMRAP countdown from a fixed time cap, with its own start/pause/reset —
  * independent of the session duration timer. Chimes at zero.
+ *
+ * The cap starts at the program's `timeCapSeconds` but can be adjusted a
+ * minute at a time with the +/- controls below the clock — while idle (to
+ * correct the prescribed time before starting) or mid-run (to extend or cut
+ * short the round in progress, which shifts `remaining` by the same amount
+ * rather than snapping it back to the full new cap).
  */
 export default function AmrapTimer({ seconds, onComplete }: { seconds: number; onComplete?: () => void }) {
-  const cap = Math.max(0, seconds);
-  const [remaining, setRemaining] = useState(cap);
+  const programCap = Math.max(0, seconds);
+  const [cap, setCap] = useState(programCap);
+  const [remaining, setRemaining] = useState(programCap);
   const [running, setRunning] = useState(false);
 
-  useEffect(() => { setRemaining(cap); }, [cap]);
+  // A different AMRAP section (new exercise, or a fresh session) replaces
+  // whatever adjustment was in place — the nudge belongs to that one round,
+  // not to every AMRAP this component ever shows.
+  useEffect(() => {
+    setCap(programCap);
+    setRemaining(programCap);
+    setRunning(false);
+  }, [programCap]);
+
+  function adjustMinutes(deltaMinutes: number) {
+    const deltaSeconds = deltaMinutes * STEP_SECONDS;
+    setCap((c) => {
+      const next = Math.min(MAX_CAP_SECONDS, Math.max(MIN_CAP_SECONDS, c + deltaSeconds));
+      const applied = next - c;
+      // Idle (remaining still equals the untouched cap): keep the clock
+      // showing the full cap. Mid-run or paused: shift by what was actually
+      // applied (it can be less than a full minute at the floor/ceiling).
+      setRemaining((r) => Math.max(0, Math.min(next, r + applied)));
+      return next;
+    });
+  }
 
   // Don't let the phone sleep while the AMRAP clock is running.
   useWakeLock(running);
@@ -84,6 +120,45 @@ export default function AmrapTimer({ seconds, onComplete }: { seconds: number; o
         >
           {fmt(remaining)}
         </div>
+        {/* Nudge the cap away from what the program prescribed, a minute at a
+            time. Shown whenever the section isn't finished — adjusting makes
+            just as much sense mid-round (extend or cut short) as before the
+            first start. */}
+        {!done && (
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", marginTop: "4px" }}>
+            <button
+              type="button"
+              onClick={() => adjustMinutes(-1)}
+              disabled={cap <= MIN_CAP_SECONDS}
+              aria-label="Decrease AMRAP time by 1 minute"
+              title="Decrease AMRAP time by 1 minute"
+              style={cap <= MIN_CAP_SECONDS ? stepButtonDisabled : stepButton}
+            >
+              −1m
+            </button>
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "var(--text-meta-size)",
+                letterSpacing: "var(--text-meta-tracking)",
+                color: "var(--color-text-inverse-muted)",
+                minWidth: compact ? "auto" : "70px",
+              }}
+            >
+              {fmt(cap)} cap
+            </span>
+            <button
+              type="button"
+              onClick={() => adjustMinutes(1)}
+              disabled={cap >= MAX_CAP_SECONDS}
+              aria-label="Increase AMRAP time by 1 minute"
+              title="Increase AMRAP time by 1 minute"
+              style={cap >= MAX_CAP_SECONDS ? stepButtonDisabled : stepButton}
+            >
+              +1m
+            </button>
+          </div>
+        )}
       </div>
       <div style={{ display: "flex", gap: "var(--space-2)", justifyContent: "center", marginTop: compact ? 0 : "var(--gap-inline)" }}>
         {!running ? (
@@ -138,4 +213,19 @@ const onDarkOutline: React.CSSProperties = {
   fontWeight: 600,
   cursor: "pointer",
   transition: "var(--transition-colors)",
+};
+
+/** The two small +1m/-1m cap-adjust buttons, sized for a thumb, not a column. */
+const stepButton: React.CSSProperties = {
+  ...onDarkOutline,
+  padding: "4px 10px",
+  fontSize: "var(--text-label-size)",
+  fontFamily: "var(--font-mono)",
+};
+const stepButtonDisabled: React.CSSProperties = {
+  ...stepButton,
+  color: "var(--color-text-inverse-muted)",
+  borderColor: "var(--color-wash-inverse)",
+  opacity: 0.5,
+  cursor: "default",
 };

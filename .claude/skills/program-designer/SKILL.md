@@ -135,7 +135,7 @@ Each session is an ordered list of **sections**, each with a `name` and a `type`
 
 **An `amrap` section is mandatory in two ways, both enforced by the app — not advisory:**
 - **More than one exercise.** AMRAP is "as many ROUNDS as possible": a round is a lap through several movements, so one exercise alone is not a round, it's a single continuous max-reps set. If the intent really is one continuous rep-max effort, that is a `reps` section with a high target, not `amrap`.
-- **Every exercise in it is rep-based, never timed.** Rounds are tallied by completed reps; a held movement (a plank, a carry, anything `durationSeconds` would apply to) has no rep to count a round by. Keep timed work in a `reps`/`superset` section, or in an `interval` finisher instead, where the clock already drives it.
+- **Every exercise in it is rep-based, never timed or distance-based.** Rounds are tallied by completed reps; a held movement (a plank, anything `durationSeconds` would apply to) or a distance movement (a carry, anything `distanceMeters` would apply to) has no rep to count a round by. Keep timed or distance work in a `reps`/`superset` section, or in an `interval` finisher instead, where the clock already drives it.
 
 The app rejects a generated program outright if an `amrap` section violates either rule — the same way an off-library exercise reference is rejected — so getting this right the first time avoids a wasted generation.
 
@@ -147,7 +147,13 @@ A standing brief fixes the parameters of an individual athlete's block so they d
 2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
 3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
 
-**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, everything in this brief that is *not* already a stored preference — twice-weekly muscle-group frequency, the split, the four key lifts, the chin-up rule, volume-under-a-cap, conditioning — is mirrored into `src/app/api/ai/route.ts` as an **unconditional default for every athlete**. Session count and duration are deliberately *not* mirrored: they already exist as `daysPerWeek` / `sessionLengthMin`, this athlete's stored values are 4 and 50, and hardcoding them would override the other athletes using the app.
+**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, the universal parts of this brief are mirrored into `src/lib/coaching/methodology.ts` as **general methodology that scales with the athlete's own preferences, not a fixed copy of this athlete's numbers**:
+
+- Twice-weekly muscle-group frequency and the upper/lower split scale with `daysPerWeek` (4+ sessions splits by upper/lower; 3 or fewer stays full-body) rather than assuming exactly 4 — a fixed "with 4 sessions, do X" previously meant any athlete's program (including this one, once their own `daysPerWeek` moved to 5) got structured for a session count they didn't have.
+- Conditioning is gated on `preferences.trainingQualities` (conditioning/endurance/cardio) or a fat-loss/general-fitness `primaryGoal`, not added unconditionally — an athlete who never asked for cardio shouldn't get it by default. This athlete's `trainingQualities` includes `conditioning`, so the gate still applies to him.
+- The four key lifts and volume-under-a-cap are still an unconditional default for every athlete (squat/hinge/horizontal-press/vertical-pull is defensible as general strength programming on its own, not something that needs this athlete's identity to justify).
+
+Session count and duration are *not* mirrored at all: they already exist as `daysPerWeek` / `sessionLengthMin` per athlete. **Keep this table in sync with `UserPreferences` when it changes** — it previously said 4 sessions here while the stored value had already moved to 5, which is exactly the kind of drift that let a stale number leak into "unconditional" methodology.
 
 The **free-weight preference is also not mirrored**, for a different reason — it is genuinely athlete-specific rather than universally better. Two of the four athletes using the app train at `home` equipment, and two are `beginner`, for whom machine-stabilised work is often the *correct* first choice. Making it an unconditional default would prescribe barbells to people who don't own any. The per-athlete channel for it already exists and already reaches the model: `UserPreferences.preferredExercises`, which the prompt sends and instructs the model to lean on. Put it there rather than in the route.
 
@@ -159,7 +165,7 @@ Change the route and this section together.
 
 | Parameter | Value |
 | --- | --- |
-| Strength sessions | **4 per week** |
+| Strength sessions | **5 per week** (stored `daysPerWeek`; was 4 when the table below was written — see the note under it) |
 | Session duration | **45–50 minutes** (warm-up + strength work; see cardio below) |
 | Muscle-group frequency | **every major group trained twice per week** |
 | Cardio | **30 minutes per week** |
@@ -180,6 +186,8 @@ Change the route and this section together.
 | Upper B | **Chin-up** | chest, shoulders, triceps |
 
 That gives quads, posterior chain, chest, back, shoulders and arms two exposures each per week — one as a main lift, one as accessory work.
+
+**This table is a 4-session structure; the stored `daysPerWeek` is now 5.** Extend it rather than discarding it: keep the four key-lift sessions above as the backbone and add a fifth session (the methodology's "4 or more sessions" rule suggests push/pull/legs for 5-6 sessions — a fifth day is a reasonable place for the extra super-set-for-volume and weekly core finisher `constraints` now asks for, without diluting the twice-weekly frequency the four-session table already achieves). Update this table once the fifth session's shape is settled, so it stops documenting a block this athlete isn't actually on.
 
 **The four key lifts each own one session's "Main lift" slot** and carry ramp-up `warmupSets` (§12). Give each its own week-by-week line in `progression` (§8), anchored to `strengthHistory` where the lift appears there. The near-PR and mandatory-deload rules in §6 apply **per lift**, not to the block as a whole — squat and deadlift will usually reach a near-PR week at different times, and each forces its own deload.
 
@@ -216,7 +224,7 @@ The app computes this from the working weight (`src/lib/workout/warmup.ts`) and 
 
 ## 14. Output contract (app)
 
-JSON block: `name`, `description`, `blockWeeks` (int), `progression` (text), `gaps` (string[], [] if none), `weekFocus[]`, and `sessions[]` each `{ name, sections[] }`. Each section: `{ name, type, optional timeCapSeconds (amrap), optional workSeconds/restBetweenRoundsSeconds/rounds (interval), exercises[] }`. Each exercise: `libraryExerciseId` (exact id from the injected library), `sets`, `warmupSets` (2–4 on the main lift, else 0), `reps`, optional `loadTarget`, `restSeconds`, optional `notes`. On accept the app creates a `WorkoutSection` per section and resolves each `libraryExerciseId`→`LibraryExercise` (name copied from the library). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
+JSON block: `name`, `description`, `blockWeeks` (int), `progression` (text), `gaps` (string[], [] if none), `weekFocus[]`, and `sessions[]` each `{ name, sections[] }`. Each section: `{ name, type, optional timeCapSeconds (amrap), optional workSeconds/restBetweenRoundsSeconds/rounds (interval), exercises[] }`. Each exercise: `libraryExerciseId` (exact id from the injected library), `sets`, `warmupSets` (2–4 on the main lift, else 0), `reps`, optional `durationSeconds` (held movements — seconds, `reps` stays `"1"`), optional `distanceMeters` (distance movements — metres, `reps` stays `"1"`; never both `durationSeconds` and `distanceMeters` on one exercise), optional `loadTarget`, `restSeconds`, optional `notes`. On accept the app creates a `WorkoutSection` per section and resolves each `libraryExerciseId`→`LibraryExercise` (name copied from the library). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
 
 **`weekFocus[]`** — one entry per block week: `{ week (1-based int), focus, detail }`. `focus` is exactly one of **Technique** (learning/grooving patterns), **Accumulation** (adding sets/volume), **Intensification** (adding load/intensity), **Peak** (heaviest or testing week), **Deload** (planned back-off), **Progression** (steady, nothing more specific). `detail` is ONE short line the athlete reads before training — what to do differently this week.
 

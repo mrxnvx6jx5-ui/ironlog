@@ -9,6 +9,8 @@ const exSchema = z.object({
   reps: z.string().min(1).max(20),
   /** Seconds per set for a held movement. Omit for anything counted in reps. */
   durationSeconds: z.number().int().min(1).max(3600).optional().nullable(),
+  /** Metres per set for a distance-based movement. Omit for anything else. */
+  distanceMeters: z.number().positive().max(100_000).optional().nullable(),
   loadTarget: z.number().optional().nullable(),
   restSeconds: z.number().int().min(0).max(3600).optional().nullable(),
 });
@@ -57,9 +59,9 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
   );
 
   // §12 (mandatory): an AMRAP section is a circuit of more than one exercise,
-  // and every exercise in it is rep-based, not timed. Checked — and rejected —
-  // before anything is written, so a broken freestyle AMRAP never reaches the
-  // database half-built.
+  // and every exercise in it is rep-based, not timed or distance-based.
+  // Checked — and rejected — before anything is written, so a broken
+  // freestyle AMRAP never reaches the database half-built.
   for (let i = 0; i < body.data.sections.length; i++) {
     const sec = body.data.sections[i];
     if (sec.type !== "amrap") continue;
@@ -69,6 +71,10 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
     const timedCount = normalised[i].filter((e) => e.durationSeconds !== null).length;
     if (timedCount > 0) {
       return badRequest(`"${sec.name}" has a timed exercise — AMRAP exercises must be rep-based.`);
+    }
+    const distanceCount = normalised[i].filter((e) => e.distanceMeters !== null).length;
+    if (distanceCount > 0) {
+      return badRequest(`"${sec.name}" has a distance-based exercise — AMRAP exercises must be rep-based.`);
     }
   }
 
@@ -109,6 +115,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
         sets: e.sets,
         reps: timed.reps.trim(),
         durationSeconds: timed.durationSeconds,
+        distanceMeters: timed.distanceMeters,
         perSide: timed.perSide,
         loadTarget: e.loadTarget ?? null,
         restSeconds: e.restSeconds ?? null,

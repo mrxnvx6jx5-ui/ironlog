@@ -8,6 +8,7 @@ import { eyebrow, muted, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import type { ExerciseSummary, SummaryFeedback } from "@/lib/workout/session-summary";
 import { formatDuration } from "@/lib/workout/duration";
+import { formatDistance } from "@/lib/workout/distance";
 
 type Payload = {
   id: string;
@@ -151,7 +152,11 @@ export default function WorkoutSummaryPage() {
                   </div>
 
                   <div style={{ ...eyebrow, marginTop: "2px" }}>
-                    PROGRAMMED {ex.programmed.sets}×{ex.programmed.reps}
+                    PROGRAMMED {ex.programmed.sets}×{
+                      ex.programmed.durationSeconds ? formatDuration(ex.programmed.durationSeconds)
+                        : ex.programmed.distanceMeters ? formatDistance(ex.programmed.distanceMeters)
+                        : ex.programmed.reps
+                    }
                     {ex.programmed.loadTarget ? ` @ ${ex.programmed.loadTarget}KG` : ""}
                   </div>
 
@@ -168,7 +173,7 @@ export default function WorkoutSummaryPage() {
                             color: "var(--color-text-muted)", fontVariantNumeric: "tabular-nums",
                           }}
                         >
-                          {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}
+                          {s.durationSeconds ? formatDuration(s.durationSeconds) : s.distanceMeters ? formatDistance(s.distanceMeters) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}
                         </span>
                       ))}
                     </div>
@@ -185,7 +190,7 @@ export default function WorkoutSummaryPage() {
                           color: "var(--color-text-secondary)", fontVariantNumeric: "tabular-nums",
                         }}
                       >
-                        {s.durationSeconds ? formatDuration(s.durationSeconds) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}{s.rpe ? ` @${s.rpe}` : ""}
+                        {s.durationSeconds ? formatDuration(s.durationSeconds) : s.distanceMeters ? formatDistance(s.distanceMeters) : s.reps}{s.load > 0 ? ` × ${s.load}kg` : ""}{s.rpe ? ` @${s.rpe}` : ""}
                       </span>
                     ))}
                   </div>
