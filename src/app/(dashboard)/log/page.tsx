@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
@@ -1312,7 +1312,17 @@ function LogWorkoutInner() {
   // run on every render, including the loading one — hooks can't sit after an
   // early return. Built from the swapped view, so travel-mode stand-ins are
   // what gets rendered, counted and checkpointed.
-  const sections = session ? sectionsFromSession(trainedSession(session)) : [];
+  //
+  // Memoised on (session, swaps) rather than recomputed on every render: this
+  // runs applySwaps and a full section/exercise walk over the whole session,
+  // and this component re-renders on every keystroke in any reps/load/
+  // distance box anywhere on the page (all of it lives in `sets` state here),
+  // not just when the session or a swap actually changes.
+  const sections = useMemo(
+    () => (session ? sectionsFromSession(trainedSession(session)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- trainedSession is a stable closure over `session`/`swaps`, both already listed.
+    [session, swaps],
+  );
 
   // Which exercises rest together. A superset rests at the end of the round,
   // and the grouping isn't visible from a set-tick alone — see lib/workout/supersets.
