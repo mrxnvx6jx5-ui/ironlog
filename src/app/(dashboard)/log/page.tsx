@@ -1129,12 +1129,20 @@ function LogWorkoutInner() {
   function infoBlock(ex: Exercise) {
     const open = infoOpen === ex.id;
     const instr = ex.library?.instructions;
+    // Exercise-overhaul Step 2 (docs/exercise-overhaul.md): a rewritten set of
+    // cues + one common mistake, when scripts/rewrite-descriptions.ts has run
+    // for this exercise. Falls back to the raw GitHub instructions below when
+    // there's no row yet — never shows nothing just because the rewrite hasn't
+    // reached this exercise.
+    const cues = ex.library?.content?.cues ?? null;
+    const commonMistake = ex.library?.content?.commonMistake ?? null;
     const video = ex.library?.videoUrl;
     const ytId = youTubeId(video);
     const playing = videoPlaying.has(ex.id);
-    if (!instr && !video) {
+    if (!instr && !cues && !video) {
       return <p style={{ ...meta, margin: "0 2px 10px" }}>NO INSTRUCTIONS RECORDED FOR THIS EXERCISE.</p>;
     }
+    const hasHowTo = !!cues || !!instr;
     return (
       <div style={{ marginBottom: "var(--gap-inline)" }}>
         {video && ytId && showVideos && (
@@ -1179,14 +1187,29 @@ function LogWorkoutInner() {
             </button>
           )}
           {video && !ytId && <a href={video} target="_blank" rel="noreferrer" style={videoPill}>Watch video →</a>}
-          {instr && <button type="button" onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to" : "How to perform"}</button>}
+          {hasHowTo && <button type="button" onClick={() => setInfoOpen(open ? null : ex.id)} style={howtoPill}>{open ? "Hide how-to" : "How to perform"}</button>}
         </div>
-        {instr && !open && (
-          <p style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: "6px 2px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{instr}</p>
+        {hasHowTo && !open && (
+          <p style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: "6px 2px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+            {cues ? cues[0] : instr}
+          </p>
         )}
-        {instr && open && (
+        {hasHowTo && open && (
           <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "12px", marginTop: "var(--space-2)" }}>
-            <p style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
+            {cues ? (
+              <>
+                <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
+                  {cues.map((cue, i) => <li key={i}>{cue}</li>)}
+                </ul>
+                {commonMistake && (
+                  <p style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: "var(--space-2) 0 0", fontWeight: 600 }}>
+                    Common mistake: <span style={{ fontWeight: 400 }}>{commonMistake}</span>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
+            )}
             {!video && <div style={{ marginTop: "var(--gap-inline)", background: "var(--color-bg-surface)", border: "1px dashed var(--color-border-strong)", borderRadius: "6px", padding: "var(--space-2) 12px", ...meta }}>NO VIDEO AVAILABLE FOR THIS EXERCISE</div>}
           </div>
         )}

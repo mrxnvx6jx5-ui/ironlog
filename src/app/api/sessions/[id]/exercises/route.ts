@@ -90,7 +90,7 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
       // today but doesn't recur (see GET filters).
       ephemeral: true,
     })
-    .select("*, library:LibraryExercise(instructions, videoUrl, category)")
+    .select("*, library:LibraryExercise(instructions, videoUrl, category, content:ExerciseContent(cues, commonMistake))")
     .single();
   if (error) return serverError(error.message);
 

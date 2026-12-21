@@ -221,6 +221,23 @@ model LibraryExercise {
   exercises Exercise[]
   mergedFrom ExerciseMergeAudit[] @relation("MergeAuditOld")
   mergedInto ExerciseMergeAudit[] @relation("MergeAuditNew")
+  content    ExerciseContent?
+}
+
+/// Exercise-overhaul Step 2 (docs/exercise-overhaul.md) — an LLM rewrite of a
+/// GitHub-sourced exercise's instructions into short coaching cues + one
+/// common mistake. One row per LibraryExercise (exerciseId is unique), so a
+/// re-run of scripts/rewrite-descriptions upserts rather than duplicates.
+/// Never written for source != 'github' or an archived row — see the script.
+model ExerciseContent {
+  id            String   @id @default(uuid())
+  exerciseId    String   @unique
+  cues          Json
+  commonMistake String
+  model         String
+  generatedAt   DateTime @default(now())
+
+  exercise LibraryExercise @relation(fields: [exerciseId], references: [id])
 }
 
 /// Every history-row repoint from a Library merge (docs/exercise-overhaul.md
