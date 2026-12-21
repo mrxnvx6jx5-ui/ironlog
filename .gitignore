@@ -53,3 +53,9 @@ next-env.d.ts
 # recent-exercise history, the assembled prompt) — rebuilt fresh every run,
 # never committed.
 /.malvern
+
+# Third-party reference dataset for the exercise-overhaul's matching/content
+# step (scripts/match-exercises.ts, scripts/rewrite-descriptions.ts) — 1.0MB,
+# re-downloadable, not this project's own data. See
+# data/free-exercise-db/README.md for where it came from and how to refetch.
+/data/free-exercise-db/exercises.json
