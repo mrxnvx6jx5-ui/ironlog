@@ -192,7 +192,57 @@ model LibraryExercise {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
 
+  /// Exercise-overhaul (docs/exercise-overhaul.md Step 1 Part B) — added by
+  /// prisma/migrations/exercise_overhaul_step1_schema.sql, all nullable/
+  /// defaulted so every pre-overhaul row is unaffected until Part C runs.
+  /// null until Part C classifies the row as 'github' | 'legacy' | 'custom'.
+  source           String?
+  /// The free-exercise-db id this row became, when source = 'github'.
+  /// Unique (Postgres allows any number of NULLs), never reused.
+  sourceId         String?  @unique
+  /// Hidden from the library; never a deletion. See ground rule 3.
+  isArchived       Boolean  @default(false)
+  /// Old name/description/video, copied here before an in-place "become"
+  /// update overwrites name/instructions/videoUrl — ground rule 5.
+  legacyName        String?
+  legacyDescription String?
+  legacyVideoUrl    String?
+  /// GitHub fields this schema didn't already have (force, level, mechanic;
+  /// equipment/instructions/category already existed and are overwritten in
+  /// place by a "become" update instead of duplicated — see the migration's
+  /// own header comment for why).
+  force             String? // push | pull | static
+  level             String? // beginner | intermediate | expert
+  mechanic          String? // compound | isolation
+  primaryMuscles    String[] @default([])
+  secondaryMuscles  String[] @default([])
+  images            String[] @default([])
+
   exercises Exercise[]
+  mergedFrom ExerciseMergeAudit[] @relation("MergeAuditOld")
+  mergedInto ExerciseMergeAudit[] @relation("MergeAuditNew")
+}
+
+/// Every history-row repoint from a Library merge (docs/exercise-overhaul.md
+/// ground rule 4) — the only record of which rows were merged, and what's
+/// needed to reverse one. Generic on tableName/rowId rather than hardcoded
+/// to Exercise: Step 1 Part C only ever repoints Exercise.libraryExerciseId,
+/// but nothing here assumes that's the only table a future merge touches.
+/// Keep this table forever, even after cleanup (see "Later: cleanup" in the
+/// overhaul doc) — it's small, and it's the only way a merge is ever undone.
+model ExerciseMergeAudit {
+  id            String   @id @default(uuid())
+  tableName     String
+  rowId         String
+  oldExerciseId String
+  newExerciseId String
+  mergedAt      DateTime @default(now())
+
+  oldExercise LibraryExercise @relation("MergeAuditOld", fields: [oldExerciseId], references: [id])
+  newExercise LibraryExercise @relation("MergeAuditNew", fields: [newExerciseId], references: [id])
+
+  @@index([oldExerciseId])
+  @@index([newExerciseId])
 }
 
 model Exercise {
