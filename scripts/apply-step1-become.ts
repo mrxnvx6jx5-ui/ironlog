@@ -161,10 +161,23 @@ async function main() {
   const db = createAdminClient();
   const { data: currentRows, error } = await db
     .from("LibraryExercise")
-    .select("id, name, instructions, videoUrl, equipment, category")
+    .select("id, name, instructions, videoUrl, equipment, category, source, sourceId")
     .in("id", becomeRows.map((r) => r.ourId));
   if (error) throw new Error(`LibraryExercise: ${error.message}`);
   const currentById = new Map((currentRows ?? []).map((r) => [r.id as string, r]));
+
+  // Re-running this script must be safe: a row already migrated (source =
+  // 'github', sourceId = this row's own github_id) is skipped rather than
+  // reapplied — reapplying would read its CURRENT (already-new) name/
+  // instructions/videoUrl as though they were the pre-migration originals
+  // and stomp the real legacyName with the new name. This is what makes it
+  // safe to re-run after item 9/11 unblock a previously name-collided row
+  // without corrupting everything already done in an earlier run.
+  const alreadyDone = becomeRows.filter(({ ourId, githubId }) => {
+    const current = currentById.get(ourId);
+    return current?.source === "github" && current?.sourceId === githubId;
+  });
+  const pending = becomeRows.filter((r) => !alreadyDone.includes(r));
 
   // name is UNIQUE. A become row's target name can collide with some OTHER
   // row that currently holds it — most often a merge_into loser that hasn't
@@ -177,7 +190,7 @@ async function main() {
   const idByName = new Map((allRows ?? []).map((r) => [r.name as string, r.id as string]));
 
   const skipped: Array<{ ourId: string; ourName: string; newName: string; heldBy: string }> = [];
-  const applicable = becomeRows.filter(({ ourId, githubId }) => {
+  const applicable = pending.filter(({ ourId, githubId }) => {
     const github = datasetById.get(githubId);
     if (!github) return true; // let the missing-dataset-entry error surface below
     const holder = idByName.get(github.name);
@@ -242,7 +255,10 @@ async function main() {
     `BEGIN;\n\n${sqlStatements.join("\n\n")}\n\nCOMMIT;\n`;
   writeFileSync(SQL_PATH, sqlFile);
 
-  console.log(`${EXECUTE ? "EXECUTING" : "DRY RUN"} — ${applicable.length} of ${becomeRows.length} "become" rows`);
+  console.log(
+    `${EXECUTE ? "EXECUTING" : "DRY RUN"} — ${applicable.length} of ${becomeRows.length} "become" rows ` +
+      `(${alreadyDone.length} already done, skipped as no-ops)`,
+  );
   console.log("=".repeat(78));
   console.log(summary.join("\n"));
   console.log("");
