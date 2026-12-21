@@ -87,6 +87,11 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
   }
 
   // Closed vocabulary: every exercise must resolve to an ACTIVE library row.
+  // Deliberately NOT also filtered on isArchived: this route is for
+  // importing PAST history, and a legacy/merged exercise id is still a
+  // valid thing to have logged against at the time — exercise-overhaul
+  // Step 1 Part D keeps that distinct from the "pick something to
+  // prescribe going forward" routes, which do add that filter.
   const ids = Array.from(
     new Set(workouts.flatMap((w) => w.exercises.map((e) => e.libraryExerciseId))),
   );

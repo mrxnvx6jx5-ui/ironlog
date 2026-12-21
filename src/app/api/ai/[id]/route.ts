@@ -51,7 +51,8 @@ export const POST = authedRoute<{ id: string }>(async ({ userId, db, request, pa
     .from("LibraryExercise")
     .select("id, name")
     .in("id", neededIds.length ? neededIds : ["__none__"])
-    .eq("isActive", true);
+    .eq("isActive", true)
+    .eq("isArchived", false);
   const libName = new Map((libRows ?? []).map((r) => [r.id as string, r.name as string]));
   if (allExercises.some((e) => !e.libraryExerciseId || !libName.has(e.libraryExerciseId))) {
     return badRequest(

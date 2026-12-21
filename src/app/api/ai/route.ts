@@ -177,6 +177,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
         .from("LibraryExercise")
         .select("id, name, category, muscleGroup, equipment")
         .eq("isActive", true)
+        .eq("isArchived", false)
         .order("name", { ascending: true }),
       // Columns are projected, not `*`. Only what buildProgramBrief forwards to
       // the model is fetched — ids, timestamps and FKs are of no use to it and

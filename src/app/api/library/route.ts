@@ -7,6 +7,7 @@ export const GET = authedRoute(async ({ db }) => {
     .from("LibraryExercise")
     .select("id, name, category, muscleGroup, equipment")
     .eq("isActive", true)
+    .eq("isArchived", false)
     .order("name", { ascending: true });
 
   if (error) return serverError(error.message);

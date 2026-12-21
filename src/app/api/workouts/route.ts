@@ -38,6 +38,7 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
     .select("id, name")
     .eq("id", body.data.libraryExerciseId)
     .eq("isActive", true)
+    .eq("isArchived", false)
     .maybeSingle();
   if (!lib) return badRequest("That exercise is not in the active library.");
 

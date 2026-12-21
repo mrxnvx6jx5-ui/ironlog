@@ -45,7 +45,8 @@ export const POST = authedRoute(async ({ userId, db, request }) => {
     .from("LibraryExercise")
     .select("id, name")
     .in("id", ids.length ? ids : ["__none__"])
-    .eq("isActive", true);
+    .eq("isActive", true)
+    .eq("isArchived", false);
   const libName = new Map((libRows ?? []).map((r) => [r.id as string, r.name as string]));
   if (ids.some((id) => !libName.has(id))) {
     return badRequest("One or more exercises are not in the active library.");
