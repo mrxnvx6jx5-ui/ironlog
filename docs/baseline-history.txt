@@ -1,5 +1,5 @@
-IronLog exercise-overhaul baseline — 2026-12-20T21:59:30.801Z
-Read-only. No rows were written to produce this report.
+IronLog exercise-overhaul baseline — 2026-12-21T11:02:21.527Z
+Read-only. No history rows were written to produce this report.
 ==============================================================================
 
 1. TOTAL EXERCISE COUNTS
@@ -16,12 +16,12 @@ SetLog (logged sets)                     : 2763
 Formal FK (enforced by Postgres):
   Exercise            : 618 rows, libraryExerciseId -> LibraryExercise.id
   SetLog              : 2763 rows, exerciseId -> Exercise.id
-Informal reference (free text or JSON; no FK, not enforced):
+Informal reference (id or name embedded in free text/JSON; no FK, not enforced):
   UserPreferences     : 5 rows
   GenerationLog       : 30 rows
   SessionProgress     : 1 rows
   MalvernFcSession    : 1 rows
-  MalvernFcRule       : 1 rows
+  of which MalvernFcSession exercise-name references : 15
 
 3. EXERCISE ROWS PER LibraryExercise.id (834 catalogue entries)
 ------------------------------------------------------------------------------
@@ -1483,14 +1483,45 @@ fef6dd57-baf1-43fa-a2e3-95274ef5a111	Sumo Barbell Deadlift	dbbff3ff-3c6c-45ef-b1
 ff1eb1c6-1538-4bfd-a620-ae7c1dd6f7c3	Hip Flexor Dynamic Stretch	1af22eff-ecd8-4935-a72a-73c8a2c4544f	2
 ff7d15b1-d10d-41b2-8edd-8bdd71fc1a93	Russian Twist	c4806ce7-4109-4740-b5c7-2d6f7beef159	3
 
-5. ORPHAN CHECK
+5. ORPHAN CHECK — ID-based
 ------------------------------------------------------------------------------
 Exercise rows whose libraryExerciseId points at nothing : 0
 SetLog rows whose exerciseId points at nothing           : 0
   None found — both foreign keys are intact.
 
-6. CHECKSUM
+6. ORPHAN CHECK — name-based (MalvernFcSession.sections[].exercises[].name)
+------------------------------------------------------------------------------
+Name references that don't match any LibraryExercise.name : 15
+  MalvernFcSession current, section "Warm-up (together, ~6 min)" -> unmatched name "Jog on the spot and shoulder roll"
+  MalvernFcSession current, section "Warm-up (together, ~6 min)" -> unmatched name "World's greatest stretch"
+  MalvernFcSession current, section "Warm-up (together, ~6 min)" -> unmatched name "Glute bridge"
+  MalvernFcSession current, section "Warm-up (together, ~6 min)" -> unmatched name "Banded shoulder pass-through"
+  MalvernFcSession current, section "Block A - strength (3 stations, 2 sets each)" -> unmatched name "Barbell rack pull"
+  MalvernFcSession current, section "Block A - strength (3 stations, 2 sets each)" -> unmatched name "Dumbbell floor press"
+  MalvernFcSession current, section "Block A - strength (3 stations, 2 sets each)" -> unmatched name "Dumbbell goblet squat"
+  MalvernFcSession current, section "Block B - strength (3 stations, 2 sets each)" -> unmatched name "Neutral-grip pull-up"
+  MalvernFcSession current, section "Block B - strength (3 stations, 2 sets each)" -> unmatched name "Landmine single-arm press"
+  MalvernFcSession current, section "Block B - strength (3 stations, 2 sets each)" -> unmatched name "Chest-supported dumbbell row"
+  MalvernFcSession current, section "Block C - strength (3 stations, 1 round)" -> unmatched name "Hyper Pro leg extension"
+  MalvernFcSession current, section "Block C - strength (3 stations, 1 round)" -> unmatched name "Dumbbell lateral raise"
+  MalvernFcSession current, section "Block C - strength (3 stations, 1 round)" -> unmatched name "Dumbbell step-up to the box"
+  MalvernFcSession current, section "Core finisher (together, ~4 min)" -> unmatched name "Hollow hold"
+  MalvernFcSession current, section "Core finisher (together, ~4 min)" -> unmatched name "Bird dog"
+  Note: this is a point-in-time match against CURRENT names. It does not
+  mean these references are safe from a rename — see ground rule 2 and
+  Step 0 item 2: renaming a LibraryExercise row will silently break this
+  check against rows written before the rename, because this table has
+  no id to fall back on.
+
+7. ARCHIVED CHECK
+------------------------------------------------------------------------------
+SKIPPED — LibraryExercise has no is_archived or legacy column yet
+(only isActive exists today). Per Step 0 item 5's own instruction:
+"once those columns exist; skip if not." Re-run after the Step 1
+migration adds them.
+
+8. CHECKSUM
 ------------------------------------------------------------------------------
 SHA-256 over ids/counts/orphan-status only (never a name or label —
 a deliberate rename during the overhaul must not change this hash):
-f7bc31a71b5dda5be32c6126c73679ef43a127d4d9a9e215fc55aeea3d09f872
+4765808708b55cba023543e6a210c2cba69312e8ec0dd1c113108f5989e857b7
