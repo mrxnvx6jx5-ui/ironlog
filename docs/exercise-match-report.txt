@@ -1,0 +1,259 @@
+Exercise-overhaul Step 1 Part A — match report
+Matched 135 of 834 LibraryExercise rows (history_count > 0) against 897 dataset entries.
+==============================================================================
+
+COUNTS BY STATUS
+  exact : 34
+  fuzzy : 61
+  none  : 40
+
+COUNTS BY PROPOSED ACTION
+  become      : 74
+  keep_legacy : 40
+  merge_into  : 21
+
+ALL FUZZY ROWS
+------------------------------------------------------------------------------
+  [033912fc-7349-4d46-86a1-24cc61a675f4] "Quad Dynamic Stretch" (history=22) -> [Dynamic_Back_Stretch] "Dynamic Back Stretch" score=0.600 action=merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+  [041ecfca-9dee-4ada-a9e8-a3fa1e8c955e] "Romanian Dumbbell Deadlift" (history=1) -> [Stiff-Legged_Dumbbell_Deadlift] "Stiff-Legged Dumbbell Deadlift" score=0.568 action=become:Stiff-Legged_Dumbbell_Deadlift
+  [062cb121-3b5b-462b-900d-cd7c04ff167a] "Single-Arm Dumbbell Lateral Raise" (history=43) -> [Single_Dumbbell_Raise] "Single Dumbbell Raise" score=0.689 action=become:Single_Dumbbell_Raise
+  [0a0d111a-bc0c-435f-b9be-8bc407830872] "Back Squat" (history=88) -> [Box_Squat] "Box Squat" score=0.555 action=become:Box_Squat
+  [0a8b4c15-ef5c-45b4-a9f6-2ab529885ce3] "Bicycle Crunch" (history=9) -> [Crunches] "Crunches" score=0.583 action=become:Crunches
+  [0c190e65-e68f-41c1-a999-b815b6bed0d0] "Shoulder Dynamic Stretch" (history=10) -> [Shoulder_Stretch] "Shoulder Stretch" score=0.733 action=become:Shoulder_Stretch
+  [13bc1a5e-39d0-4a1a-a9f6-1ecb3a89d539] "Standing Dumbbell Overhead Press" (history=19) -> [Standing_Dumbbell_Press] "Standing Dumbbell Press" score=0.792 action=become:Standing_Dumbbell_Press
+  [1558a3cc-dee5-4e09-a0f0-d84731a10933] "Lat Pulldown" (history=12) -> [One_Arm_Lat_Pulldown] "One Arm Lat Pulldown" score=0.624 action=become:One_Arm_Lat_Pulldown
+  [19db0079-c1ad-4489-8319-12daee7eeeda] "Cable Woodchopper" (history=1) -> [Cable_Crossover] "Cable Crossover" score=0.528 action=become:Cable_Crossover
+  [1a5ede39-094b-43f5-9712-3c8bfaba015b] "Glute Dynamic Stretch" (history=1) -> [Dynamic_Back_Stretch] "Dynamic Back Stretch" score=0.594 action=merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+  [1af22eff-ecd8-4935-a72a-73c8a2c4544f] "Hip Flexor Dynamic Stretch" (history=9) -> [Dynamic_Back_Stretch] "Dynamic Back Stretch" score=0.516 action=merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+  [26e8ab8a-b4f2-404e-a7b4-bc84722a2ca5] "Quad Static Stretch" (history=9) -> [Quad_Stretch] "Quad Stretch" score=0.525 action=become:Quad_Stretch
+  [3608527d-99b1-4520-8045-7b5484f53bd8] "Back Barbell Squat" (history=265) -> [Barbell_Squat] "Barbell Squat" score=0.747 action=become:Barbell_Squat
+  [37b2983a-3093-472f-967b-1dac9cd55d9e] "Conventional Deadlift" (history=119) -> [Romanian_Deadlift] "Romanian Deadlift" score=0.535 action=become:Romanian_Deadlift
+  [3a65de36-70ef-41ba-9125-7c9ae37a0670] "Step-Up" (history=1) -> [Sit-Up] "Sit-Up" score=0.524 action=become:Sit-Up
+  [3f9f4d20-756f-47cf-9ff3-49788c505c74] "Shoulder Band Mobilization" (history=1) -> [Shoulder_Press_-_With_Bands] "Shoulder Press - With Bands" score=0.516 action=become:Shoulder_Press_-_With_Bands
+  [444fca91-3f93-433d-9407-a08b27f3b4d1] "Seated Machine Row" (history=13) -> [Smith_Machine_Upright_Row] "Smith Machine Upright Row" score=0.549 action=become:Smith_Machine_Upright_Row
+  [48feafd3-e8be-4bdb-b48c-7dea38277447] "Pull-up" (history=3) -> [Scapular_Pull-Up] "Scapular Pull-Up" score=0.678 action=merge_into:0f0db7b9-baf5-4b29-8d38-14002a92820e
+  [5901d5c2-def3-411c-9807-b5ea0f974208] "Hamstring Dynamic Stretch" (history=27) -> [Dynamic_Back_Stretch] "Dynamic Back Stretch" score=0.586 action=become:Dynamic_Back_Stretch
+  [5e9c162f-938b-451a-9d05-7e7b4e031280] "Seated Dumbbell Overhead Press" (history=3) -> [Seated_Dumbbell_Press] "Seated Dumbbell Press" score=0.788 action=become:Seated_Dumbbell_Press
+  [6a50ccc8-9a3d-4ef0-bf76-7f802318eb23] "Incline Dumbbell Bench Press" (history=7) -> [Incline_Dumbbell_Press] "Incline Dumbbell Press" score=0.809 action=merge_into:b9d06c50-86b7-43ad-aace-1c9c53539191
+  [6ea326fe-7921-47b6-b0fb-020dd5933ab1] "Cable Curl" (history=2) -> [High_Cable_Curls] "High Cable Curls" score=0.733 action=become:High_Cable_Curls
+  [759c0b15-4e02-48fc-bdd6-8790f86c7d92] "Dumbbell Step-Up" (history=7) -> [Dumbbell_Step_Ups] "Dumbbell Step Ups" score=0.706 action=become:Dumbbell_Step_Ups
+  [76cde3d2-988b-4327-a09d-7bbde70c635b] "Kettlebell Swing" (history=1) -> [One-Arm_Kettlebell_Swings] "One-Arm Kettlebell Swings" score=0.640 action=merge_into:d7b4a998-eec4-4db9-bfb5-1275fe004eb2
+  [7d877a96-d89b-4548-96a8-eb7fcd284718] "Lat Dynamic Stretch" (history=5) -> [Dynamic_Back_Stretch] "Dynamic Back Stretch" score=0.612 action=merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+  [8319d135-0f20-4ee3-8c7c-c86a505907f8] "Machine Leg Extension" (history=5) -> [Leg_Extensions] "Leg Extensions" score=0.722 action=become:Leg_Extensions
+  [838c7901-3174-4b8f-9df4-1a903236184e] "Side Plank" (history=17) -> [Plank] "Plank" score=0.600 action=merge_into:24573547-064b-478f-b267-02683f9923b9
+  [86f91f8b-077f-4140-9bfb-c99eb3ab0187] "Glute Bridge" (history=50) -> [Single_Leg_Glute_Bridge] "Single Leg Glute Bridge" score=0.605 action=become:Single_Leg_Glute_Bridge
+  [8c124f44-84c4-4bde-a9bc-ed5ee72b3509] "Machine Hip Thrust" (history=23) -> [Smith_Machine_Hip_Raise] "Smith Machine Hip Raise" score=0.549 action=become:Smith_Machine_Hip_Raise
+  [8d23e6bc-5940-45cb-8e0b-647fd6b960e7] "Ankle Rocks" (history=17) -> [Ankle_Circles] "Ankle Circles" score=0.527 action=become:Ankle_Circles
+  [9105e94e-47dc-4bce-8cfb-2c297de66aa4] "Bulgarian Split Dumbbell Lunge" (history=28) -> [Dumbbell_Lunges] "Dumbbell Lunges" score=0.592 action=become:Dumbbell_Lunges
+  [93c925fe-b2d7-47de-ba5e-d1e45205aae6] "Dumbbell Rear Delt Fly" (history=23) -> [Dumbbell_Rear_Lunge] "Dumbbell Rear Lunge" score=0.588 action=become:Dumbbell_Rear_Lunge
+  [943a6007-24fb-4dee-be20-b689716f56c9] "Cable Pull-Through" (history=38) -> [Pull_Through] "Pull Through" score=0.533 action=become:Pull_Through
+  [944659c8-9686-4da1-b837-d57b2a323c0b] "Single-Arm Dumbbell Row" (history=26) -> [One-Arm_Dumbbell_Row] "One-Arm Dumbbell Row" score=0.734 action=become:One-Arm_Dumbbell_Row
+  [94f37217-9529-49bc-becd-084984139052] "1.5-Rep Barbell Bench Press" (history=1) -> [Decline_Barbell_Bench_Press] "Decline Barbell Bench Press" score=0.618 action=merge_into:c1944eb9-f1ad-4358-a02d-918a34970082
+  [96f7cd48-5950-4094-bf21-ed0526e3320e] "Cable Biceps Curl" (history=1) -> [Standing_Biceps_Cable_Curl] "Standing Biceps Cable Curl" score=0.735 action=become:Standing_Biceps_Cable_Curl
+  [9de60620-a07e-4a7d-b69b-c489e663ecaf] "Dumbbell Lateral Raise" (history=33) -> [Dumbbell_Raise] "Dumbbell Raise" score=0.726 action=become:Dumbbell_Raise
+  [a9379ef9-2b85-4d9d-a584-c91e7d1c9b64] "Reverse Lunge" (history=1) -> [Reverse_Crunch] "Reverse Crunch" score=0.558 action=merge_into:9b6822db-818e-4ece-9800-c3051c246887
+  [a9d38d41-3c3d-4ce1-bd3d-279b643b201d] "Overhead Dumbbell Triceps Extension" (history=1) -> [Decline_Dumbbell_Triceps_Extension] "Decline Dumbbell Triceps Extension" score=0.727 action=become:Decline_Dumbbell_Triceps_Extension
+  [ad125ebc-004c-4ba6-b3de-5053380516be] "1.5-Rep Barbell Row" (history=1) -> [Upright_Barbell_Row] "Upright Barbell Row" score=0.538 action=become:Upright_Barbell_Row
+  [b05c141c-5ea2-4e76-a2ee-eaafa2072b7b] "Kneeling Cable Crunch" (history=45) -> [Cable_Crunch] "Cable Crunch" score=0.710 action=become:Cable_Crunch
+  [c0261c97-b39c-47f4-a616-5174d8350e6e] "Arnold Press" (history=4) -> [Arnold_Dumbbell_Press] "Arnold Dumbbell Press" score=0.710 action=become:Arnold_Dumbbell_Press
+  [c164c70a-ef8a-4c52-acdd-0be7711ef80b] "Dumbbell Overhead Press" (history=15) -> [Dumbbell_Bench_Press] "Dumbbell Bench Press" score=0.647 action=merge_into:e4ed3fea-53b6-49d8-9e07-3b57ca189206
+  [c1944eb9-f1ad-4358-a02d-918a34970082] "Barbell Bench Press" (history=264) -> [Decline_Barbell_Bench_Press] "Decline Barbell Bench Press" score=0.789 action=become:Decline_Barbell_Bench_Press
+  [c672a707-e708-4a97-a477-007434f2517c] "Machine Leg Press" (history=21) -> [Smith_Machine_Leg_Press] "Smith Machine Leg Press" score=0.797 action=become:Smith_Machine_Leg_Press
+  [c6f1ca7f-963d-48cd-97e4-97bdd465834b] "Chest-Supported Dumbbell Row" (history=18) -> [One-Arm_Dumbbell_Row] "One-Arm Dumbbell Row" score=0.524 action=merge_into:944659c8-9686-4da1-b837-d57b2a323c0b
+  [cdaa2441-e6e4-41ba-981e-31c3fde5d988] "Dumbbell Row" (history=1) -> [Dumbbell_Incline_Row] "Dumbbell Incline Row" score=0.717 action=become:Dumbbell_Incline_Row
+  [cf2dcb72-8b7b-4470-806f-f0945c335bd2] "Goblet Dumbbell Squat" (history=1) -> [Dumbbell_Squat] "Dumbbell Squat" score=0.733 action=become:Dumbbell_Squat
+  [d23d947d-f381-42a3-a4be-fcb7c2755dcd] "Bent-Over Dumbbell Row" (history=21) -> [Bent_Over_Two-Dumbbell_Row] "Bent Over Two-Dumbbell Row" score=0.851 action=become:Bent_Over_Two-Dumbbell_Row
+  [d753efb6-8c37-497d-aa0b-32076d473395] "Resistance Band Pull-Apart" (history=1) -> [Band_Pull_Apart] "Band Pull Apart" score=0.758 action=merge_into:f99e01c4-6306-4147-8053-8e50587ba289
+  [d7b4a998-eec4-4db9-bfb5-1275fe004eb2] "American Kettlebell Swing" (history=4) -> [One-Arm_Kettlebell_Swings] "One-Arm Kettlebell Swings" score=0.597 action=become:One-Arm_Kettlebell_Swings
+  [da18cf5e-4ea8-498a-9890-117f44d8be52] "Conventional Barbell Deadlift" (history=272) -> [Barbell_Deadlift] "Barbell Deadlift" score=0.706 action=become:Barbell_Deadlift
+  [dbbff3ff-3c6c-45ef-b188-e29111d7c578] "Sumo Barbell Deadlift" (history=36) -> [Barbell_Deadlift] "Barbell Deadlift" score=0.756 action=merge_into:da18cf5e-4ea8-498a-9890-117f44d8be52
+  [dbf1f8c9-faf6-45ae-bac7-e5940f3e72df] "Chest-Supported Cable Row" (history=17) -> [Elevated_Cable_Rows] "Elevated Cable Rows" score=0.558 action=become:Elevated_Cable_Rows
+  [ddaa8b55-e1f0-4549-bffa-6fa309844e61] "Flat Dumbbell Bench Press" (history=12) -> [Dumbbell_Bench_Press] "Dumbbell Bench Press" score=0.812 action=merge_into:e4ed3fea-53b6-49d8-9e07-3b57ca189206
+  [dfebaf6a-fff0-448d-99bc-d6b00f6f1269] "Neutral-Grip Cable Lat Pulldown" (history=1) -> [Wide-Grip_Lat_Pulldown] "Wide-Grip Lat Pulldown" score=0.619 action=become:Wide-Grip_Lat_Pulldown
+  [e1bddc1a-8c64-49ad-974f-475526b582cc] "Incline Machine Bench Press" (history=1) -> [Smith_Machine_Incline_Bench_Press] "Smith Machine Incline Bench Press" score=0.808 action=become:Smith_Machine_Incline_Bench_Press
+  [e5ca0ac5-0374-48d2-a3ad-2df45adf7b38] "Dumbbell Romanian Deadlift" (history=11) -> [Romanian_Deadlift] "Romanian Deadlift" score=0.530 action=merge_into:37b2983a-3093-472f-967b-1dac9cd55d9e
+  [e63412b0-864f-4f65-b26d-0bea4030aafe] "Hanging Knee Raise" (history=21) -> [Wind_Sprints] "Alternating Hanging Knee Raises" score=0.764 action=become:Wind_Sprints
+  [f0430581-16fd-4667-ba52-62de9652517d] "Chest Press Machine" (history=28) -> [Leverage_Chest_Press] "Leverage Chest Press" score=0.516 action=become:Leverage_Chest_Press
+  [f2c77f96-5579-409f-83fe-70701a98fc32] "Rope Cable Triceps Pushdown" (history=30) -> [Triceps_Pushdown] "Triceps Pushdown" score=0.618 action=become:Triceps_Pushdown
+
+ALL keep_legacy ROWS WITH TOP 3 CANDIDATES
+------------------------------------------------------------------------------
+  [036a2abb-8ca0-40d6-ab67-6658ef72ef0f] "Pendlay Row" (history=8)
+      candidate: [Upright_Barbell_Row] "Upright Barbell Row" score=0.416
+      candidate: [Bent_Over_Barbell_Row] "Bent Over Barbell Row" score=0.392
+      candidate: [Barbell_Rear_Delt_Row] "Barbell Rear Delt Row" score=0.381
+  [045930e0-1d0d-4167-b58f-b8876230c648] "Tempo Back Squat" (history=36)
+      candidate: [Olympic_Squat] "Olympic Squat" score=0.460
+      candidate: [Barbell_Hack_Squat] "Barbell Hack Squat" score=0.445
+      candidate: [Barbell_Squat] "Barbell Squat" score=0.445
+  [0d5548c8-b478-493f-ae6f-3e5fbe63a6bf] "Marching in Place" (history=1)
+      candidate: [Leg_Pull-In] "Leg Pull-In" score=0.354
+      candidate: [Flat_Bench_Leg_Pull-In] "Flat Bench Leg Pull-In" score=0.345
+      candidate: [Seated_Flat_Bench_Leg_Pull-In] "Seated Flat Bench Leg Pull-In" score=0.320
+  [139b5fd2-a87c-4720-8114-7aec92e1d916] "1.5-Rep Back Squat" (history=2)
+      candidate: [Barbell_Hack_Squat] "Barbell Hack Squat" score=0.413
+      candidate: [Barbell_Squat] "Barbell Squat" score=0.400
+      candidate: [Olympic_Squat] "Olympic Squat" score=0.400
+  [1453a793-608d-4bd6-afe5-24841f244a1a] "90/90 Hip Rotation" (history=14)
+      candidate: [90_90_Hamstring] "90/90 Hamstring" score=0.460
+      candidate: [Bent-Knee_Hip_Raise] "Bent-Knee Hip Raise" score=0.369
+      candidate: [Crossover_Reverse_Lunge] "Reverse Lunge with Torso Rotation" score=0.367
+  [19f817b6-60bf-4990-b274-d4d2bc2a9b7a] "Cable Kickback" (history=4)
+      candidate: [One-Legged_Cable_Kickback] "One-Legged Cable Kickback" score=0.414
+      candidate: [Glute_Kickback] "Glute Kickback" score=0.358
+      candidate: [Cable_Crunch] "Cable Crunch" score=0.324
+  [26548a7c-3183-46ac-8440-4605c7e275bf] "Bulgarian Split Squat" (history=37)
+      candidate: [Split_Squat_with_Dumbbells] "Split Squat with Dumbbells" score=0.462
+      candidate: [Dumbbell_Squat] "Dumbbell Squat" score=0.431
+      candidate: [Suspended_Split_Squat] "Suspended Split Squat" score=0.429
+  [328a926b-3136-4cdf-af29-8a1edb9a1838] "Rowing Machine LISS" (history=7)
+      candidate: [Dip_Machine] "Dip Machine" score=0.454
+      candidate: [Lying_Machine_Squat] "Lying Machine Squat" score=0.451
+      candidate: [Rowing_Stationary] "Rowing, Stationary" score=0.441
+  [384953be-8915-4943-a6c0-ceed5e230030] "Treadmill HIIT" (history=82)
+      candidate: [Jogging_Treadmill] "Jogging, Treadmill" score=0.443
+      candidate: [Running_Treadmill] "Running, Treadmill" score=0.443
+      candidate: [Walking_Treadmill] "Walking, Treadmill" score=0.443
+  [3ac4a567-c609-441d-b5a6-1313a0298eef] "Cat-Cow" (history=49)
+      candidate: [Cat_Stretch] "Cat Stretch" score=0.474
+      candidate: [Seated_Biceps] "Seated Biceps" score=0.280
+      candidate: [Lateral_Bound] "Lateral Bound" score=0.274
+  [42ed5fec-c477-4b75-b941-172d756e8c18] "90/90 Hip Switch" (history=2)
+      candidate: [90_90_Hamstring] "90/90 Hamstring" score=0.460
+      candidate: [Standing_Hip_Circles] "Standing Hip Circles" score=0.388
+      candidate: [Kneeling_Hip_Flexor] "Kneeling Hip Flexor" score=0.375
+  [4764d0dc-7d9d-46d6-a4ee-10e69eca3786] "Medicine Ball Wall Ball" (history=9)
+      candidate: [Medicine_Ball_Full_Twist] "Medicine Ball Full Twist" score=0.394
+      candidate: [Medicine_Ball_Chest_Pass] "Medicine Ball Chest Pass" score=0.384
+      candidate: [Medicine_Ball_Scoop_Throw] "Medicine Ball Scoop Throw" score=0.368
+  [4db1791e-e71a-4e07-8792-cdbb733f277a] "Stationary Bike Intervals" (history=1)
+      candidate: [Fan_Bike] "Fan Bike" score=0.410
+      candidate: [Recumbent_Bike] "Recumbent Bike" score=0.390
+      candidate: [Rowing_Stationary] "Rowing, Stationary" score=0.390
+  [56259c86-a7d9-42ce-838e-87e3eef735c3] "Pec Deck" (history=1)
+      candidate: [Leg_Press] "Leg Press" score=0.280
+      candidate: [Recumbent_Bike] "Recumbent Bike" score=0.269
+      candidate: [Seated_Leg_Curl] "Seated Leg Curl" score=0.264
+  [60dd914e-5725-4bbd-bb51-6c39a301f425] "Heel-Elevated Goblet Squat" (history=3)
+      candidate: [Bodyweight_Squat] "Bodyweight Squat" score=0.395
+      candidate: [Freehand_Jump_Squat] "Freehand Jump Squat" score=0.395
+      candidate: [Goblet_Squat] "Goblet Squat" score=0.391
+  [6786682d-1e13-4fab-a9bc-54cc96bb34e8] "Spin Bike Steady-State" (history=33)
+      candidate: [Fan_Bike] "Fan Bike" score=0.377
+      candidate: [Recumbent_Bike] "Recumbent Bike" score=0.367
+      candidate: [Smith_Machine_Pistol_Squat] "Smith Machine Pistol Squat" score=0.283
+  [6d20a6fe-a8bc-4dc8-8ca8-00aec6fee19c] "Deep Squat Hold" (history=1)
+      candidate: [Sit_Squats] "Sit Squats" score=0.436
+      candidate: [Bodyweight_Squat] "Bodyweight Squat" score=0.385
+      candidate: [Split_Squats] "Alternating Split Squat Jumps" score=0.370
+  [7578b5a5-55aa-4749-841e-a2d4e8ad563d] "1.5-Rep Overhead Press" (history=1)
+      candidate: [Board_Press] "Board Press" score=0.392
+      candidate: [Overhead_Squat] "Overhead Squat" score=0.392
+      candidate: [Floor_Press] "Floor Press" score=0.381
+  [7f77ccc2-db4d-4ba9-9b89-a94a645a6e23] "Hip Airplane" (history=1)
+      candidate: [Hip_Circles_prone] "Hip Circles (prone)" score=0.475
+      candidate: [Standing_Hip_Circles] "Standing Hip Circles" score=0.416
+      candidate: [Kneeling_Hip_Flexor] "Kneeling Hip Flexor" score=0.391
+  [8900c033-d30b-4c54-a2d0-56ab0aa8700c] "Chest Band Mobilization" (history=2)
+      candidate: [Band_Hip_Adductions] "Band Hip Adductions" score=0.395
+      candidate: [Speed_Band_Overhead_Triceps] "Speed Band Overhead Triceps" score=0.386
+      candidate: [Band_Good_Morning] "Band Good Morning" score=0.385
+  [933a129f-14fb-4a55-8f03-3dbf023e958b] "1.5-Rep Conventional Deadlift" (history=1)
+      candidate: [Romanian_Deadlift] "Romanian Deadlift" score=0.409
+      candidate: [Barbell_Deadlift] "Barbell Deadlift" score=0.393
+      candidate: [Clean_Deadlift] "Clean Deadlift" score=0.393
+  [9b1acaac-9d7d-4967-83ab-f7efc4f987b3] "Suitcase Carry" (history=1)
+      candidate: [Rickshaw_Carry] "Rickshaw Carry" score=0.307
+      candidate: [Zottman_Curl] "Zottman Curl" score=0.286
+      candidate: [Seated_Side_Lateral_Raise] "Seated Side Lateral Raise" score=0.277
+  [9bf22e58-bd65-4112-8f9f-5eab51eb891e] "Dumbbell Hip Thrust" (history=9)
+      candidate: [Dumbbell_Shrug] "Dumbbell Shrug" score=0.492
+      candidate: [Dumbbell_Squat] "Dumbbell Squat" score=0.479
+      candidate: [Barbell_Hip_Thrust] "Barbell Hip Thrust" score=0.469
+  [9e24d62b-b803-43ab-ab84-48603e6a35f2] "Seated Row Machine" (history=1)
+      candidate: [Smith_Machine_Upright_Row] "Smith Machine Upright Row" score=0.472
+      candidate: [Dip_Machine] "Dip Machine" score=0.460
+      candidate: [Seated_Calf_Raise] "Seated Calf Raise" score=0.445
+  [a05b1f50-5974-4c5d-ad78-a1a2e68844a5] "Y-Raise" (history=1)
+      candidate: [Dumbbell_Raise] "Dumbbell Raise" score=0.490
+      candidate: [Side_Lateral_Raise] "Side Lateral Raise" score=0.420
+      candidate: [Front_Dumbbell_Raise] "Front Dumbbell Raise" score=0.412
+  [aadf9b6f-aee9-4b3c-8cc1-d49132661927] "Flat Dumbbell Chest Fly" (history=1)
+      candidate: [Dumbbell_Clean] "Dumbbell Clean" score=0.427
+      candidate: [Dumbbell_Flyes] "Dumbbell Flyes" score=0.427
+      candidate: [One-Arm_Flat_Bench_Dumbbell_Flye] "One-Arm Flat Bench Dumbbell Flye" score=0.422
+  [abe6759e-3167-4a41-b64c-04852dd1980c] "Chest-Supported Machine Row" (history=2)
+      candidate: [Smith_Machine_Upright_Row] "Smith Machine Upright Row" score=0.449
+      candidate: [Smith_Machine_Bent_Over_Row] "Smith Machine Bent Over Row" score=0.413
+      candidate: [Smith_Machine_One-Arm_Upright_Row] "Smith Machine One-Arm Upright Row" score=0.398
+  [b5122c32-3645-4a5c-8900-0d4dd480d4bb] "Hip Abduction Machine" (history=23)
+      candidate: [Smith_Machine_Hip_Raise] "Smith Machine Hip Raise" score=0.476
+      candidate: [Dip_Machine] "Dip Machine" score=0.454
+      candidate: [Ab_Crunch_Machine] "Ab Crunch Machine" score=0.426
+  [b78619b3-ebe5-4299-bfff-0488409be27f] "Ab Wheel Rollout" (history=1)
+      candidate: [Barbell_Ab_Rollout] "Barbell Ab Rollout" score=0.413
+      candidate: [Ab_Crunch_Machine] "Ab Crunch Machine" score=0.368
+      candidate: [Barbell_Ab_Rollout_-_On_Knees] "Barbell Ab Rollout - On Knees" score=0.279
+  [c489c63f-2f8d-405a-a40d-d41e5974dc35] "Rowing Machine Steady-State" (history=20)
+      candidate: [Lying_Machine_Squat] "Lying Machine Squat" score=0.427
+      candidate: [Rowing_Stationary] "Rowing, Stationary" score=0.410
+      candidate: [Smith_Machine_Squat] "Smith Machine Squat" score=0.409
+  [c67615cd-b1fd-45e7-88b2-868079b8e0d9] "Thoracic Rotation" (history=45)
+      candidate: [Crossover_Reverse_Lunge] "Reverse Lunge with Torso Rotation" score=0.373
+      candidate: [Torso_Rotation] "Torso Rotation" score=0.356
+      candidate: [External_Rotation] "External Rotation" score=0.314
+  [c6b52691-6c02-4f9f-a25c-1d30fffcc581] "Rowing Machine Intervals" (history=37)
+      candidate: [Lying_Machine_Squat] "Lying Machine Squat" score=0.448
+      candidate: [Rowing_Stationary] "Rowing, Stationary" score=0.444
+      candidate: [Dip_Machine] "Dip Machine" score=0.434
+  [cbae693e-faaf-4deb-90b8-fd2c4e6106d0] "1.5-Rep Front Squat" (history=3)
+      candidate: [Front_Barbell_Squat] "Front Barbell Squat" score=0.462
+      candidate: [Jefferson_Squats] "Jefferson Squats" score=0.407
+      candidate: [Frankenstein_Squat] "Frankenstein Squat" score=0.394
+  [d3a87724-5faf-4e26-afe1-f1b6f0aa5e0e] "Bird Dog" (history=44)
+      candidate: [Dead_Bug] "Dead Bug" score=0.290
+      candidate: [Bench_Dips] "Bench Dips" score=0.280
+      candidate: [Childs_Pose] "Child's Pose" score=0.280
+  [db640a55-ff39-433a-af59-e9e787b5cc03] "Glute Band Mobilization" (history=3)
+      candidate: [Band_Hip_Adductions] "Band Hip Adductions" score=0.395
+      candidate: [Band_Good_Morning] "Band Good Morning" score=0.385
+      candidate: [Band_Pull_Apart] "Band Pull Apart" score=0.385
+  [e18eca3e-0f8e-466e-aa6e-c3e0d8b267c2] "Banded Lateral Walk" (history=1)
+      candidate: [Monster_Walk] "Monster Walk" score=0.454
+      candidate: [Lateral_Raise_-_With_Bands] "Lateral Raise - With Bands" score=0.356
+      candidate: [Band_Pull_Apart] "Band Pull Apart" score=0.288
+  [e33f5a36-b30b-4b4c-b062-c187e891ae04] "Glute Bridge March" (history=10)
+      candidate: [Single_Leg_Glute_Bridge] "Single Leg Glute Bridge" score=0.487
+      candidate: [Glute_Kickback] "Glute Kickback" score=0.460
+      candidate: [Side_Bridge] "Side Bridge" score=0.447
+  [eb74639e-9cd8-4d3a-9bf6-233a648722f3] "Treadmill Intervals" (history=33)
+      candidate: [Running_Treadmill] "Running, Treadmill" score=0.427
+      candidate: [Walking_Treadmill] "Walking, Treadmill" score=0.427
+      candidate: [Jogging_Treadmill] "Jogging, Treadmill" score=0.413
+  [f154d18c-84e5-46de-aab3-4df410a64b77] "Lat Band Mobilization" (history=24)
+      candidate: [Band_Hip_Adductions] "Band Hip Adductions" score=0.403
+      candidate: [Band_Good_Morning] "Band Good Morning" score=0.392
+      candidate: [Band_Pull_Apart] "Band Pull Apart" score=0.392
+  [f41144e8-2db3-4cdc-8804-8a7ae959746a] "Wall Slides" (history=46)
+      candidate: [Linear_Acceleration_Wall_Drill] "Linear Acceleration Wall Drill" score=0.360
+      candidate: [One_Arm_Against_Wall] "One Arm Against Wall" score=0.348
+      candidate: [Calf_Stretch_Elbows_Against_Wall] "Calf Stretch Elbows Against Wall" score=0.340
+
+ALL MERGES (github_id matched by more than one of our exercises)
+------------------------------------------------------------------------------
+  github [Band_Pull_Apart] "Band Pull Apart" <- our ids: f99e01c4-6306-4147-8053-8e50587ba289, d753efb6-8c37-497d-aa0b-32076d473395 (survivor: f99e01c4-6306-4147-8053-8e50587ba289)
+  github [Barbell_Deadlift] "Barbell Deadlift" <- our ids: da18cf5e-4ea8-498a-9890-117f44d8be52, dbbff3ff-3c6c-45ef-b188-e29111d7c578 (survivor: da18cf5e-4ea8-498a-9890-117f44d8be52)
+  github [Cable_Crunch] "Cable Crunch" <- our ids: b05c141c-5ea2-4e76-a2ee-eaafa2072b7b, dbba545f-b2f9-46a0-abcd-442f6e69fd37 (survivor: b05c141c-5ea2-4e76-a2ee-eaafa2072b7b)
+  github [Decline_Barbell_Bench_Press] "Decline Barbell Bench Press" <- our ids: c1944eb9-f1ad-4358-a02d-918a34970082, 94f37217-9529-49bc-becd-084984139052 (survivor: c1944eb9-f1ad-4358-a02d-918a34970082)
+  github [Dumbbell_Bench_Press] "Dumbbell Bench Press" <- our ids: e4ed3fea-53b6-49d8-9e07-3b57ca189206, c164c70a-ef8a-4c52-acdd-0be7711ef80b, ddaa8b55-e1f0-4549-bffa-6fa309844e61 (survivor: e4ed3fea-53b6-49d8-9e07-3b57ca189206)
+  github [Dynamic_Back_Stretch] "Dynamic Back Stretch" <- our ids: 5901d5c2-def3-411c-9807-b5ea0f974208, 033912fc-7349-4d46-86a1-24cc61a675f4, 1af22eff-ecd8-4935-a72a-73c8a2c4544f, 7d877a96-d89b-4548-96a8-eb7fcd284718, 1a5ede39-094b-43f5-9712-3c8bfaba015b (survivor: 5901d5c2-def3-411c-9807-b5ea0f974208)
+  github [Incline_Dumbbell_Press] "Incline Dumbbell Press" <- our ids: b9d06c50-86b7-43ad-aace-1c9c53539191, 6a50ccc8-9a3d-4ef0-bf76-7f802318eb23 (survivor: b9d06c50-86b7-43ad-aace-1c9c53539191)
+  github [Leg_Extensions] "Leg Extensions" <- our ids: 8319d135-0f20-4ee3-8c7c-c86a505907f8, 232f15d1-78f8-44fa-86d8-ed2e95d3acd2 (survivor: 8319d135-0f20-4ee3-8c7c-c86a505907f8)
+  github [One-Arm_Dumbbell_Row] "One-Arm Dumbbell Row" <- our ids: 944659c8-9686-4da1-b837-d57b2a323c0b, c6f1ca7f-963d-48cd-97e4-97bdd465834b (survivor: 944659c8-9686-4da1-b837-d57b2a323c0b)
+  github [One-Arm_Kettlebell_Swings] "One-Arm Kettlebell Swings" <- our ids: d7b4a998-eec4-4db9-bfb5-1275fe004eb2, 76cde3d2-988b-4327-a09d-7bbde70c635b (survivor: d7b4a998-eec4-4db9-bfb5-1275fe004eb2)
+  github [Plank] "Plank" <- our ids: 24573547-064b-478f-b267-02683f9923b9, 838c7901-3174-4b8f-9df4-1a903236184e (survivor: 24573547-064b-478f-b267-02683f9923b9)
+  github [Reverse_Crunch] "Reverse Crunch" <- our ids: 9b6822db-818e-4ece-9800-c3051c246887, a9379ef9-2b85-4d9d-a584-c91e7d1c9b64 (survivor: 9b6822db-818e-4ece-9800-c3051c246887)
+  github [Romanian_Deadlift] "Romanian Deadlift" <- our ids: 37b2983a-3093-472f-967b-1dac9cd55d9e, dc7852be-bf73-4372-b8d2-d3301e6b707d, e5ca0ac5-0374-48d2-a3ad-2df45adf7b38 (survivor: 37b2983a-3093-472f-967b-1dac9cd55d9e)
+  github [Scapular_Pull-Up] "Scapular Pull-Up" <- our ids: 0f0db7b9-baf5-4b29-8d38-14002a92820e, 48feafd3-e8be-4bdb-b48c-7dea38277447 (survivor: 0f0db7b9-baf5-4b29-8d38-14002a92820e)
+  github [Single_Leg_Glute_Bridge] "Single Leg Glute Bridge" <- our ids: 86f91f8b-077f-4140-9bfb-c99eb3ab0187, 70e85ed9-2980-4f7a-82ed-1848609e4004 (survivor: 86f91f8b-077f-4140-9bfb-c99eb3ab0187)
+  github [Triceps_Pushdown] "Triceps Pushdown" <- our ids: f2c77f96-5579-409f-83fe-70701a98fc32, 0f74094a-dcbd-4be3-a152-325c4c901cb0 (survivor: f2c77f96-5579-409f-83fe-70701a98fc32)
