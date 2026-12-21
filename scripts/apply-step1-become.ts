@@ -7,7 +7,13 @@
  *   - overwrites name + the GitHub fields, sets source='github',
  *     sourceId=<github_id> — id is never touched (ground rule 2)
  *   - updates every Exercise.name that denormalises this row's OLD name
- *     (the Step 0 name-based reference), so it doesn't go stale
+ *     (the Step 0 name-based reference), so it doesn't go stale — scoped
+ *     to the ORIGINAL pre-overhaul set of exercise ids (docs/history-
+ *     snapshot.csv), not a live libraryExerciseId match: a row delayed by
+ *     a name collision can run its first "become" AFTER a merge has
+ *     already repointed some other exercise onto it, and a live-FK WHERE
+ *     clause would wrongly rename that one too (found on the real run;
+ *     see scripts/fix-become-resync-bug.ts for the production fix)
  *   - checks MalvernFcSession.sections for an exercise name matching this
  *     row's OLD name (the OTHER Step 0 name-based reference) and would
  *     update it too — currently a no-op, see verify-history's name-based
@@ -53,6 +59,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const MATCHES_PATH = "docs/exercise-matches.csv";
 const DATASET_PATH = "data/free-exercise-db/exercises.json";
+const HISTORY_SNAPSHOT_PATH = "docs/history-snapshot.csv";
 const SQL_PATH = "prisma/migrations/exercise_overhaul_step1_part_c_become.sql";
 
 const EXECUTE = process.argv.includes("--execute");
@@ -153,10 +160,35 @@ function readBecomeRows(): Array<{ ourId: string; ourName: string; githubId: str
   return rows;
 }
 
+/** our_id -> the Exercise row ids that ORIGINALLY (pre-overhaul) pointed at
+ *  it, from the Step 0 snapshot — NOT the live libraryExerciseId. A become
+ *  row processed for the first time AFTER a merge has already repointed
+ *  some OTHER exercise onto it (exactly what happens to a row that was
+ *  initially blocked by a name collision, per the skip logic below) would
+ *  otherwise have its resync catch that other exercise too, overwriting
+ *  its real historical name with this row's new one — found the hard way
+ *  on the real run; see scripts/fix-become-resync-bug.ts. */
+function readOriginalExerciseIds(): Map<string, string[]> {
+  const lines = readFileSync(HISTORY_SNAPSHOT_PATH, "utf8").trim().split("\n");
+  const header = splitCsvLine(lines[0]);
+  const idx = (c: string) => header.indexOf(c);
+  const map = new Map<string, string[]>();
+  for (const line of lines.slice(1)) {
+    const cols = splitCsvLine(line);
+    if (cols[idx("table_name")] !== "Exercise") continue;
+    const libId = cols[idx("exercise_id")];
+    const list = map.get(libId) ?? [];
+    list.push(cols[idx("row_id")]);
+    map.set(libId, list);
+  }
+  return map;
+}
+
 async function main() {
   const becomeRows = readBecomeRows();
   const dataset = JSON.parse(readFileSync(DATASET_PATH, "utf8")) as DatasetExercise[];
   const datasetById = new Map(dataset.map((d) => [d.id, d]));
+  const originalExerciseIdsByLibraryId = readOriginalExerciseIds();
 
   const db = createAdminClient();
   const { data: currentRows, error } = await db
@@ -235,9 +267,17 @@ async function main() {
         `  "sourceId" = ${sqlString(githubId)}\n` +
         `WHERE "id" = ${sqlString(ourId)};`,
     );
-    sqlStatements.push(
-      `UPDATE "Exercise" SET "name" = ${sqlString(github.name)} WHERE "libraryExerciseId" = ${sqlString(ourId)} AND "name" <> ${sqlString(github.name)};`,
-    );
+    // Scoped to the ORIGINAL exercise ids (see readOriginalExerciseIds),
+    // never a live libraryExerciseId match — a merge that ran before this
+    // row's first "become" run (exactly what happens to a collision-
+    // delayed row) can have already repointed some OTHER exercise onto
+    // ourId, and a live-FK WHERE clause would wrongly catch it too.
+    const originalExerciseIds = originalExerciseIdsByLibraryId.get(ourId) ?? [];
+    if (originalExerciseIds.length > 0) {
+      sqlStatements.push(
+        `UPDATE "Exercise" SET "name" = ${sqlString(github.name)} WHERE "id" IN (${originalExerciseIds.map(sqlString).join(", ")}) AND "name" <> ${sqlString(github.name)};`,
+      );
+    }
 
     summary.push(
       `  [${ourId}] "${current.name}" -> "${github.name}"  (source_id=${githubId}, equipment: ${current.equipment ?? "(none)"} -> ${newEquipment ?? "(none)"}, category: ${current.category} -> ${newCategory})`,
