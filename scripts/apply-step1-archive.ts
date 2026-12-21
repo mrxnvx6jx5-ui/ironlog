@@ -60,15 +60,20 @@ async function main() {
   const datasetNames = new Set(dataset.map((d) => d.name));
 
   const db = createAdminClient();
-  const allLibrary = await fetchAll<{ id: string; name: string; isArchived: boolean }>(
+  const allLibrary = await fetchAll<{ id: string; name: string; isArchived: boolean; source: string | null }>(
     db,
     "LibraryExercise",
-    "id, name, isArchived",
+    "id, name, isArchived, source",
   );
   const exercises = await fetchAll<{ libraryExerciseId: string | null }>(db, "Exercise", "libraryExerciseId");
   const libWithHistory = new Set(exercises.map((e) => e.libraryExerciseId).filter((id): id is string => id != null));
 
-  const candidates = allLibrary.filter((r) => !r.isArchived && !libWithHistory.has(r.id));
+  // source IS NULL excludes anything item 8/9/10/12 already classified —
+  // a freshly-imported row (source='github') has zero history too, same
+  // as a genuine built-in leftover, but it must never be swept up here:
+  // re-running this after item 12 would otherwise archive the entire
+  // just-imported catalog. Only a truly untouched row is a real candidate.
+  const candidates = allLibrary.filter((r) => !r.isArchived && r.source == null && !libWithHistory.has(r.id));
 
   const statements: string[] = [];
   const renamed: Array<{ id: string; oldName: string }> = [];
