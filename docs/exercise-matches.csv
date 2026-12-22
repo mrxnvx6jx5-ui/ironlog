@@ -1,0 +1,136 @@
+our_id,our_name,history_count,github_id,github_name,score,status,proposed_action
+033912fc-7349-4d46-86a1-24cc61a675f4,Quad Dynamic Stretch,22,Dynamic_Back_Stretch,Dynamic Back Stretch,0.600,fuzzy,merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+036a2abb-8ca0-40d6-ab67-6658ef72ef0f,Pendlay Row,8,Upright_Barbell_Row,Upright Barbell Row,0.416,none,keep_legacy
+041ecfca-9dee-4ada-a9e8-a3fa1e8c955e,Romanian Dumbbell Deadlift,1,Stiff-Legged_Dumbbell_Deadlift,Stiff-Legged Dumbbell Deadlift,0.568,fuzzy,become:Stiff-Legged_Dumbbell_Deadlift
+044b95e7-a1fd-485a-b0a4-85067c7cef91,Pallof Press,23,Pallof_Press,Pallof Press,1.000,exact,become:Pallof_Press
+045930e0-1d0d-4167-b58f-b8876230c648,Tempo Back Squat,36,Olympic_Squat,Olympic Squat,0.460,none,keep_legacy
+062cb121-3b5b-462b-900d-cd7c04ff167a,Single-Arm Dumbbell Lateral Raise,43,Single_Dumbbell_Raise,Single Dumbbell Raise,0.689,fuzzy,become:Single_Dumbbell_Raise
+07201ceb-3225-4409-88c8-2e0b66af6481,Barbell Hip Thrust,27,Barbell_Hip_Thrust,Barbell Hip Thrust,1.000,exact,become:Barbell_Hip_Thrust
+0a0d111a-bc0c-435f-b9be-8bc407830872,Back Squat,88,Box_Squat,Box Squat,0.555,fuzzy,become:Box_Squat
+0a8b4c15-ef5c-45b4-a9f6-2ab529885ce3,Bicycle Crunch,9,Crunches,Crunches,0.583,fuzzy,become:Crunches
+0c190e65-e68f-41c1-a999-b815b6bed0d0,Shoulder Dynamic Stretch,10,Shoulder_Stretch,Shoulder Stretch,0.733,fuzzy,become:Shoulder_Stretch
+0d5548c8-b478-493f-ae6f-3e5fbe63a6bf,Marching in Place,1,Leg_Pull-In,Leg Pull-In,0.354,none,keep_legacy
+0f0db7b9-baf5-4b29-8d38-14002a92820e,Scapular Pull-up,43,Scapular_Pull-Up,Scapular Pull-Up,1.000,exact,become:Scapular_Pull-Up
+0f74094a-dcbd-4be3-a152-325c4c901cb0,Triceps Pushdown,19,Triceps_Pushdown,Triceps Pushdown,1.000,exact,merge_into:f2c77f96-5579-409f-83fe-70701a98fc32
+139b5fd2-a87c-4720-8114-7aec92e1d916,1.5-Rep Back Squat,2,Barbell_Hack_Squat,Barbell Hack Squat,0.413,none,keep_legacy
+13bc1a5e-39d0-4a1a-a9f6-1ecb3a89d539,Standing Dumbbell Overhead Press,19,Standing_Dumbbell_Press,Standing Dumbbell Press,0.792,fuzzy,become:Standing_Dumbbell_Press
+1453a793-608d-4bd6-afe5-24841f244a1a,90/90 Hip Rotation,14,90_90_Hamstring,90/90 Hamstring,0.460,none,keep_legacy
+1558a3cc-dee5-4e09-a0f0-d84731a10933,Lat Pulldown,12,One_Arm_Lat_Pulldown,One Arm Lat Pulldown,0.624,fuzzy,become:One_Arm_Lat_Pulldown
+19db0079-c1ad-4489-8319-12daee7eeeda,Cable Woodchopper,1,Cable_Crossover,Cable Crossover,0.528,fuzzy,become:Cable_Crossover
+19f817b6-60bf-4990-b274-d4d2bc2a9b7a,Cable Kickback,4,One-Legged_Cable_Kickback,One-Legged Cable Kickback,0.414,none,keep_legacy
+1a5ede39-094b-43f5-9712-3c8bfaba015b,Glute Dynamic Stretch,1,Dynamic_Back_Stretch,Dynamic Back Stretch,0.594,fuzzy,merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+1af22eff-ecd8-4935-a72a-73c8a2c4544f,Hip Flexor Dynamic Stretch,9,Dynamic_Back_Stretch,Dynamic Back Stretch,0.516,fuzzy,merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+232f15d1-78f8-44fa-86d8-ed2e95d3acd2,Leg Extension,2,Leg_Extensions,Leg Extensions,1.000,exact,merge_into:8319d135-0f20-4ee3-8c7c-c86a505907f8
+24573547-064b-478f-b267-02683f9923b9,Plank,27,Plank,Plank,1.000,exact,become:Plank
+26548a7c-3183-46ac-8440-4605c7e275bf,Bulgarian Split Squat,37,Split_Squat_with_Dumbbells,Split Squat with Dumbbells,0.462,none,keep_legacy
+26e8ab8a-b4f2-404e-a7b4-bc84722a2ca5,Quad Static Stretch,9,Quad_Stretch,Quad Stretch,0.525,fuzzy,become:Quad_Stretch
+26ffb081-00bf-4ae0-a4d9-9ba2b2919527,Mountain Climber,4,Mountain_Climbers,Mountain Climbers,1.000,exact,become:Mountain_Climbers
+308820b9-9425-4b4b-aa2c-16d8263f925a,Seated Leg Curl,32,Seated_Leg_Curl,Seated Leg Curl,1.000,exact,become:Seated_Leg_Curl
+328a926b-3136-4cdf-af29-8a1edb9a1838,Rowing Machine LISS,7,Dip_Machine,Dip Machine,0.454,none,keep_legacy
+3608527d-99b1-4520-8045-7b5484f53bd8,Back Barbell Squat,265,Barbell_Squat,Barbell Squat,0.747,fuzzy,become:Barbell_Squat
+37b2983a-3093-472f-967b-1dac9cd55d9e,Conventional Deadlift,119,Romanian_Deadlift,Romanian Deadlift,0.535,fuzzy,become:Romanian_Deadlift
+384953be-8915-4943-a6c0-ceed5e230030,Treadmill HIIT,82,Jogging_Treadmill,"Jogging, Treadmill",0.443,none,keep_legacy
+3a65de36-70ef-41ba-9125-7c9ae37a0670,Step-Up,1,Sit-Up,Sit-Up,0.524,fuzzy,become:Sit-Up
+3ac4a567-c609-441d-b5a6-1313a0298eef,Cat-Cow,49,Cat_Stretch,Cat Stretch,0.474,none,keep_legacy
+3f9f4d20-756f-47cf-9ff3-49788c505c74,Shoulder Band Mobilization,1,Shoulder_Press_-_With_Bands,Shoulder Press - With Bands,0.516,fuzzy,become:Shoulder_Press_-_With_Bands
+42ed5fec-c477-4b75-b941-172d756e8c18,90/90 Hip Switch,2,90_90_Hamstring,90/90 Hamstring,0.460,none,keep_legacy
+444fca91-3f93-433d-9407-a08b27f3b4d1,Seated Machine Row,13,Smith_Machine_Upright_Row,Smith Machine Upright Row,0.549,fuzzy,become:Smith_Machine_Upright_Row
+46b14543-7961-4777-a558-0e58c77b18df,Face Pull,32,Face_Pull,Face Pull,1.000,exact,become:Face_Pull
+4764d0dc-7d9d-46d6-a4ee-10e69eca3786,Medicine Ball Wall Ball,9,Medicine_Ball_Full_Twist,Medicine Ball Full Twist,0.394,none,keep_legacy
+48feafd3-e8be-4bdb-b48c-7dea38277447,Pull-up,3,Scapular_Pull-Up,Scapular Pull-Up,0.678,fuzzy,merge_into:0f0db7b9-baf5-4b29-8d38-14002a92820e
+4db1791e-e71a-4e07-8792-cdbb733f277a,Stationary Bike Intervals,1,Fan_Bike,Fan Bike,0.410,none,keep_legacy
+52609bdf-8a0d-418e-be75-4f3db77825b4,Standing Dumbbell Calf Raise,67,Standing_Dumbbell_Calf_Raise,Standing Dumbbell Calf Raise,1.000,exact,become:Standing_Dumbbell_Calf_Raise
+56259c86-a7d9-42ce-838e-87e3eef735c3,Pec Deck,1,Leg_Press,Leg Press,0.280,none,keep_legacy
+5901d5c2-def3-411c-9807-b5ea0f974208,Hamstring Dynamic Stretch,27,Dynamic_Back_Stretch,Dynamic Back Stretch,0.586,fuzzy,become:Dynamic_Back_Stretch
+5e9c162f-938b-451a-9d05-7e7b4e031280,Seated Dumbbell Overhead Press,3,Seated_Dumbbell_Press,Seated Dumbbell Press,0.788,fuzzy,become:Seated_Dumbbell_Press
+5efca53b-6dfe-40aa-8dc4-66fe6bc48be2,Chest Dynamic Stretch,22,Dynamic_Chest_Stretch,Dynamic Chest Stretch,1.000,exact,become:Dynamic_Chest_Stretch
+60dd914e-5725-4bbd-bb51-6c39a301f425,Heel-Elevated Goblet Squat,3,Bodyweight_Squat,Bodyweight Squat,0.395,none,keep_legacy
+6786682d-1e13-4fab-a9bc-54cc96bb34e8,Spin Bike Steady-State,33,Fan_Bike,Fan Bike,0.377,none,keep_legacy
+6a50ccc8-9a3d-4ef0-bf76-7f802318eb23,Incline Dumbbell Bench Press,7,Incline_Dumbbell_Press,Incline Dumbbell Press,0.809,fuzzy,merge_into:b9d06c50-86b7-43ad-aace-1c9c53539191
+6d20a6fe-a8bc-4dc8-8ca8-00aec6fee19c,Deep Squat Hold,1,Sit_Squats,Sit Squats,0.436,none,keep_legacy
+6ea326fe-7921-47b6-b0fb-020dd5933ab1,Cable Curl,2,High_Cable_Curls,High Cable Curls,0.733,fuzzy,become:High_Cable_Curls
+70e85ed9-2980-4f7a-82ed-1848609e4004,Single-Leg Glute Bridge,1,Single_Leg_Glute_Bridge,Single Leg Glute Bridge,1.000,exact,merge_into:86f91f8b-077f-4140-9bfb-c99eb3ab0187
+7578b5a5-55aa-4749-841e-a2d4e8ad563d,1.5-Rep Overhead Press,1,Board_Press,Board Press,0.392,none,keep_legacy
+759c0b15-4e02-48fc-bdd6-8790f86c7d92,Dumbbell Step-Up,7,Dumbbell_Step_Ups,Dumbbell Step Ups,0.706,fuzzy,become:Dumbbell_Step_Ups
+76cde3d2-988b-4327-a09d-7bbde70c635b,Kettlebell Swing,1,One-Arm_Kettlebell_Swings,One-Arm Kettlebell Swings,0.640,fuzzy,merge_into:d7b4a998-eec4-4db9-bfb5-1275fe004eb2
+7816e462-efa9-45c8-afa4-1f3968f29f64,Seated Cable Row,43,Seated_Cable_Rows,Seated Cable Rows,1.000,exact,become:Seated_Cable_Rows
+79458436-686d-4411-8011-3713a1e5100f,Inverted Row,9,Inverted_Row,Inverted Row,1.000,exact,become:Inverted_Row
+7d877a96-d89b-4548-96a8-eb7fcd284718,Lat Dynamic Stretch,5,Dynamic_Back_Stretch,Dynamic Back Stretch,0.612,fuzzy,merge_into:5901d5c2-def3-411c-9807-b5ea0f974208
+7f77ccc2-db4d-4ba9-9b89-a94a645a6e23,Hip Airplane,1,Hip_Circles_prone,Hip Circles (prone),0.475,none,keep_legacy
+8319d135-0f20-4ee3-8c7c-c86a505907f8,Machine Leg Extension,5,Leg_Extensions,Leg Extensions,0.722,fuzzy,become:Leg_Extensions
+838c7901-3174-4b8f-9df4-1a903236184e,Side Plank,17,Plank,Plank,0.600,fuzzy,merge_into:24573547-064b-478f-b267-02683f9923b9
+86f91f8b-077f-4140-9bfb-c99eb3ab0187,Glute Bridge,50,Single_Leg_Glute_Bridge,Single Leg Glute Bridge,0.605,fuzzy,become:Single_Leg_Glute_Bridge
+8900c033-d30b-4c54-a2d0-56ab0aa8700c,Chest Band Mobilization,2,Band_Hip_Adductions,Band Hip Adductions,0.395,none,keep_legacy
+8c124f44-84c4-4bde-a9bc-ed5ee72b3509,Machine Hip Thrust,23,Smith_Machine_Hip_Raise,Smith Machine Hip Raise,0.549,fuzzy,become:Smith_Machine_Hip_Raise
+8d23e6bc-5940-45cb-8e0b-647fd6b960e7,Ankle Rocks,17,Ankle_Circles,Ankle Circles,0.527,fuzzy,become:Ankle_Circles
+8e19d44e-9b3d-4eb8-b81f-792a6946ad5e,Hammer Curl,1,Hammer_Curls,Hammer Curls,1.000,exact,become:Hammer_Curls
+9105e94e-47dc-4bce-8cfb-2c297de66aa4,Bulgarian Split Dumbbell Lunge,28,Dumbbell_Lunges,Dumbbell Lunges,0.592,fuzzy,become:Dumbbell_Lunges
+933a129f-14fb-4a55-8f03-3dbf023e958b,1.5-Rep Conventional Deadlift,1,Romanian_Deadlift,Romanian Deadlift,0.409,none,keep_legacy
+93c925fe-b2d7-47de-ba5e-d1e45205aae6,Dumbbell Rear Delt Fly,23,Dumbbell_Rear_Lunge,Dumbbell Rear Lunge,0.588,fuzzy,become:Dumbbell_Rear_Lunge
+943a6007-24fb-4dee-be20-b689716f56c9,Cable Pull-Through,38,Pull_Through,Pull Through,0.533,fuzzy,become:Pull_Through
+944659c8-9686-4da1-b837-d57b2a323c0b,Single-Arm Dumbbell Row,26,One-Arm_Dumbbell_Row,One-Arm Dumbbell Row,0.734,fuzzy,become:One-Arm_Dumbbell_Row
+94c1df1c-8223-464b-999b-920fd42587d8,Seated Calf Raise,1,Seated_Calf_Raise,Seated Calf Raise,1.000,exact,become:Seated_Calf_Raise
+94f37217-9529-49bc-becd-084984139052,1.5-Rep Barbell Bench Press,1,Decline_Barbell_Bench_Press,Decline Barbell Bench Press,0.618,fuzzy,merge_into:c1944eb9-f1ad-4358-a02d-918a34970082
+96f7cd48-5950-4094-bf21-ed0526e3320e,Cable Biceps Curl,1,Standing_Biceps_Cable_Curl,Standing Biceps Cable Curl,0.735,fuzzy,become:Standing_Biceps_Cable_Curl
+9b1acaac-9d7d-4967-83ab-f7efc4f987b3,Suitcase Carry,1,Rickshaw_Carry,Rickshaw Carry,0.307,none,keep_legacy
+9b6822db-818e-4ece-9800-c3051c246887,Reverse Crunch,32,Reverse_Crunch,Reverse Crunch,1.000,exact,become:Reverse_Crunch
+9bf22e58-bd65-4112-8f9f-5eab51eb891e,Dumbbell Hip Thrust,9,Dumbbell_Shrug,Dumbbell Shrug,0.492,none,keep_legacy
+9de60620-a07e-4a7d-b69b-c489e663ecaf,Dumbbell Lateral Raise,33,Dumbbell_Raise,Dumbbell Raise,0.726,fuzzy,become:Dumbbell_Raise
+9e24d62b-b803-43ab-ab84-48603e6a35f2,Seated Row Machine,1,Smith_Machine_Upright_Row,Smith Machine Upright Row,0.472,none,keep_legacy
+a05b1f50-5974-4c5d-ad78-a1a2e68844a5,Y-Raise,1,Dumbbell_Raise,Dumbbell Raise,0.490,none,keep_legacy
+a35b9823-32fa-409b-9bd7-26fe89bf7332,Straight-Arm Pulldown,23,Straight-Arm_Pulldown,Straight-Arm Pulldown,1.000,exact,become:Straight-Arm_Pulldown
+a9379ef9-2b85-4d9d-a584-c91e7d1c9b64,Reverse Lunge,1,Reverse_Crunch,Reverse Crunch,0.558,fuzzy,merge_into:9b6822db-818e-4ece-9800-c3051c246887
+a9d38d41-3c3d-4ce1-bd3d-279b643b201d,Overhead Dumbbell Triceps Extension,1,Decline_Dumbbell_Triceps_Extension,Decline Dumbbell Triceps Extension,0.727,fuzzy,become:Decline_Dumbbell_Triceps_Extension
+aadf9b6f-aee9-4b3c-8cc1-d49132661927,Flat Dumbbell Chest Fly,1,Dumbbell_Clean,Dumbbell Clean,0.427,none,keep_legacy
+abe6759e-3167-4a41-b64c-04852dd1980c,Chest-Supported Machine Row,2,Smith_Machine_Upright_Row,Smith Machine Upright Row,0.449,none,keep_legacy
+ad125ebc-004c-4ba6-b3de-5053380516be,1.5-Rep Barbell Row,1,Upright_Barbell_Row,Upright Barbell Row,0.538,fuzzy,become:Upright_Barbell_Row
+b05c141c-5ea2-4e76-a2ee-eaafa2072b7b,Kneeling Cable Crunch,45,Cable_Crunch,Cable Crunch,0.710,fuzzy,become:Cable_Crunch
+b5122c32-3645-4a5c-8900-0d4dd480d4bb,Hip Abduction Machine,23,Smith_Machine_Hip_Raise,Smith Machine Hip Raise,0.476,none,keep_legacy
+b78619b3-ebe5-4299-bfff-0488409be27f,Ab Wheel Rollout,1,Barbell_Ab_Rollout,Barbell Ab Rollout,0.413,none,keep_legacy
+b9d06c50-86b7-43ad-aace-1c9c53539191,Incline Dumbbell Press,61,Incline_Dumbbell_Press,Incline Dumbbell Press,1.000,exact,become:Incline_Dumbbell_Press
+c0261c97-b39c-47f4-a616-5174d8350e6e,Arnold Press,4,Arnold_Dumbbell_Press,Arnold Dumbbell Press,0.710,fuzzy,become:Arnold_Dumbbell_Press
+c164c70a-ef8a-4c52-acdd-0be7711ef80b,Dumbbell Overhead Press,15,Dumbbell_Bench_Press,Dumbbell Bench Press,0.647,fuzzy,merge_into:e4ed3fea-53b6-49d8-9e07-3b57ca189206
+c1944eb9-f1ad-4358-a02d-918a34970082,Barbell Bench Press,264,Decline_Barbell_Bench_Press,Decline Barbell Bench Press,0.789,fuzzy,become:Decline_Barbell_Bench_Press
+c1d2855b-df91-49ff-8833-66e348694a85,Leg Press,7,Leg_Press,Leg Press,1.000,exact,become:Leg_Press
+c4806ce7-4109-4740-b5c7-2d6f7beef159,Russian Twist,4,Russian_Twist,Russian Twist,1.000,exact,become:Russian_Twist
+c489c63f-2f8d-405a-a40d-d41e5974dc35,Rowing Machine Steady-State,20,Lying_Machine_Squat,Lying Machine Squat,0.427,none,keep_legacy
+c672a707-e708-4a97-a477-007434f2517c,Machine Leg Press,21,Smith_Machine_Leg_Press,Smith Machine Leg Press,0.797,fuzzy,become:Smith_Machine_Leg_Press
+c67615cd-b1fd-45e7-88b2-868079b8e0d9,Thoracic Rotation,45,Crossover_Reverse_Lunge,Reverse Lunge with Torso Rotation,0.373,none,keep_legacy
+c6b52691-6c02-4f9f-a25c-1d30fffcc581,Rowing Machine Intervals,37,Lying_Machine_Squat,Lying Machine Squat,0.448,none,keep_legacy
+c6f1ca7f-963d-48cd-97e4-97bdd465834b,Chest-Supported Dumbbell Row,18,One-Arm_Dumbbell_Row,One-Arm Dumbbell Row,0.524,fuzzy,merge_into:944659c8-9686-4da1-b837-d57b2a323c0b
+cbae693e-faaf-4deb-90b8-fd2c4e6106d0,1.5-Rep Front Squat,3,Front_Barbell_Squat,Front Barbell Squat,0.462,none,keep_legacy
+cdaa2441-e6e4-41ba-981e-31c3fde5d988,Dumbbell Row,1,Dumbbell_Incline_Row,Dumbbell Incline Row,0.717,fuzzy,become:Dumbbell_Incline_Row
+cf2dcb72-8b7b-4470-806f-f0945c335bd2,Goblet Dumbbell Squat,1,Dumbbell_Squat,Dumbbell Squat,0.733,fuzzy,become:Dumbbell_Squat
+d23d947d-f381-42a3-a4be-fcb7c2755dcd,Bent-Over Dumbbell Row,21,Bent_Over_Two-Dumbbell_Row,Bent Over Two-Dumbbell Row,0.851,fuzzy,become:Bent_Over_Two-Dumbbell_Row
+d3a87724-5faf-4e26-afe1-f1b6f0aa5e0e,Bird Dog,44,Dead_Bug,Dead Bug,0.290,none,keep_legacy
+d441116d-3689-4021-9a52-91ae6096bd69,Goblet Squat,18,Goblet_Squat,Goblet Squat,1.000,exact,become:Goblet_Squat
+d753efb6-8c37-497d-aa0b-32076d473395,Resistance Band Pull-Apart,1,Band_Pull_Apart,Band Pull Apart,0.758,fuzzy,merge_into:f99e01c4-6306-4147-8053-8e50587ba289
+d7b4a998-eec4-4db9-bfb5-1275fe004eb2,American Kettlebell Swing,4,One-Arm_Kettlebell_Swings,One-Arm Kettlebell Swings,0.597,fuzzy,become:One-Arm_Kettlebell_Swings
+da18cf5e-4ea8-498a-9890-117f44d8be52,Conventional Barbell Deadlift,272,Barbell_Deadlift,Barbell Deadlift,0.706,fuzzy,become:Barbell_Deadlift
+db1f869d-fdb4-472d-9f9d-f921d9f13652,Lying Leg Curl,9,Lying_Leg_Curls,Lying Leg Curls,1.000,exact,become:Lying_Leg_Curls
+db640a55-ff39-433a-af59-e9e787b5cc03,Glute Band Mobilization,3,Band_Hip_Adductions,Band Hip Adductions,0.395,none,keep_legacy
+dbba545f-b2f9-46a0-abcd-442f6e69fd37,Cable Crunch,1,Cable_Crunch,Cable Crunch,1.000,exact,merge_into:b05c141c-5ea2-4e76-a2ee-eaafa2072b7b
+dbbff3ff-3c6c-45ef-b188-e29111d7c578,Sumo Barbell Deadlift,36,Barbell_Deadlift,Barbell Deadlift,0.756,fuzzy,merge_into:da18cf5e-4ea8-498a-9890-117f44d8be52
+dbf1f8c9-faf6-45ae-bac7-e5940f3e72df,Chest-Supported Cable Row,17,Elevated_Cable_Rows,Elevated Cable Rows,0.558,fuzzy,become:Elevated_Cable_Rows
+dc7852be-bf73-4372-b8d2-d3301e6b707d,Romanian Deadlift,63,Romanian_Deadlift,Romanian Deadlift,1.000,exact,merge_into:37b2983a-3093-472f-967b-1dac9cd55d9e
+dd111d1c-3924-41e0-8980-08a2211af710,Dumbbell Biceps Curl,9,Dumbbell_Bicep_Curl,Dumbbell Bicep Curl,1.000,exact,become:Dumbbell_Bicep_Curl
+ddaa8b55-e1f0-4549-bffa-6fa309844e61,Flat Dumbbell Bench Press,12,Dumbbell_Bench_Press,Dumbbell Bench Press,0.812,fuzzy,merge_into:e4ed3fea-53b6-49d8-9e07-3b57ca189206
+dfebaf6a-fff0-448d-99bc-d6b00f6f1269,Neutral-Grip Cable Lat Pulldown,1,Wide-Grip_Lat_Pulldown,Wide-Grip Lat Pulldown,0.619,fuzzy,become:Wide-Grip_Lat_Pulldown
+e18eca3e-0f8e-466e-aa6e-c3e0d8b267c2,Banded Lateral Walk,1,Monster_Walk,Monster Walk,0.454,none,keep_legacy
+e1bddc1a-8c64-49ad-974f-475526b582cc,Incline Machine Bench Press,1,Smith_Machine_Incline_Bench_Press,Smith Machine Incline Bench Press,0.808,fuzzy,become:Smith_Machine_Incline_Bench_Press
+e33f5a36-b30b-4b4c-b062-c187e891ae04,Glute Bridge March,10,Single_Leg_Glute_Bridge,Single Leg Glute Bridge,0.487,none,keep_legacy
+e49b3de0-0ae4-44c5-843b-475dcaa27bb3,Bodyweight Squat,3,Bodyweight_Squat,Bodyweight Squat,1.000,exact,become:Bodyweight_Squat
+e4ed3fea-53b6-49d8-9e07-3b57ca189206,Dumbbell Bench Press,16,Dumbbell_Bench_Press,Dumbbell Bench Press,1.000,exact,become:Dumbbell_Bench_Press
+e5ca0ac5-0374-48d2-a3ad-2df45adf7b38,Dumbbell Romanian Deadlift,11,Romanian_Deadlift,Romanian Deadlift,0.530,fuzzy,merge_into:37b2983a-3093-472f-967b-1dac9cd55d9e
+e63412b0-864f-4f65-b26d-0bea4030aafe,Hanging Knee Raise,21,Wind_Sprints,Alternating Hanging Knee Raises,0.764,fuzzy,become:Wind_Sprints
+ea21fd60-8972-4e21-a556-2ed25d21af93,Dead Bug,15,Dead_Bug,Dead Bug,1.000,exact,become:Dead_Bug
+ea8a5d4d-1187-4fd6-b81d-8a4f8e5ede6c,World's Greatest Stretch,46,Worlds_Greatest_Stretch,World's Greatest Stretch,1.000,exact,become:Worlds_Greatest_Stretch
+eb74639e-9cd8-4d3a-9bf6-233a648722f3,Treadmill Intervals,33,Running_Treadmill,"Running, Treadmill",0.427,none,keep_legacy
+ebf5f4fa-5a41-4d96-bf22-b8f4bc7bde05,Hanging Leg Raise,32,Hanging_Leg_Raise,Hanging Leg Raise,1.000,exact,become:Hanging_Leg_Raise
+ee8d5bbc-0efb-40cd-be15-2bd9a9015c01,Chin-up,96,Chin-Up,Chin-Up,1.000,exact,become:Chin-Up
+f0430581-16fd-4667-ba52-62de9652517d,Chest Press Machine,28,Leverage_Chest_Press,Leverage Chest Press,0.516,fuzzy,become:Leverage_Chest_Press
+f154d18c-84e5-46de-aab3-4df410a64b77,Lat Band Mobilization,24,Band_Hip_Adductions,Band Hip Adductions,0.403,none,keep_legacy
+f2c77f96-5579-409f-83fe-70701a98fc32,Rope Cable Triceps Pushdown,30,Triceps_Pushdown,Triceps Pushdown,0.618,fuzzy,become:Triceps_Pushdown
+f41144e8-2db3-4cdc-8804-8a7ae959746a,Wall Slides,46,Linear_Acceleration_Wall_Drill,Linear Acceleration Wall Drill,0.360,none,keep_legacy
+f628e7ad-0156-4411-a020-ed960fdf0b1b,Standing Calf Raise,16,Standing_Calf_Raises,Standing Calf Raises,1.000,exact,become:Standing_Calf_Raises
+f99e01c4-6306-4147-8053-8e50587ba289,Band Pull-apart,45,Band_Pull_Apart,Band Pull Apart,1.000,exact,become:Band_Pull_Apart

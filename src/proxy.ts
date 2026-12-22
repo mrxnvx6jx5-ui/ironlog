@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server
 const isPublicRoute = createRouteMatcher([
   "/login(.*)",
   "/admin/sign-in(.*)",
+  // Exercise overhaul Step 3 (docs/exercise-overhaul.md) dev-only preview
+  // pages — no user data, 404s outside development (see each page), and
+  // needs no Clerk session to view.
+  "/dev(.*)",
 ]);
 
 // API routes enforce auth in their own handlers (returning JSON 401 via

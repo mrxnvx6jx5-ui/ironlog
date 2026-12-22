@@ -53,3 +53,23 @@ next-env.d.ts
 # recent-exercise history, the assembled prompt) — rebuilt fresh every run,
 # never committed.
 /.malvern
+
+# Third-party reference dataset for the exercise-overhaul's matching/content
+# step (scripts/match-exercises.ts, scripts/rewrite-descriptions.ts) — 1.0MB,
+# re-downloadable, not this project's own data. See
+# data/free-exercise-db/README.md for where it came from and how to refetch.
+/data/free-exercise-db/exercises.json
+
+# Exercise overhaul Step 3 (docs/exercise-overhaul.md): full clones of the
+# animation art source repos (github.com/bryllim/workout-guide,
+# github.com/everkinetic/data) — re-clonable, not this project's own data.
+# Commit hashes recorded in docs/animation-sources.md. Only the specific art
+# files Step 3 Part B copies into public/exercise-art/ are ever committed.
+/data/animation-sources/
+
+# Row-level snapshot of every history row (scripts/export-history-snapshot.ts,
+# docs/exercise-overhaul.md Step 0 item 7) — real logged workout history, so
+# it stays local only. docs/history-counts.json is NOT this file: that one
+# holds only ids and counts (no personal data) and is committed on purpose,
+# as the "before" state --merge-map verification compares against.
+/docs/history-snapshot.csv

@@ -17,7 +17,7 @@ import { authedRoute, badRequest } from "@/lib/api-route";
 export const GET = authedRoute<{ id: string }>(async ({ userId, db, params }) => {
   const { data: session, error } = await db
     .from("Session")
-    .select(`*, program:Program(userId, isShared), sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category, equipment, muscleGroup))`)
+    .select(`*, program:Program(userId, isShared), sections:WorkoutSection(*), exercises:Exercise(*, library:LibraryExercise(instructions, videoUrl, category, equipment, muscleGroup, content:ExerciseContent(cues, commonMistake)))`)
     .eq("id", params.id)
     .single();
 
