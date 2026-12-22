@@ -105,6 +105,33 @@ export default function PreferencesPage() {
             <ActiveGroup form={form} set={set} />
           </Card>
         )}
+
+        {/* Exercise overhaul Step 3 Part B item 6 (docs/exercise-overhaul.md):
+            CC BY-SA 4.0 requires crediting both art sources wherever the app
+            is shared, not just in public/exercise-art/ATTRIBUTION.md — this
+            is the only settings/about screen this app has. */}
+        {!loading && (
+          <div style={{ marginTop: "var(--gap-section)" }}>
+            <h2 style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", textTransform: "uppercase", marginBottom: "var(--gap-inline)" }}>
+              Credits
+            </h2>
+            <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", lineHeight: 1.6 }}>
+              Exercise animations use art from{" "}
+              <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noreferrer" style={{ color: "var(--color-text-link)" }}>
+                Workout Guide
+              </a>{" "}
+              by Bryl Lim and{" "}
+              <a href="https://github.com/everkinetic/data" target="_blank" rel="noreferrer" style={{ color: "var(--color-text-link)" }}>
+                Everkinetic
+              </a>{" "}
+              by Greg Priday, both licensed under{" "}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" style={{ color: "var(--color-text-link)" }}>
+                CC BY-SA 4.0
+              </a>
+              .
+            </p>
+          </div>
+        )}
       </div>
 
       {!loading && (

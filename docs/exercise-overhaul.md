@@ -124,52 +124,101 @@ Stop point: count written, any failures, commit.
 
 ---
 
-## Step 3: Animation rig and first 3 patterns
+## Animation source (Steps 3 and 4)
+
+We're using existing open-licensed art rather than building our own rig:
+
+| Source | What it is | Licence |
+|---|---|---|
+| **Workout Guide** (github.com/bryllim/workout-guide) | 302 exercises, 3 frames each, transparent 512 x 512 SVGs, identified by slug (e.g. `push-up`) | Art: CC BY-SA 4.0. Code: MIT |
+| **Everkinetic** (github.com/everkinetic/data) | The original pose drawings Workout Guide is built on. Two poses per exercise (relaxed and tensed). Fallback for exercises Workout Guide doesn't cover | CC BY-SA 4.0 |
+
+Each Workout Guide frame is a single SVG path, so it can be filled with any colour from our palette. That gives the silhouette look without editing the artwork. The GymMane app (github.com/InlitX/GymMane) already does exactly this and is a useful reference: see its CREDITS.md.
+
+Known limits, to confirm in Step 3:
+- It's frame-based (2 or 3 poses), not smooth motion. Stepping between frames with a short crossfade reads as an animation.
+- It probably has one body type, not male and female versions. If so, there is no male/female toggle.
+- Coverage is roughly 300 to 390 movements against a larger library. Several of our exercises can share one illustration (same movement, different equipment). Exercises with no match show no animation.
+
+Licence obligations (CC BY-SA 4.0):
+- Credit Workout Guide (Bryl Lim) and Everkinetic in the app, with a link to the licence.
+- Our recoloured or traced copies of the art stay under CC BY-SA 4.0. Keep them in their own folder with the licence file. The rest of the app's code is not affected.
+
+Rejected sources:
+- **Gym Visual GIFs** (used by ExerciseDB and hasaneyldrm/exercises-dataset): copyrighted, redistributed with permission at 180 x 180 only, with mandatory credit, and fixed colours.
+- **WorkoutLabs**: commercial licence, paid.
+- **free-exercise-db photos**: the licence on the images themselves is unclear, and they're photos, not silhouettes.
+- **gengyueworks/gym-exercise-guide**: no licence stated, so it can't be used.
+
+---
+
+## Step 3: Import animation art and build the player
 
 ```
-Read docs/exercise-overhaul.md and follow its ground rules. This is Step 3: Animation rig. No database changes in this step.
+Read docs/exercise-overhaul.md and follow its ground rules, including the Animation source section. This is Step 3: Animation art and player. No database changes in this step.
 
-1. Find the app's existing colour tokens (CSS variables, Tailwind config or theme file). List what you'll use for body fill, prop fill and background.
-2. Build an ExerciseAnimation React component:
-   - SVG silhouette built from segments: head, torso, pelvis, upper arm, forearm, hand, thigh, shin, foot, each rotating around a joint
-   - two body shapes, male and female, sharing the same joint structure (different proportions and outline only)
-   - props: pattern, body ('male' | 'female'), prop ('none' | 'barbell' | 'dumbbell' | 'kettlebell' | 'cable' | 'bench'), size
-   - colours only from CSS variables, no hardcoded hex values
-   - side-on view
-   - respects prefers-reduced-motion (static mid-rep pose)
-   - no new animation libraries unless you justify it; requestAnimationFrame or CSS is fine
-3. Define a keyframe format in src/animations/patterns/*.json: keyframes with time (0 to 1) and joint angles in degrees, plus loop duration. Document angle conventions in a comment.
-4. Create the first 3 patterns: squat, hip hinge (deadlift), vertical press (overhead press). Angles must be physically plausible: feet planted, bar path roughly vertical, neutral spine in the hinge.
-5. Add a dev-only preview page showing every pattern in both bodies and with each relevant prop.
+Part A: import and inspect
+1. Clone github.com/bryllim/workout-guide and github.com/everkinetic/data into data/animation-sources/ (gitignored). Record the commit hash of each in docs/animation-sources.md.
+2. Report back:
+   - number of Workout Guide exercises and frames per exercise, and what each frame shows (start / mid / end)
+   - whether each frame really is a single <path> that can be filled with one colour
+   - whether there is more than one body type (male/female). Don't assume; check the files.
+   - number of Everkinetic exercises not covered by Workout Guide, and their file format in dist/svg
+   - LICENSE text for each repo and the exact attribution each asks for
+3. Find the app's colour tokens (CSS variables, Tailwind config or theme file). List what you'll use for figure fill and background.
 
-Stop point: give me the preview URL. I'll review the look before anything else.
+Stop point A: show me the report. Wait for me before Part B.
+
+Part B: build the player
+4. Copy the art into the app as static assets under public/exercise-art/ (or src/assets/exercise-art/), one folder per slug, keeping the original slug names so every file traces back to its source. Put the CC BY-SA 4.0 licence and an ATTRIBUTION.md in that folder.
+   - Workout Guide frames: keep the path data unchanged; strip the hardcoded fill so colour comes from CSS.
+   - Everkinetic fallback: only if Part A shows it isn't already a single fillable path, write scripts/trace-everkinetic that rasterises, crops to a shared box and traces each pose into one path (potrace). Show me 5 results before converting the rest.
+5. Build an ExerciseAnimation React component:
+   - props: slug, size
+   - renders the frames inline as SVG, fill from CSS variables only, no hardcoded hex
+   - loops through the frames with a short crossfade (around 0.8 to 1.2 s per frame, configurable)
+   - respects prefers-reduced-motion: shows the frames side by side as a static sequence instead of looping
+   - lazy-loads art so the exercise list doesn't pull in every SVG
+   - no new animation library unless you justify it
+   - optional experiment, behind a flag: morph between frames with a path interpolation library (e.g. flubber). Show me both versions on 3 exercises; we keep the crossfade unless the morph clearly looks better.
+6. Add a credits section to the app's about/settings screen crediting Workout Guide by Bryl Lim and Everkinetic, both under CC BY-SA 4.0, with links.
+7. Add a dev-only preview page showing 12 exercises across different movements (squat, deadlift, bench press, overhead press, row, pull-up, lunge, curl, push-up, plank, lateral raise, hip thrust), in light and dark theme.
+
+Stop point B: give me the preview URL. I'll review the look before mapping.
 ```
 
 ---
 
-## Step 4: Pattern mapping and remaining patterns
+## Step 4: Map exercises to animation art
 
 ```
-Read docs/exercise-overhaul.md and follow its ground rules. This is Step 4: Pattern mapping. Additive columns only.
+Read docs/exercise-overhaul.md and follow its ground rules. This is Step 4: Animation mapping. Additive changes only.
 
 Part A: mapping (no database writes)
-1. Write scripts/map-patterns that proposes movement_pattern (squat, hinge, lunge, horizontal_push, vertical_push, horizontal_pull, vertical_pull, curl, extension, raise, carry, core, other) and equipment_prop for every exercise where is_archived = false.
-   Use the GitHub fields first (force, mechanic, equipment, primary_muscles, category, name). Only send the ambiguous remainder to claude-haiku, in one batch, cached.
-2. Output docs/pattern-map.csv: exercise_id, name, movement_pattern, equipment_prop, method (rule / llm), confidence.
+1. Write scripts/map-animations that, for every exercise where is_archived = false, proposes an art slug:
+   - first: Workout Guide, by normalised name, then fuzzy name plus equipment
+   - then: Everkinetic fallback the same way
+   - many-to-one is fine: equipment variants of the same movement can share one illustration (e.g. barbell and dumbbell bench press). Mark these as shared.
+   - deterministic script first; only send the ambiguous remainder to claude-haiku in one batch, cached, asking it to pick from a supplied candidate list (never to invent a slug)
+2. Every proposed slug must exist on disk. Fail the script if any doesn't.
+3. Output docs/animation-map.csv: exercise_id, name, equipment, art_source (workout-guide / everkinetic / none), art_slug, shared (y/n), method (exact / fuzzy / llm), score.
+4. Report coverage: count and % of active exercises with art, and the unmapped list sorted by how often each exercise appears in history (most-used first).
 
-Stop point A: counts per pattern, all 'other' rows, all llm rows. I'll edit the CSV.
+Stop point A: show me coverage, all fuzzy and llm rows, and the top 30 unmapped. I'll edit the CSV.
 
 Part B: write the mapping (after I approve)
-3. Migration: add nullable movement_pattern and equipment_prop to exercises. Nothing else changes.
-4. verify-history, apply with --dry-run, show diff, apply, verify-history. Must match.
+5. Migration: new table exercise_animation (exercise_id FK unique, art_source, art_slug, frame_count, mapped_at). Don't add columns to exercises. Show me, then run.
+6. verify-history, apply with --dry-run, show the diff, apply, verify-history. Must match.
 
-Part C: remaining patterns
-5. Build the remaining patterns in batches of 3 using the Step 3 format. After each batch, stop and give me the preview URL.
-6. Wire ExerciseAnimation into the exercise detail screen. No pattern or 'other' shows nothing, not a broken placeholder.
-7. Body preference (male/female): store in user settings if a settings table exists, otherwise locally. Ask before adding a column.
+Part C: wire it in
+7. Exercise detail screen shows ExerciseAnimation when a mapping exists. No mapping shows nothing, not a broken placeholder or empty box.
+8. Archived and legacy exercises in history views: show the animation if one is mapped, otherwise nothing.
+9. Check bundle size before and after; art must load per exercise, not in the main bundle.
 
-Stop point: final verify-history, list of active exercises without an animation, commit.
+Stop point C: final verify-history, coverage numbers, bundle size before/after, commit.
 ```
+
+For unmapped exercises you use often, the options are: accept no animation, find a close-enough shared illustration, or later build a small custom set for just those. Don't decide until you've seen the coverage report.
 
 ---
 
