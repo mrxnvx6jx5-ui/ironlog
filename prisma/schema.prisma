@@ -222,6 +222,7 @@ model LibraryExercise {
   mergedFrom ExerciseMergeAudit[] @relation("MergeAuditOld")
   mergedInto ExerciseMergeAudit[] @relation("MergeAuditNew")
   content    ExerciseContent?
+  animation  ExerciseAnimation?
 }
 
 /// Exercise-overhaul Step 2 (docs/exercise-overhaul.md) — an LLM rewrite of a
@@ -236,6 +237,30 @@ model ExerciseContent {
   commonMistake String
   model         String
   generatedAt   DateTime @default(now())
+
+  exercise LibraryExercise @relation(fields: [exerciseId], references: [id])
+}
+
+/// Exercise-overhaul Step 4 (docs/exercise-overhaul.md) — which
+/// public/exercise-art/ slug illustrates a given exercise, from
+/// scripts/map-animations.ts via docs/animation-map.csv. One row per
+/// exercise (exerciseId is unique); many exercises can point at the same
+/// artSlug (equipment variants sharing one illustration — see the mapping
+/// script's "shared" column). No row at all means no animation, not a
+/// broken placeholder — see the exercise detail screen's own handling.
+///
+/// Naming note: this is the doc's "exercise_animation" table (same
+/// camelCase/PascalCase re-casing as every other migration in this
+/// project). It is NOT src/components/ExerciseAnimation.tsx — that's the
+/// player component this table feeds (via its artSource/artSlug), a
+/// same-name-different-thing that's worth keeping in mind when grepping.
+model ExerciseAnimation {
+  id         String   @id @default(uuid())
+  exerciseId String   @unique
+  artSource  String // 'workout-guide' | 'everkinetic'
+  artSlug    String // public/exercise-art/<artSlug>/frame-N.svg
+  frameCount Int // 3 for workout-guide, 2 for everkinetic — see ExerciseAnimation.tsx
+  mappedAt   DateTime @default(now())
 
   exercise LibraryExercise @relation(fields: [exerciseId], references: [id])
 }

@@ -14,6 +14,7 @@ import AppHeader from "@/components/app/AppHeader";
 import { Button, Card } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
+import { ExerciseAnimation } from "@/components/ExerciseAnimation";
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
@@ -22,6 +23,13 @@ export default function ExerciseDetailPage() {
 
   const [workouts, setWorkouts] = useState<HistoryWorkout[]>([]);
   const [loading, setLoading] = useState(true);
+  // Exercise overhaul Step 4 Part C items 7-8 (docs/exercise-overhaul.md):
+  // looked up by name, same as the rest of this page — works for active,
+  // archived and legacy exercises alike (see /api/exercise-animation's own
+  // comment for why a name lookup is correct here rather than needing an id).
+  // undefined = not yet fetched, null = fetched and there's no mapping —
+  // both render nothing; the distinction only matters to the fetch effect.
+  const [animationSlug, setAnimationSlug] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     fetch("/api/history")
@@ -29,6 +37,14 @@ export default function ExerciseDetailPage() {
       .then((data) => { if (data?.workouts) setWorkouts(data.workouts); setLoading(false); })
       .catch(() => setLoading(false));
   }, [router]);
+
+  useEffect(() => {
+    if (!name) return;
+    fetch(`/api/exercise-animation?name=${encodeURIComponent(name)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setAnimationSlug(data?.animation?.artSlug ?? null))
+      .catch(() => setAnimationSlug(null));
+  }, [name]);
 
   const pb: ExercisePB | undefined = useMemo(
     () => aggregateExercisePBs(workouts).find((p) => p.name === name),
@@ -56,6 +72,16 @@ export default function ExerciseDetailPage() {
       </div>
 
       <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+        {/* Exercise overhaul Step 4 Part C item 7: shown whenever a mapping
+            exists, independent of whether this exercise has any logged
+            history — ExerciseAnimation itself renders nothing while loading
+            or when there's no art, so there's never a broken placeholder. */}
+        {animationSlug && (
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: "var(--gap-inline)" }}>
+            <ExerciseAnimation slug={animationSlug} size={160} />
+          </div>
+        )}
+
         {loading ? (
           <p style={muted}>Loading…</p>
         ) : !pb ? (

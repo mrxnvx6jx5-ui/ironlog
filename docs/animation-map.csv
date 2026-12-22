@@ -1,0 +1,877 @@
+exercise_id,name,equipment,art_source,art_slug,shared,method,score
+72f16695-bd24-4f93-9ae5-7f1ce1d14dca,3/4 Sit-Up,bodyweight,workout-guide,decline-sit-up,n,llm,0.00
+6a60b31f-f8d6-41f1-9cc6-e21b67b16622,90/90 Hamstring,bodyweight,none,,n,llm,0.00
+be7341ee-91a8-4219-9ef3-67898e6bf379,Ab Crunch Machine,machine,workout-guide,cable-crunch,y,llm,0.00
+a8ca8316-9a54-439b-8f3b-06fa16537719,Ab Roller,,workout-guide,ab-wheel,n,llm,0.00
+5d6cb599-9aa6-4cae-846a-4c66f4046187,Adductor,,workout-guide,cable-standing-hip-adduction,y,llm,0.00
+5442996d-1e98-4f33-95ba-2801dd80769d,Adductor/Groin,bodyweight,workout-guide,cable-standing-hip-adduction,y,llm,0.00
+f92786ba-4d4e-422d-9c04-8e0fa7251fd3,Advanced Kettlebell Windmill,kettlebell,none,,n,llm,0.00
+e003f3ca-2719-464c-96b5-09dbeb500488,Air Bike,bodyweight,everkinetic,everkinetic-air-bike,n,exact,1.00
+f2d6d665-d325-41d4-a20d-b63c74bb4778,All Fours Quad Stretch,bodyweight,workout-guide,kneeling-hip-flexor-stretch,y,llm,0.00
+a96eeb2b-0d6f-4c64-8cc6-f5b720e332b6,Alternate Hammer Curl,dumbbell,workout-guide,hammer-curl,y,llm,0.00
+0a53f8c2-9b76-4a05-a165-919cdaf4cc7f,Alternate Heel Touchers,bodyweight,workout-guide,toe-touch,y,llm,0.00
+45413711-14e0-4e5c-a0e4-a0e167e9dec2,Alternate Incline Dumbbell Curl,dumbbell,workout-guide,incline-dumbbell-curl,y,fuzzy,0.78
+d8acb96a-29da-4afb-a789-201668eb2191,Alternate Leg Diagonal Bound,bodyweight,none,,n,llm,0.00
+a82cd045-b192-4730-8ae6-f1965c9ff4ae,Alternating Cable Shoulder Press,cable,workout-guide,cable-front-raise,y,llm,0.00
+eeb3226e-da26-4a07-8c97-727a5901cb60,Alternating Deltoid Raise,dumbbell,workout-guide,lateral-raise,y,llm,0.00
+e377ad89-fa4b-4eb3-aba7-e9985a41be9a,Alternating Floor Press,kettlebell,workout-guide,dumbbell-bench-press,y,llm,0.00
+ede3ff99-d0ff-45a7-b400-4bd1124acbfd,Alternating Hang Clean,kettlebell,none,,n,llm,0.00
+e63412b0-864f-4f65-b26d-0bea4030aafe,Alternating Hanging Knee Raises,bodyweight,workout-guide,hanging-knee-raise,n,fuzzy,0.66
+96a80b75-67c8-4f76-9ae8-01c1f583a972,Alternating Kettlebell Press,kettlebell,workout-guide,overhead-press,y,llm,0.00
+6e28d20d-5d60-4115-b16a-2dc3d3e2a42a,Alternating Kettlebell Row,kettlebell,workout-guide,barbell-row,y,llm,0.00
+33f1a30d-0bb2-4fe3-bfa5-ac3f1d66f08b,Alternating Renegade Row,kettlebell,none,,n,llm,0.00
+fa9b9bea-e04e-48c0-85c9-f9bef0d252d7,Alternating Split Squat Jumps,bodyweight,none,,n,llm,0.00
+8d23e6bc-5940-45cb-8e0b-647fd6b960e7,Ankle Circles,bodyweight,everkinetic,everkinetic-ankle-circles,n,exact,1.00
+2f188c4b-5e55-4faa-a51b-45d388d267da,Ankle On The Knee,bodyweight,none,,n,llm,0.00
+76d333dc-bb8a-4b06-9240-80f42708cffc,Anterior Tibialis-SMR,,none,,n,llm,0.00
+d3b970f7-f44b-424f-b2f7-f9f92ae62749,Anti-Gravity Press,barbell,workout-guide,overhead-press,y,llm,0.00
+0888c80a-5f2e-4539-b061-4a90a20b4355,Aqua Jogging,,none,,n,llm,0.00
+587099b9-afe1-40e2-85ca-214e10cc64c8,Arm Circles,bodyweight,workout-guide,arm-circles,y,exact,1.00
+c0261c97-b39c-47f4-a616-5174d8350e6e,Arnold Dumbbell Press,dumbbell,workout-guide,seated-dumbbell-press,y,fuzzy,0.66
+72276e3c-ec7e-476d-94f8-3d889173c76d,Around The Worlds,dumbbell,workout-guide,dumbbell-fly,y,llm,0.00
+a857d87c-c5fa-483c-9b8e-593d17c86234,Assault Runner,machine,none,,n,llm,0.00
+280b80d7-203b-466f-b459-dcd3e3290225,Back Flyes - With Bands,bands,workout-guide,rear-delt-fly,y,llm,0.00
+73691021-2e8c-4126-91de-d3f78ca70751,Backward Medicine Ball Throw,,none,,n,llm,0.00
+6b9ed810-f032-46f3-864d-76dcfeb3257d,Balance Board,,none,,n,llm,0.00
+0eb0ecd5-cd40-45ad-8b22-723b5040cbc3,Ball Leg Curl,,none,,n,llm,0.00
+6ddac65c-db25-499d-bdb6-0880330af81e,Band Assisted Pull-Up,,workout-guide,assisted-pull-up,n,fuzzy,0.70
+6f3802ae-4381-49f8-b74f-8aac6d2b8e79,Band Good Morning,bands,workout-guide,good-morning,y,llm,0.00
+9f57768a-82e1-4bb1-8528-45e4a6f92c35,Band Good Morning (Pull Through),bands,workout-guide,cable-pull-through,y,llm,0.00
+efa4a219-7a5c-4c40-a7de-2c773548f7b3,Band Hip Adductions,bands,workout-guide,cable-standing-hip-adduction,y,llm,0.00
+f99e01c4-6306-4147-8053-8e50587ba289,Band Pull Apart,bands,workout-guide,band-pull-apart,n,exact,1.00
+7fe783b7-da00-4187-8b60-c0b89cd24074,Band Skull Crusher,bands,workout-guide,skull-crusher,y,llm,0.00
+91e0c0a3-bca5-4351-a503-f3a78c96be32,Barbell Ab Rollout,barbell,everkinetic,everkinetic-ab-rollout-with-barbell,n,fuzzy,0.67
+6151fe8d-bfa6-446a-a4ca-eecbe7213427,Barbell Ab Rollout - On Knees,barbell,everkinetic,everkinetic-ab-rollout-on-knees-with-barbell,n,fuzzy,0.74
+dc34dc53-0439-403b-bf88-d430d94b532e,Barbell Bench Press - Medium Grip,barbell,workout-guide,bench-press,y,llm,0.00
+85680bb6-c197-4d5b-aecd-0d075e9ed344,Barbell Curl,barbell,workout-guide,bicep-curl,y,llm,0.00
+58a13f5a-a152-4a5a-903c-062398d861a2,Barbell Curls Lying Against An Incline,barbell,none,,n,llm,0.00
+da18cf5e-4ea8-498a-9890-117f44d8be52,Barbell Deadlift,barbell,workout-guide,deadlift,y,llm,0.00
+a499b4e2-9860-4374-9c1a-49c6860fb1be,Barbell Full Squat,barbell,everkinetic,everkinetic-barbell-squat,y,fuzzy,0.75
+677de509-c991-4e2b-a2c8-d34be94ae508,Barbell Glute Bridge,barbell,workout-guide,barbell-glute-bridge,y,exact,1.00
+2004cc9d-1d7c-4fce-ac04-fd8112056a71,Barbell Guillotine Bench Press,barbell,none,,n,llm,0.00
+ca840e4c-77f6-4563-b83f-91597c8d1291,Barbell Hack Squat,barbell,everkinetic,everkinetic-barbell-squat,y,fuzzy,0.75
+07201ceb-3225-4409-88c8-2e0b66af6481,Barbell Hip Thrust,barbell,workout-guide,barbell-glute-bridge,y,llm,0.00
+5c33dad0-14e8-4ca3-98a9-e20f05f901e6,Barbell Incline Bench Press - Medium Grip,barbell,workout-guide,incline-bench-press,n,llm,0.00
+70d78f9f-3332-4928-a0b6-845e75becf23,Barbell Incline Shoulder Raise,barbell,none,,n,llm,0.00
+9e1971b5-15c4-4420-bb59-da0c6812f45e,Barbell Lunge,barbell,everkinetic,everkinetic-barbell-lunges,y,exact,1.00
+9971fe50-26d9-4158-b56b-a7915b886fdc,Barbell Rear Delt Row,barbell,workout-guide,chest-supported-row,n,llm,0.00
+8872c07b-e587-4c3c-b3bf-56cb121b1e2c,Barbell Rollout from Bench,barbell,none,,n,llm,0.00
+82469461-7abe-4b35-97c8-cebd8f511278,Barbell Seated Calf Raise,barbell,workout-guide,seated-calf-raise,y,fuzzy,0.68
+1c0d2a05-4c6b-4f61-8748-c20f5b0234b4,Barbell Shoulder Press,barbell,workout-guide,overhead-press,y,llm,0.00
+636aebe3-024c-4032-80a1-e9fa25e94aca,Barbell Shrug,barbell,everkinetic,everkinetic-barbell-shrugs,n,exact,1.00
+41ae3a19-b6ac-475b-ac14-0ce35cecd921,Barbell Shrug Behind The Back,barbell,workout-guide,shrug,y,llm,0.00
+bc4c2e44-d83f-4a5c-bc6f-ebbe942cfd37,Barbell Side Bend,barbell,workout-guide,dumbbell-side-bend,y,llm,0.00
+45897eea-7c9a-4b99-aa17-cff9a427c0f1,Barbell Side Split Squat,barbell,none,,n,llm,0.00
+3608527d-99b1-4520-8045-7b5484f53bd8,Barbell Squat,barbell,everkinetic,everkinetic-barbell-squat,y,exact,1.00
+731b3ad1-1721-4b6e-a566-1ff57108f76d,Barbell Squat To A Bench,barbell,none,,n,llm,0.00
+ac04f34d-05bb-482b-9e60-f05b799c813d,Barbell Step Ups,barbell,workout-guide,step-up,n,llm,0.00
+47ef5868-51e6-486f-a9c8-cfd3e1bfe7f2,Barbell Walking Lunge,barbell,everkinetic,everkinetic-barbell-lunges,y,fuzzy,0.72
+2eb24595-743c-48b6-84db-56e8a39a872d,Battling Ropes,,workout-guide,battle-ropes,n,llm,0.00
+01267f29-4f98-4999-9604-3c0cb13c6bde,Behind Head Chest Stretch,,none,,n,llm,0.00
+976cc512-aef9-4a2c-b1b6-5a1c3f20365d,Bench Dips,bodyweight,workout-guide,bench-dip,n,exact,1.00
+6baace87-5965-4df4-9584-f781df8e1021,Bench Jump,bodyweight,none,,n,llm,0.00
+e4d2e3c1-a397-4f06-b575-3ce98475c619,Bench Press - Powerlifting,barbell,workout-guide,bench-press,y,llm,0.00
+768e709d-ef16-45fd-9b3c-424ae58433d0,Bench Press - With Bands,bands,everkinetic,everkinetic-incline-bench-press-with-bands,n,fuzzy,0.72
+6b460693-95ba-4f86-92d9-dd7b74fa093d,Bench Press with Chains,barbell,workout-guide,bench-press,y,llm,0.00
+2e91bbad-6929-4cef-b4ed-4c4913f15567,Bench Sprint,,none,,n,llm,0.00
+eca14308-0a0b-49a2-8235-2cb679386b8b,Bent Over Barbell Row,barbell,everkinetic,everkinetic-reverse-grips-bent-over-barbell-rows,y,fuzzy,0.72
+8d0d29f5-f44b-4536-9456-266c4bc9e4ac,Bent Over Dumbbell Rear Delt Raise With Head On Bench,dumbbell,everkinetic,everkinetic-bent-over-rear-deltoid-raise-with-head-on-bench,n,fuzzy,0.69
+044e0d22-edfb-47db-9a8e-4a15f0b18375,Bent Over Low-Pulley Side Lateral,cable,workout-guide,cable-rear-delt-fly,y,llm,0.00
+e1b65699-090a-4d04-ab7b-138c1ba9fb04,Bent Over One-Arm Long Bar Row,barbell,workout-guide,barbell-row,y,llm,0.00
+1eb6bf7d-9c0f-4952-b1cf-b95d45a93c18,Bent Over Two-Arm Long Bar Row,barbell,workout-guide,barbell-row,y,llm,0.00
+d23d947d-f381-42a3-a4be-fcb7c2755dcd,Bent Over Two-Dumbbell Row,dumbbell,workout-guide,dumbbell-bent-over-row,y,fuzzy,0.71
+2bc0cbd2-a1b1-4c4d-8019-7015fe642d34,Bent Over Two-Dumbbell Row With Palms In,dumbbell,workout-guide,dumbbell-bent-over-row,y,llm,0.00
+16517ec1-0091-4808-8917-1e0ca36cb385,Bent Press,kettlebell,none,,n,llm,0.00
+b7f87dbd-52be-4572-a511-47cd5705f0a9,Bent-Arm Barbell Pullover,barbell,everkinetic,everkinetic-bent-arm-pullover,n,fuzzy,0.68
+81fdf818-56f9-4b3d-9ab0-8be7a31a6761,Bent-Arm Dumbbell Pullover,dumbbell,everkinetic,everkinetic-dumbbell-bent-arm-pullover,n,exact,1.00
+5efc682b-0247-42a6-b374-6dc53e932162,Bent-Knee Hip Raise,bodyweight,everkinetic,everkinetic-bent-knee-hip-raise,n,exact,1.00
+4956c52b-f05a-49c7-8948-ef4b74447b08,Bicycling,,workout-guide,cycling,y,llm,0.00
+30a538b3-eec3-4186-b63c-38ddc6998ca3,"Bicycling, Stationary",machine,workout-guide,cycling,y,llm,0.00
+e86766f0-c07a-4a4b-9a8f-a0f843b3f259,Board Press,barbell,none,,n,llm,0.00
+d6e0b8b9-06b9-4c42-8da7-9a3c75cc74d3,Body Tricep Press,bodyweight,workout-guide,dip,y,llm,0.00
+b02981f0-cdc4-4cfd-94cd-d34626e42284,Body-Up,bodyweight,none,,n,llm,0.00
+42641d25-9e72-43db-bca5-393031da0a95,Bodyweight Flyes,barbell,none,,n,llm,0.00
+26ccb291-d52a-4d32-a88b-ad93ce24a3f0,Bodyweight Mid Row,,workout-guide,inverted-row,y,llm,0.00
+e49b3de0-0ae4-44c5-843b-475dcaa27bb3,Bodyweight Squat,bodyweight,workout-guide,bodyweight-squat,n,exact,1.00
+df5b457b-080b-4ce3-b668-fe335a208e09,Bodyweight Walking Lunge,bodyweight,workout-guide,walking-lunge,n,llm,0.00
+1bf740f8-585a-4d71-bdf1-84e80885fd09,Bosu Ball Cable Crunch With Side Bends,cable,workout-guide,cable-crunch,y,llm,0.00
+323da75d-7ce1-41b3-9bcc-8619d8c07a0b,Bottoms Up,bodyweight,none,,n,llm,0.00
+e4f158da-b5f5-42de-9aa7-886354fb4ca9,Bottoms-Up Clean From The Hang Position,kettlebell,none,,n,llm,0.00
+401b934d-2d7c-4814-826c-0a59886f765e,Box Jump (Multiple Response),,none,,n,llm,0.00
+4479bdfd-35e8-4039-b006-88b031bee17a,Box Skip,,none,,n,llm,0.00
+0a0d111a-bc0c-435f-b9be-8bc407830872,Box Squat,barbell,none,,n,llm,0.00
+edfd8f98-576d-44a0-84ce-fbd07c0050c9,Box Squat with Bands,barbell,none,,n,llm,0.00
+9e00874a-d48f-4be0-8e0a-f9f39974979a,Box Squat with Chains,barbell,none,,n,llm,0.00
+a69c705e-b714-429a-9f14-88f613e9759f,Brachialis-SMR,,none,,n,llm,0.00
+fd80812f-5445-441d-aa4a-4931f23d04b2,Bradford/Rocky Presses,barbell,none,,n,llm,0.00
+9039dd98-d911-49d8-a8b8-4ed92f9bd7f4,Burpees,bodyweight,workout-guide,burpee,n,exact,1.00
+4e83386a-1b18-42d6-9d34-5854e8e8d741,Butt Kicks,bodyweight,workout-guide,high-knees,y,llm,0.00
+afc0d616-48e5-4135-ac1c-47e7a0c96fac,Butt Lift (Bridge),bodyweight,workout-guide,glute-bridge,n,llm,0.00
+b9b1160e-28e2-4403-bf1a-910f95ea6cc1,Butt-Ups,bodyweight,none,,n,llm,0.00
+1867de3d-cbae-44c8-b104-8a76e7c7da72,Butterfly,machine,workout-guide,pec-deck,n,llm,0.00
+8736ee4f-ac29-426c-a210-7a61272fb638,Cable Chest Press,cable,workout-guide,cable-fly,y,llm,0.00
+19db0079-c1ad-4489-8319-12daee7eeeda,Cable Crossover,cable,everkinetic,everkinetic-cable-crossover,y,exact,1.00
+b05c141c-5ea2-4e76-a2ee-eaafa2072b7b,Cable Crunch,cable,workout-guide,cable-crunch,y,exact,1.00
+0bbefc1a-dc43-4604-b103-7d038583f631,Cable Deadlifts,cable,none,,n,llm,0.00
+89654ed6-5147-4b56-bb48-aa535472f25a,Cable Hammer Curls - Rope Attachment,cable,workout-guide,rope-hammer-curl,n,llm,0.00
+6d85d88c-9037-4a6e-b5f8-ced853585fe1,Cable Hip Adduction,cable,workout-guide,cable-standing-hip-adduction,y,fuzzy,0.78
+8c18f794-5c13-453a-8d96-e17434f92848,Cable Incline Pushdown,cable,everkinetic,everkinetic-incline-pushdown-with-cable,n,fuzzy,0.71
+24ed2276-f305-4ea8-8b01-7fdf2eacf7d9,Cable Incline Triceps Extension,cable,everkinetic,everkinetic-incline-triceps-extension-with-cable,n,fuzzy,0.77
+5feb5946-ddb5-45ff-b74d-4c48036c8035,Cable Internal Rotation,cable,everkinetic,everkinetic-internal-cable-rotation,n,exact,1.00
+06261f0b-e5e8-419a-9004-d2036bd486ac,Cable Iron Cross,cable,none,,n,llm,0.00
+3cbd33f6-9886-458b-9077-700ef5fc8635,Cable Judo Flip,cable,none,,n,llm,0.00
+36a39412-8d6c-41cf-b91d-a5f8bfd68ff8,Cable Lying Triceps Extension,cable,everkinetic,everkinetic-lying-triceps-extension-with-cable,n,fuzzy,0.76
+403e04c0-97a9-4534-89be-051c84bbe92a,Cable One Arm Tricep Extension,cable,everkinetic,everkinetic-one-arm-tricep-extension-with-cable,n,fuzzy,0.79
+30ae432d-8e14-4f55-a557-9f1001dbf610,Cable Preacher Curl,cable,workout-guide,cable-curl,y,fuzzy,0.70
+9031d514-fe4d-4b83-bd27-29f72b00f6db,Cable Rear Delt Fly,cable,workout-guide,cable-rear-delt-fly,y,exact,1.00
+d3f9b11d-e590-4f02-9913-0551ee381cc2,Cable Reverse Crunch,cable,workout-guide,cable-crunch,y,fuzzy,0.72
+4c569126-e85b-4a70-9280-72cd41f76560,Cable Rope Overhead Triceps Extension,cable,workout-guide,overhead-tricep-extension,y,llm,0.00
+88e77540-0217-4820-8c26-8e2c18b8ed6b,Cable Rope Rear-Delt Rows,cable,workout-guide,cable-rear-delt-fly,y,llm,0.00
+4a85f7ab-44c3-4ace-b973-e77ccf59ccb1,Cable Russian Twists,cable,workout-guide,cable-woodchop,y,llm,0.00
+a7dcc5e7-29b8-45c0-8f5d-7c8e24ff631c,Cable Seated Crunch,cable,workout-guide,cable-crunch,y,fuzzy,0.72
+c423bf1d-605a-494d-b6c7-29078b8e806d,Cable Seated Lateral Raise,cable,workout-guide,cable-lateral-raise,n,fuzzy,0.80
+e2d1435b-1556-40e4-b897-0e9f01640449,Cable Shoulder Press,cable,everkinetic,everkinetic-cable-shoulder-shrugs,y,fuzzy,0.66
+2ded75d1-f0a6-4522-81d0-1bec31c793ae,Cable Shrugs,cable,everkinetic,everkinetic-cable-shoulder-shrugs,y,fuzzy,0.71
+c2ec5ca3-5e9b-4a82-9070-fd5bfc137cc0,Cable Wrist Curl,cable,workout-guide,cable-curl,y,fuzzy,0.72
+c9d064be-e127-424b-b2c2-2e9b857dd802,Calf Press,machine,workout-guide,leg-press-calf-raise,n,llm,0.00
+b1e756d6-28ee-46ba-8620-54fdda96c3ce,Calf Press On The Leg Press Machine,machine,everkinetic,everkinetic-calves-press-on-leg-machine,n,fuzzy,0.68
+4e42e2c9-c5c4-49c0-9de2-f2975749d82e,Calf Raise On A Dumbbell,dumbbell,workout-guide,calf-raise,n,llm,0.00
+b7bc596e-0aaa-4b1a-aff3-a0c9407edfa2,Calf Raises - With Bands,bands,everkinetic,everkinetic-calf-raises-with-band,n,exact,1.00
+16778eff-a3b9-4f77-8d31-8bbde75d2c73,Calf Stretch Elbows Against Wall,bodyweight,workout-guide,wall-calf-stretch,y,llm,0.00
+664ba80e-d605-45b0-9e71-999d3d4eb615,Calf Stretch Hands Against Wall,bodyweight,workout-guide,wall-calf-stretch,y,llm,0.00
+d9a0cc06-b7b3-4a49-a716-a3463ab97a95,Calf-Machine Shoulder Shrug,machine,everkinetic,everkinetic-smith-machine-shoulder-shrugs,n,fuzzy,0.73
+468f078e-0035-47a7-8b9a-89fd7de46b5e,Calves-SMR,,none,,n,llm,0.00
+acb10916-c0f2-4700-9d46-63b5929d85f8,Car Drivers,barbell,none,,n,llm,0.00
+eb8214ef-7233-4540-a2c1-5c160c61da91,Carioca Quick Step,bodyweight,workout-guide,lateral-shuffle,n,llm,0.00
+397d3255-2f6a-48c9-a402-c31d17bd249c,Cat Stretch,bodyweight,workout-guide,cat-cow-stretch,n,llm,0.00
+daaaad02-916e-46e5-a3dc-b12520b1115c,Catch and Overhead Throw,,none,,n,llm,0.00
+6a51a7e0-33a8-4f1d-9d7b-22bb3fa4efff,Chain Handle Extension,,none,,n,llm,0.00
+a21c47a9-4b7f-4088-81f5-3eaa6bafc501,Chain Press,,none,,n,llm,0.00
+7562bc2e-d27e-43e8-a334-646841f1e52d,Chair Leg Extended Stretch,,none,,n,llm,0.00
+cf2f8181-1a04-4afb-80c5-7b43f1672512,Chair Lower Back Stretch,,none,,n,llm,0.00
+ae21338c-a5ee-4741-aaff-918f891f6bf9,Chair Squat,machine,none,,n,llm,0.00
+0e5a195b-883d-4cde-8321-3d4f7d1f8b2b,Chair Upper Body Stretch,,none,,n,llm,0.00
+90430895-8540-4535-9c99-7b62aac7f9ce,Chest And Front Of Shoulder Stretch,,none,,n,llm,0.00
+741be1ed-e914-4ed1-a17d-0c107e67e338,Chest Push (multiple response),,none,,n,llm,0.00
+21874377-7b3e-491d-85fa-75ee7fb50115,Chest Push (single response),,none,,n,llm,0.00
+aaedcb9e-e8ac-4aa3-aa04-6393ca75c341,Chest Push from 3 point stance,,none,,n,llm,0.00
+8643615e-013a-4385-9ca4-96b0639c63f7,Chest Push with Run Release,,none,,n,llm,0.00
+f8834a70-bbff-449f-bdd9-278e9d94b7c1,Chest Stretch on Stability Ball,,none,,n,llm,0.00
+054c09b0-95dd-4604-96e5-9a9c7938ce1b,Child's Pose,bodyweight,workout-guide,childs-pose,n,fuzzy,0.67
+e1ea6832-5ab9-484a-afa6-3c81cb269223,Chin To Chest Stretch,bodyweight,workout-guide,cross-body-shoulder-stretch,y,llm,0.00
+ee8d5bbc-0efb-40cd-be15-2bd9a9015c01,Chin-Up,bodyweight,workout-guide,chin-up,n,exact,1.00
+a6e1cc69-1a86-4272-9f56-eca536e026f5,Clean,barbell,none,,n,llm,0.00
+48ffe6d8-b1d1-48ba-bb95-8981b8cb6597,Clean and Jerk,barbell,none,,n,llm,0.00
+a5d30ec8-6186-4206-9ecd-52f7c7908d99,Clean and Press,barbell,none,,n,llm,0.00
+030b86d9-7add-4655-8447-f496697e1741,Clean Deadlift,barbell,none,,n,llm,0.00
+31dafb21-3f42-4172-8e72-083a0c414e89,Clean from Blocks,barbell,none,,n,llm,0.00
+47aeecef-a9ac-422f-98ce-573d3d7163b2,Clean Pull,barbell,none,,n,llm,0.00
+055a926f-6021-47a7-a7e1-32df16dae707,Clean Shrug,barbell,none,,n,llm,0.00
+b0c23cbf-04e4-41b2-bd9e-8e327b09e9da,Clock Push-Up,bodyweight,none,,n,llm,0.00
+fe6c4718-d78a-4067-9eb6-757f712a5a7b,Close-Grip Barbell Bench Press,barbell,workout-guide,close-grip-bench-press,n,fuzzy,0.72
+ef5d99ea-efd9-4cbc-943d-dc5976340f8c,Close-Grip Dumbbell Press,dumbbell,workout-guide,dumbbell-bench-press,y,llm,0.00
+3806538d-07b9-4c9b-929c-e5587f87f91b,Close-Grip EZ Bar Curl,barbell,everkinetic,everkinetic-close-grip-ez-bar-curl-with-barbell,y,fuzzy,0.72
+12d9b840-a279-40fe-be12-a5f07a64bc3a,Close-Grip EZ-Bar Curl with Band,barbell,everkinetic,everkinetic-close-grip-ez-bar-curl-with-barbell,y,fuzzy,0.80
+3b451231-bc98-422c-80e8-8177cc668057,Close-Grip EZ-Bar Press,barbell,none,,n,llm,0.00
+9a00968e-c3dc-40a2-aab4-b1e397fd6e80,Close-Grip Front Lat Pulldown,cable,workout-guide,close-grip-lat-pulldown,n,fuzzy,0.74
+4ab87632-940d-426f-8a21-11fa09080425,Close-Grip Push-Up off of a Dumbbell,bodyweight,none,,n,llm,0.00
+b348c4d1-967a-4944-a33b-df2a3007ede4,Close-Grip Standing Barbell Curl,barbell,everkinetic,everkinetic-close-grip-standing-biceps-curls-with-barbell,n,fuzzy,0.74
+eb443038-d306-4b6c-8c49-cd1bb6df3ea8,Cocoons,bodyweight,none,,n,llm,0.00
+f1cdf94f-7601-4a6a-8047-e3b9411d14b8,Concentration Curls,dumbbell,workout-guide,concentration-curl,n,exact,1.00
+4d659d70-ef42-4ce9-bca9-aeedf3ebf6eb,Cross Body Hammer Curl,dumbbell,everkinetic,everkinetic-cross-body-hammer-curl-with-dumbbell,n,fuzzy,0.72
+10887b5d-795a-42cc-9ebb-eeb95f0b1cb4,Cross Over - With Bands,bands,workout-guide,cable-fly,y,llm,0.00
+7b7fa552-c7b8-4114-8cab-b4f0ddae153d,Cross-Body Crunch,bodyweight,everkinetic,everkinetic-cross-body-crunch,n,exact,1.00
+c822625e-6658-427b-9f6b-bef4e5526a06,Crunch - Hands Overhead,bodyweight,workout-guide,crunch,y,llm,0.00
+52a2a459-e4d0-4992-94ea-3e2cfd764fc7,Crunch - Legs On Exercise Ball,,none,,n,llm,0.00
+0a8b4c15-ef5c-45b4-a9f6-2ab529885ce3,Crunches,bodyweight,workout-guide,crunch,y,exact,1.00
+96a1811b-1e9a-45c2-8993-936675b15cc1,Cuban Press,dumbbell,none,,n,llm,0.00
+ea21fd60-8972-4e21-a556-2ed25d21af93,Dead Bug,bodyweight,workout-guide,dead-bug,n,exact,1.00
+8729c8fa-7ca5-4ce9-b199-12c09b4176b1,Deadlift with Bands,barbell,workout-guide,deadlift,y,llm,0.00
+05fb6155-e975-4004-a10e-bfcf2b9a069d,Deadlift with Chains,barbell,workout-guide,deadlift,y,llm,0.00
+c1944eb9-f1ad-4358-a02d-918a34970082,Decline Barbell Bench Press,barbell,workout-guide,decline-bench-press,n,fuzzy,0.69
+1e36075c-95a7-4d11-a4c4-70b5070fa7fd,Decline Close-Grip Bench To Skull Crusher,barbell,everkinetic,everkinetic-decline-close-grip-bench-to-skull-crusher,n,exact,1.00
+53712a37-1ae8-41fb-92da-3efc9e21814c,Decline Crunch,bodyweight,everkinetic,everkinetic-decline-crunch,n,exact,1.00
+3f920d75-f5c7-4e5b-b994-b35f32a72b9e,Decline Dumbbell Bench Press,dumbbell,workout-guide,decline-dumbbell-press,y,fuzzy,0.81
+0c9659b4-dbbc-4746-a45d-f0b195b928ca,Decline Dumbbell Flyes,dumbbell,workout-guide,decline-dumbbell-press,y,fuzzy,0.67
+a9d38d41-3c3d-4ce1-bd3d-279b643b201d,Decline Dumbbell Triceps Extension,dumbbell,workout-guide,dumbbell-overhead-tricep-extension,y,fuzzy,0.68
+225b08b4-79c6-4188-a2e9-93f67cfd6a41,Decline EZ Bar Triceps Extension,barbell,everkinetic,everkinetic-decline-ez-bar-triceps-extension-with-barbell,n,fuzzy,0.74
+1ba09cc1-dbf3-4225-9f7a-816f3ffe1843,Decline Oblique Crunch,bodyweight,everkinetic,everkinetic-decline-oblique-crunch,n,exact,1.00
+b1112c18-7d58-4b91-b0f6-75f438ea8f1b,Decline Push-Up,bodyweight,workout-guide,decline-push-up,n,exact,1.00
+d1a36d04-b207-4db4-b03a-a78253f118a1,Decline Reverse Crunch,bodyweight,workout-guide,reverse-crunch,y,llm,0.00
+e6f68af8-0fdf-4b63-b2bd-a919b8b66b03,Decline Smith Press,machine,none,,n,llm,0.00
+7e224c47-00df-4f03-9833-5f9bc81b8685,Deficit Deadlift,barbell,workout-guide,deadlift,y,llm,0.00
+7c9caf0a-22dc-4499-86ba-fbc183e60aa3,Depth Jump Leap,,none,,n,llm,0.00
+be667fd2-7d1e-49d7-a6cd-b41a151de0c6,Dip Machine,machine,workout-guide,dip,y,llm,0.00
+92909ace-02e8-4812-8c52-77a83a83a6d7,Dips - Chest Version,,workout-guide,chest-dip,n,llm,0.00
+32c4e8e2-be8b-4951-beaa-418cec0c3750,Dips - Triceps Version,bodyweight,workout-guide,dip,y,llm,0.00
+15357ca9-fefb-4378-b527-845c8b0ae730,Donkey Calf Raises,,workout-guide,donkey-calf-raise,n,exact,1.00
+65bc03c0-7f41-4338-ad87-4c1d2f5e4de7,Double Kettlebell Alternating Hang Clean,kettlebell,none,,n,llm,0.00
+57707455-e3f8-44ea-b54e-d864cd0a1f73,Double Kettlebell Jerk,kettlebell,none,,n,llm,0.00
+d5a44b5f-1446-40d1-a780-621f43169248,Double Kettlebell Push Press,kettlebell,none,,n,llm,0.00
+e04c1d2b-0c3a-43d0-9c9f-6dea17f91ee6,Double Kettlebell Snatch,kettlebell,none,,n,llm,0.00
+f1e7d60d-4f7d-470f-9e9a-d8395ee3fda3,Double Kettlebell Windmill,kettlebell,none,,n,llm,0.00
+eb499619-678e-4559-899f-1403154f84d7,Double Leg Butt Kick,bodyweight,workout-guide,high-knees,y,llm,0.00
+c58d647c-962a-4c44-a88e-e2ddd0159c8e,Downward Facing Balance,,none,,n,llm,0.00
+b5516212-d098-4e98-8577-6819cfd8e44c,Drag Curl,barbell,workout-guide,drag-curl,n,exact,1.00
+801eaed6-6298-403f-9813-4cc8c393dbce,Drop Push,,none,,n,llm,0.00
+b032229c-1045-4153-b5ea-3a60dcad873e,Dumbbell Alternate Bicep Curl,dumbbell,workout-guide,bicep-curl,y,llm,0.00
+e4ed3fea-53b6-49d8-9e07-3b57ca189206,Dumbbell Bench Press,dumbbell,workout-guide,dumbbell-bench-press,y,exact,1.00
+c4b60d31-95b9-4f15-af2d-e397c84130a6,Dumbbell Bench Press with Neutral Grip,dumbbell,workout-guide,dumbbell-bench-press,y,llm,0.00
+dd111d1c-3924-41e0-8980-08a2211af710,Dumbbell Bicep Curl,dumbbell,everkinetic,everkinetic-biceps-curl-with-dumbbell,n,fuzzy,0.67
+a9ece048-ae6d-4db1-9f08-91b067feea9c,Dumbbell Clean,dumbbell,none,,n,llm,0.00
+c564a5cc-f83c-437a-9c37-cfc938e1066b,Dumbbell Floor Press,dumbbell,workout-guide,dumbbell-bench-press,y,fuzzy,0.66
+fc755fbe-441e-45cf-8b55-f879bbc276d1,Dumbbell Flyes,dumbbell,workout-guide,dumbbell-fly,y,llm,0.00
+cdaa2441-e6e4-41ba-981e-31c3fde5d988,Dumbbell Incline Row,dumbbell,workout-guide,dumbbell-bent-over-row,y,llm,0.00
+0214cb5b-a794-4a67-8ff6-931fe52a77c6,Dumbbell Incline Shoulder Raise,dumbbell,none,,n,llm,0.00
+9105e94e-47dc-4bce-8cfb-2c297de66aa4,Dumbbell Lunges,dumbbell,workout-guide,dumbbell-curtsy-lunge,n,fuzzy,0.73
+6842ea63-0c2c-445d-8729-144df639642b,Dumbbell Lying One-Arm Rear Lateral Raise,dumbbell,everkinetic,everkinetic-lying-one-arm-rear-lateral-raise,y,fuzzy,0.77
+3c63abaa-59ff-476e-8f54-957a573fef82,Dumbbell Lying Pronation,dumbbell,none,,n,llm,0.00
+0cc87ebd-19a0-4943-8242-7cbf85f5e964,Dumbbell Lying Rear Lateral Raise,dumbbell,everkinetic,everkinetic-lying-rear-lateral-raise,n,fuzzy,0.72
+b3a46ca6-e74c-48a1-ab3c-772bd189e018,Dumbbell Lying Supination,dumbbell,none,,n,llm,0.00
+f0769607-45a6-4820-863e-6850a83b47b6,Dumbbell One-Arm Shoulder Press,dumbbell,everkinetic,everkinetic-one-arm-dumbbell-shoulder-press,n,exact,1.00
+cbe86ce0-24c4-4fe6-b3bf-790371a44e67,Dumbbell One-Arm Triceps Extension,dumbbell,workout-guide,single-arm-dumbbell-tricep-extension,y,fuzzy,0.70
+cbcaf253-0c4c-4f84-8d27-8f6f55781030,Dumbbell One-Arm Upright Row,dumbbell,workout-guide,one-arm-dumbbell-row,y,fuzzy,0.75
+a2bba224-9b0b-40b1-9fa1-aaac3f968809,Dumbbell Prone Incline Curl,dumbbell,workout-guide,incline-dumbbell-curl,y,fuzzy,0.69
+9de60620-a07e-4a7d-b69b-c489e663ecaf,Dumbbell Raise,dumbbell,everkinetic,everkinetic-front-dumbbell-raise,y,fuzzy,0.74
+93c925fe-b2d7-47de-ba5e-d1e45205aae6,Dumbbell Rear Lunge,dumbbell,workout-guide,dumbbell-lateral-lunge,n,fuzzy,0.67
+c221fffa-d469-406a-872c-7ea2f2e60d90,Dumbbell Scaption,dumbbell,none,,n,llm,0.00
+bab159d1-91c3-4c6d-aaa6-49282312d7b3,Dumbbell Seated Box Jump,dumbbell,none,,n,llm,0.00
+8ffa6128-c64b-4f56-981d-41928947db87,Dumbbell Seated One-Leg Calf Raise,dumbbell,everkinetic,everkinetic-seated-one-leg-calf-raise-with-dumbbell,n,fuzzy,0.78
+b52516b5-fc0c-40b7-94a7-3d587241f748,Dumbbell Shoulder Press,dumbbell,everkinetic,everkinetic-incline-shoulder-press-dumbbell,n,fuzzy,0.73
+96908e0d-ad36-4eda-8615-6020d619218a,Dumbbell Shrug,dumbbell,workout-guide,dumbbell-shrug,n,exact,1.00
+ecccad69-0c4c-4807-9790-ad90b6730a5f,Dumbbell Side Bend,dumbbell,workout-guide,dumbbell-side-bend,y,exact,1.00
+cf2dcb72-8b7b-4470-806f-f0945c335bd2,Dumbbell Squat,dumbbell,workout-guide,dumbbell-sumo-squat,n,fuzzy,0.75
+affb9691-a06f-4c7c-989b-98c8fa536714,Dumbbell Squat To A Bench,dumbbell,none,,n,llm,0.00
+759c0b15-4e02-48fc-bdd6-8790f86c7d92,Dumbbell Step Ups,dumbbell,everkinetic,everkinetic-step-ups-with-dumbbells,n,fuzzy,0.65
+5bac4452-9caf-47e5-99bf-0b5795147d05,Dumbbell Tricep Extension -Pronated Grip,dumbbell,workout-guide,dumbbell-overhead-tricep-extension,y,llm,0.00
+5901d5c2-def3-411c-9807-b5ea0f974208,Dynamic Back Stretch,bodyweight,workout-guide,doorway-chest-stretch,y,llm,0.00
+5efca53b-6dfe-40aa-8dc4-66fe6bc48be2,Dynamic Chest Stretch,bodyweight,workout-guide,doorway-chest-stretch,y,llm,0.00
+071a4ef0-6a21-4b86-9f6c-0f96fcae76e2,Elbow Circles,bodyweight,workout-guide,arm-circles,y,llm,0.00
+d6430864-23d0-4b8e-98fe-9a4c78a9c729,Elbow to Knee,bodyweight,workout-guide,mountain-climber,y,llm,0.00
+59d0b186-d7a0-4125-bb36-ecb7cbe4fe64,Elbows Back,bodyweight,none,,n,llm,0.00
+a38601ee-6e71-4539-9f6b-03f70e5e09bc,Elevated Back Lunge,barbell,none,,n,llm,0.00
+dbf1f8c9-faf6-45ae-bac7-e5940f3e72df,Elevated Cable Rows,cable,everkinetic,everkinetic-seated-cable-rows,y,fuzzy,0.68
+fc3fecd1-9000-420b-b9e2-3698083c621f,Elliptical Trainer,machine,workout-guide,elliptical,n,llm,0.00
+10f1a37d-db17-4a3d-bab0-fb45a78c1468,Exercise Ball Crunch,,none,,n,llm,0.00
+35be85bd-32a1-4c2b-bcd3-277bb14d2bca,Exercise Ball Pull-In,,everkinetic,everkinetic-exercise-ball-pull-in,n,exact,1.00
+1a82234e-23dc-4c80-956a-d467211fb0cb,Extended Range One-Arm Kettlebell Floor Press,kettlebell,none,,n,llm,0.00
+92a77369-5629-49ee-8dc6-87ba1df3e3a5,External Rotation,dumbbell,none,,n,llm,0.00
+3a192850-d622-4300-8a22-6cca59b1949c,External Rotation with Band,bands,none,,n,llm,0.00
+eff29911-f47e-4ab8-9ae1-26eb755dfa2a,External Rotation with Cable,cable,none,,n,llm,0.00
+92273a13-5735-4b7b-b3b7-41a8fa3d2343,EZ-Bar Curl,barbell,workout-guide,ez-bar-curl,n,exact,1.00
+b4687c25-985f-44f2-b270-f4eac372a8d7,EZ-Bar Skullcrusher,barbell,workout-guide,skull-crusher,y,llm,0.00
+46b14543-7961-4777-a558-0e58c77b18df,Face Pull,cable,workout-guide,face-pull,n,exact,1.00
+e4c24531-8dab-446c-bb6d-234d58c751b8,Fan Bike,machine,none,,n,llm,0.00
+f1e1b6be-5064-4356-88c9-bddb703bef50,Fast Skipping,bodyweight,none,,n,llm,0.00
+156a98d0-e801-46f4-9543-e89b48bd7db9,Finger Curls,barbell,none,,n,llm,0.00
+4b2a0d40-645f-4b03-850e-2e5c080c7930,Flat Bench Cable Flyes,cable,everkinetic,everkinetic-flat-bench-cable-flys,n,fuzzy,0.76
+01e22820-40d6-4e48-b5e7-be97f3964010,Flat Bench Leg Pull-In,bodyweight,none,,n,llm,0.00
+db62403f-40e7-40fa-bf86-3cc6b0ffc0fe,Flat Bench Lying Leg Raise,bodyweight,everkinetic,everkinetic-flat-bench-leg-raises,n,fuzzy,0.73
+8bbe9319-ba94-4872-b8a4-65c81827bb46,Flexor Incline Dumbbell Curls,dumbbell,workout-guide,incline-dumbbell-curl,y,fuzzy,0.80
+95273e9f-2a59-4490-af56-759247296b62,Floor Glute-Ham Raise,bodyweight,none,,n,llm,0.00
+d4a5141c-9177-4f68-a7bc-a725c73483b5,Floor Press,barbell,none,,n,llm,0.00
+991684c8-93fc-4d41-9808-f0ca24fe42e0,Floor Press with Chains,barbell,none,,n,llm,0.00
+3a0c157a-4821-412a-bb86-8250037f5dce,Flutter Kicks,bodyweight,workout-guide,flutter-kick,n,exact,1.00
+66f6596a-3a3f-42b9-994b-8c0272da29f9,Foot-SMR,,none,,n,llm,0.00
+e0ff5dbb-69b1-4b54-8c29-775347060172,Frankenstein Squat,barbell,none,,n,llm,0.00
+63d8c8ce-d98e-4460-9eba-06555bd9eead,Freehand Jump Squat,bodyweight,workout-guide,jump-squat,n,llm,0.00
+22e3dbe6-97d4-4f9e-a552-db5b1fbf1468,Frog Hops,bodyweight,none,,n,llm,0.00
+06e794ef-3a1a-4fb0-ad3b-6d4d881c1761,Frog Sit-Ups,bodyweight,none,,n,llm,0.00
+fa5c1f15-1e78-42b3-9dd8-600562a6a192,Front Barbell Squat,barbell,everkinetic,everkinetic-barbell-squat,y,fuzzy,0.74
+4c2120b1-1024-4d9e-8b0f-85b63cbbcb3d,Front Barbell Squat To A Bench,barbell,everkinetic,everkinetic-front-squat-to-bench-with-barbells,n,fuzzy,0.69
+20581018-916f-46ea-958c-1330992642b1,Front Box Jump,,none,,n,llm,0.00
+ca5bbe99-21f6-4028-8991-2393bf5aae37,Front Cable Raise,cable,workout-guide,cable-front-raise,y,exact,1.00
+569d0c39-e3d0-4606-82d7-ce3139ab9de8,Front Cone Hops (or hurdle hops),,none,,n,llm,0.00
+bd922cf9-715e-4e1f-931d-a45d00efcc75,Front Dumbbell Raise,dumbbell,everkinetic,everkinetic-front-dumbbell-raise,y,exact,1.00
+80b2a247-b6aa-4e3b-8ab5-31ca6ec7ce26,Front Incline Dumbbell Raise,dumbbell,everkinetic,everkinetic-front-dumbbell-raise,y,fuzzy,0.79
+c60a2043-3c7b-433e-9cfd-913a384f8dd6,Front Leg Raises,bodyweight,none,,n,llm,0.00
+a0c83a95-6746-4436-b450-fec5492369cb,Front Plate Raise,,workout-guide,plate-front-raise,n,exact,1.00
+e1a1c433-cd76-4c34-bf30-6c361902ce0a,Front Raise And Pullover,barbell,everkinetic,everkinetic-barbell-front-raise-pullover,n,fuzzy,0.67
+a39680af-8e60-4b1b-a7aa-3747e31386db,Front Squat (Clean Grip),barbell,workout-guide,front-squat,n,llm,0.00
+5555ba75-6596-438f-a4be-f8962f58e294,Front Squats With Two Kettlebells,kettlebell,none,,n,llm,0.00
+eab177e1-3915-4093-9ce8-86bcabbdc6dc,Front Two-Dumbbell Raise,dumbbell,everkinetic,everkinetic-front-dumbbell-raise,y,fuzzy,0.82
+2ed117cf-d6c8-4a6a-9ed0-64b45325c0ae,Full Range-Of-Motion Lat Pulldown,cable,workout-guide,lat-pulldown,y,llm,0.00
+fca3e2a5-9010-46d6-b221-7a8a902bc3cf,Gironda Sternum Chins,,none,,n,llm,0.00
+cb4f2418-9d65-47fe-a38e-bbc65fb330b7,Glute Ham Raise,machine,none,,n,llm,0.00
+f1774397-2ff0-4903-ba1f-548f40870fa5,Glute Kickback,bodyweight,none,,n,llm,0.00
+d441116d-3689-4021-9a52-91ae6096bd69,Goblet Squat,kettlebell,workout-guide,goblet-squat,n,exact,1.00
+bd88da2c-9935-4fe1-9316-3fd46ffd7918,Good Morning,barbell,workout-guide,good-morning,y,exact,1.00
+f5f1af04-f632-4d76-9a92-399ce14cec5f,Good Morning off Pins,barbell,none,,n,llm,0.00
+b7f78982-bcc2-4860-801e-7625c3409035,Gorilla Chin/Crunch,bodyweight,none,,n,llm,0.00
+defbeb68-e4d6-4ef7-966b-074a9014806d,Groin and Back Stretch,bodyweight,none,,n,llm,0.00
+38a748df-1bae-4dd9-a32a-a9ee8297764c,Groiners,bodyweight,workout-guide,bear-crawl,y,llm,0.00
+10a8ce0d-655c-4194-8aed-515bf92f2c2b,Hack Squat,machine,workout-guide,hack-squat,n,exact,1.00
+8e19d44e-9b3d-4eb8-b81f-792a6946ad5e,Hammer Curls,dumbbell,workout-guide,hammer-curl,y,exact,1.00
+251ce5c9-8800-4149-9c2a-2e7705d22df0,Hammer Grip Incline DB Bench Press,dumbbell,everkinetic,everkinetic-hammer-grip-incline-bench-press,n,fuzzy,0.75
+d351a2f8-7421-4ac1-acaa-c6614e795c70,Hamstring Stretch,,workout-guide,hamstring-stretch,n,exact,1.00
+3dff496e-0167-43c5-8c0b-1e9161bb70c1,Hamstring-SMR,,none,,n,llm,0.00
+e7165e32-4b94-471e-984b-486422b044c3,Handstand Push-Ups,bodyweight,workout-guide,handstand-push-up,n,llm,0.00
+b8b0b780-2421-4e92-810a-7883d025826b,Hang Clean,barbell,none,,n,llm,0.00
+4868d226-10bb-43a9-943e-4cad764cd47b,Hang Clean - Below the Knees,barbell,none,,n,llm,0.00
+c25080a4-9d5c-4e01-9a03-07ab745a7f90,Hang Snatch,barbell,none,,n,llm,0.00
+f3f43db9-857c-4d8c-9f77-ac6dc0d3d19d,Hang Snatch - Below Knees,barbell,none,,n,llm,0.00
+5dba377e-4dd3-4118-afed-e496a979a136,Hanging Bar Good Morning,barbell,none,,n,llm,0.00
+ebf5f4fa-5a41-4d96-bf22-b8f4bc7bde05,Hanging Leg Raise,bodyweight,workout-guide,hanging-leg-raise,n,exact,1.00
+9315d230-2a71-47af-a45b-dc5ca90174dd,Hanging Pike,bodyweight,workout-guide,pike-push-up,n,llm,0.00
+49f7ed49-ad98-49de-af5a-d1fcc883b162,Heaving Snatch Balance,barbell,none,,n,llm,0.00
+50e14bb7-4df3-43d6-9189-473f83d910da,Heavy Bag Thrust,,none,,n,llm,0.00
+6ea326fe-7921-47b6-b0fb-020dd5933ab1,High Cable Curls,cable,workout-guide,cable-curl,y,fuzzy,0.73
+0d1723af-f9f7-445b-8260-14f7d427a570,High Knees,bodyweight,workout-guide,high-knees,y,exact,1.00
+1e01fdb1-2b1d-4ecd-a51b-45e94cb63545,Hiking,,workout-guide,hiking,n,exact,1.00
+5b3330e0-eb96-43b5-bedb-931d2e8fc0e7,Hill Sprints,bodyweight,workout-guide,running,y,llm,0.00
+819d3637-a0a8-49ac-a18f-a50c089dac13,Hip Circles (prone),bodyweight,workout-guide,arm-circles,y,llm,0.00
+e154418b-fd49-4030-b02a-a6893a1ec336,Hip Extension with Bands,bands,workout-guide,banded-hip-thrust,n,llm,0.00
+7198ac4a-41ee-46c8-b7f8-3ae1b2633b1e,Hip Flexion with Band,bands,none,,n,llm,0.00
+bebf8d32-713a-419f-a516-7a2ee5de7910,Hip Lift with Band,bands,none,,n,llm,0.00
+acb6515f-a9e6-4463-b59a-9452bc411689,Hug A Ball,,none,,n,llm,0.00
+f65d6f92-d135-4e1a-958e-b7d33416becb,Hug Knees To Chest,bodyweight,workout-guide,l-sit-hold,n,llm,0.00
+43363ace-4bee-447b-b306-6ac1f086ee3f,Hurdle Hops,,none,,n,llm,0.00
+0ef87d52-a7ce-44db-a431-7cdb3126b035,Hyperextensions (Back Extensions),,workout-guide,back-extension,n,llm,0.00
+d5b5b4fc-8f41-4916-8fa9-81540d18d286,Hyperextensions With No Hyperextension Bench,bodyweight,none,,n,llm,0.00
+ff73a2fb-742f-44a2-ae2b-96710af5b103,Iliotibial Tract-SMR,,none,,n,llm,0.00
+87e7c24c-1149-4a43-89dc-adeb7b31aade,Inchworm,bodyweight,workout-guide,inchworm,n,exact,1.00
+0d26afa9-f105-4c9b-90b2-65df5d159125,Incline Barbell Triceps Extension,barbell,everkinetic,everkinetic-incline-triceps-extension-with-barbell,n,fuzzy,0.75
+c97ecaba-26c5-4ea7-a2c3-bd2870a7ada5,Incline Bench Pull,barbell,none,,n,llm,0.00
+f686995a-bac7-4e99-8921-dda70ab28e91,Incline Cable Chest Press,cable,workout-guide,cable-fly,y,llm,0.00
+aa247cc0-7575-4530-980d-1310e1bdfe9d,Incline Cable Flye,cable,workout-guide,incline-cable-fly,n,fuzzy,0.71
+06e07ab0-66ba-4677-957f-f6b5f5778b92,Incline Dumbbell Bench With Palms Facing In,dumbbell,none,,n,llm,0.00
+b15f42b9-d333-41c0-802f-bc0a80d99128,Incline Dumbbell Curl,dumbbell,workout-guide,incline-dumbbell-curl,y,exact,1.00
+3a17ec7b-3823-4dd6-95d2-b708d38495e4,Incline Dumbbell Flyes,dumbbell,workout-guide,incline-dumbbell-curl,y,fuzzy,0.67
+e6f73d5e-3662-4e16-816a-fd5c6b7d288b,Incline Dumbbell Flyes - With A Twist,dumbbell,none,,n,llm,0.00
+b9d06c50-86b7-43ad-aace-1c9c53539191,Incline Dumbbell Press,dumbbell,workout-guide,incline-dumbbell-press,n,exact,1.00
+0dae3fff-ae38-4f57-9819-abd33fbdef37,Incline Hammer Curls,dumbbell,workout-guide,incline-dumbbell-curl,y,fuzzy,0.65
+45e92bf0-3132-4b16-9f6e-2b3aa1f90675,Incline Inner Biceps Curl,dumbbell,everkinetic,everkinetic-incline-inner-biceps-curl-with-dumbbell-2,n,fuzzy,0.66
+9e0c0b15-bc9f-4732-b51a-76984cceb393,Incline Push-Up,bodyweight,workout-guide,incline-push-up,y,exact,1.00
+14bc5594-28cf-4280-be12-07951fbc7d26,Incline Push-Up Close-Grip,bodyweight,workout-guide,incline-push-up,y,llm,0.00
+59452cea-14e0-4343-b337-567315385f20,Incline Push-Up Depth Jump,,none,,n,llm,0.00
+1c6356c1-de91-4939-b441-cdb6878ebb7a,Incline Push-Up Medium,bodyweight,workout-guide,incline-push-up,y,fuzzy,0.68
+e5022ef1-4232-4c20-8d07-c6eb5c9af47a,Incline Push-Up Reverse Grip,bodyweight,none,,n,llm,0.00
+7d8148eb-d2f3-46cf-8a0d-7ed14dabec50,Incline Push-Up Wide,bodyweight,workout-guide,incline-push-up,y,fuzzy,0.70
+1fc89133-4a14-470f-90de-3481ce1e5bf9,Intermediate Groin Stretch,,none,,n,llm,0.00
+e3dac426-0dc3-4298-ae83-3fc91d7838e8,Intermediate Hip Flexor and Quad Stretch,,none,,n,llm,0.00
+c4450ba3-b7a4-4d06-adf7-34c8b382fcbb,Internal Rotation with Band,bands,none,,n,llm,0.00
+79458436-686d-4411-8011-3713a1e5100f,Inverted Row,,workout-guide,inverted-row,y,exact,1.00
+829b780d-709b-4f95-a450-1fba2638826d,Inverted Row with Straps,,none,,n,llm,0.00
+255576ac-f631-449c-b85d-6fc1969645ae,Iron Cross,dumbbell,none,,n,llm,0.00
+85bd6cbf-13a3-4de0-a994-931902b23c0c,Iron Crosses (stretch),bodyweight,none,,n,llm,0.00
+910c8e34-c52f-4832-b159-651c30412b79,Isometric Chest Squeezes,bodyweight,none,,n,llm,0.00
+fe595d7f-b886-4f4d-8e8f-eb75289ea013,Isometric Neck Exercise - Front And Back,bodyweight,none,,n,llm,0.00
+b254c034-7ac0-4a8e-9d6c-57c3794f2ad5,Isometric Neck Exercise - Sides,bodyweight,none,,n,llm,0.00
+fb93738d-58c6-4c58-b5d1-74601fc7f8f3,Isometric Wipers,bodyweight,none,,n,llm,0.00
+ec235671-d470-47a4-8d45-c089550968a7,IT Band and Glute Stretch,,none,,n,llm,0.00
+f8204033-2023-4117-aa71-44aa54e1cd55,Jackknife Sit-Up,bodyweight,none,,n,llm,0.00
+884f5aef-df39-43ba-a673-4b06e8ff3ff1,Janda Sit-Up,bodyweight,workout-guide,crunch,y,llm,0.00
+41dbb5f0-0fcd-40d1-a22f-0555d437d879,Jefferson Squats,barbell,none,,n,llm,0.00
+cd4f03d2-362f-417a-b8a0-157c67dd33a9,Jerk Balance,barbell,none,,n,llm,0.00
+426ffa6a-6a02-46f6-948c-af5a51e3a8e5,Jerk Dip Squat,barbell,none,,n,llm,0.00
+a61f746d-789b-49c4-9c2e-eb0d6f46a983,JM Press,barbell,everkinetic,everkinetic-jm-press,n,exact,1.00
+f5b42db6-3f8a-45ee-990b-e9158f6b34f9,"Jogging, Treadmill",machine,workout-guide,running,y,llm,0.00
+e7cc934b-240d-43a3-bc10-a672ded3d294,Jumping Jacks,bodyweight,workout-guide,jumping-jack,n,exact,1.00
+18180ff5-2202-442b-8f9a-ac20113a66a6,Kettlebell Arnold Press,kettlebell,none,,n,llm,0.00
+82d18f64-3b0c-47ef-88ab-3657627c8500,Kettlebell Dead Clean,kettlebell,none,,n,llm,0.00
+3973db00-05dd-43d1-ae1a-604fc7309615,Kettlebell Figure 8,kettlebell,none,,n,llm,0.00
+69c92e58-92fa-49a1-b044-a6b9d5f29c45,Kettlebell Halo,kettlebell,none,,n,llm,0.00
+b3486dee-9749-40e6-bd33-91fe955d4110,Kettlebell Halo with Overhead Extension,kettlebell,none,,n,llm,0.00
+11716bea-ee15-474b-8652-04a72e834e55,Kettlebell Hang Clean,kettlebell,none,,n,llm,0.00
+0f9bbea0-a2c7-41bc-abcb-4a9d251c6088,Kettlebell One-Legged Deadlift,kettlebell,none,,n,llm,0.00
+078d8090-60eb-416b-b827-7aa5ba74f2e6,Kettlebell Overhead Triceps Extension,kettlebell,workout-guide,overhead-tricep-extension,y,fuzzy,0.69
+9d04f7ff-c788-4c3e-abae-e34e9c01bc43,Kettlebell Pass Between The Legs,kettlebell,none,,n,llm,0.00
+ca9edb73-ef37-4a00-8879-78009c8b6f9e,Kettlebell Pirate Ships,kettlebell,none,,n,llm,0.00
+6ac766b0-ef38-4161-bb33-90b8a5566c8f,Kettlebell Pistol Squat,kettlebell,none,,n,llm,0.00
+88dddaff-fbdb-4bbd-8dc0-a36b3660c2c4,Kettlebell Seated Press,kettlebell,none,,n,llm,0.00
+7aed017e-5f66-4975-9748-07ac0f72b381,Kettlebell Seesaw Press,kettlebell,none,,n,llm,0.00
+f00fcf45-a7d6-4b1d-9d7e-586d644f9e12,Kettlebell Sumo High Pull,kettlebell,none,,n,llm,0.00
+331dcb4b-0dc0-40c2-9c7d-55d55b06d582,Kettlebell Thruster,kettlebell,none,,n,llm,0.00
+f4f30949-5ee3-4b6c-8818-bd640df690ef,Kettlebell Turkish Get-Up (Lunge style),kettlebell,none,,n,llm,0.00
+9150d8e3-834c-4030-8f2b-c2ff461e1fc7,Kettlebell Turkish Get-Up (Squat style),kettlebell,none,,n,llm,0.00
+c7e42a7a-cebb-49d8-92b0-813311252020,Kettlebell Windmill,kettlebell,none,,n,llm,0.00
+fbc8e7ab-d741-447b-8595-b23004a9926d,Kickboard Swimming,,none,,n,llm,0.00
+ea39dcc5-0574-42c7-a8f2-9ae3dc895aee,Kipping Muscle Up,,none,,n,llm,0.00
+47640c40-2944-4278-97d8-eabd5cac5710,Knee Across The Body,bodyweight,none,,n,llm,0.00
+980ea50e-5f7e-482d-b315-a6601ed893f3,Knee Circles,bodyweight,everkinetic,everkinetic-knee-circles,n,exact,1.00
+7572c056-c69d-4746-ba12-f5dd7adb5d12,Knee Tuck Jump,bodyweight,none,,n,llm,0.00
+708c3161-0eaa-4941-8b4a-55d56e7c0381,Knee/Hip Raise On Parallel Bars,,none,,n,llm,0.00
+570d2985-ed3c-4a92-af62-cc9a755e7595,Kneeling Arm Drill,bodyweight,none,,n,llm,0.00
+f4dd3486-d346-4598-94f4-f4cce0b42a36,Kneeling Cable Crunch With Alternating Oblique Twists,cable,workout-guide,cable-crunch,y,llm,0.00
+7edbfe4f-9582-40e9-96ec-f92a8d0631bd,Kneeling Cable Triceps Extension,cable,everkinetic,everkinetic-kneeling-triceps-extension-with-cable,n,fuzzy,0.77
+59342d7a-7fbc-478a-b923-9a94cd9e5395,Kneeling Forearm Stretch,bodyweight,workout-guide,kneeling-hip-flexor-stretch,y,llm,0.00
+7356c962-4e1d-4c16-8758-804c798c98ea,Kneeling High Pulley Row,cable,none,,n,llm,0.00
+83ecffb1-a6d3-4767-bd3e-1c355eebbcdf,Kneeling Hip Flexor,bodyweight,workout-guide,kneeling-hip-flexor-stretch,y,fuzzy,0.69
+27a8c7a6-76f1-4990-99ff-00f4ccbeae11,Kneeling Jump Squat,barbell,none,,n,llm,0.00
+3ef3f858-5e8a-496a-872a-edc2fc21ee68,Kneeling Single-Arm High Pulley Row,cable,none,,n,llm,0.00
+ebf97bb6-2a7e-4410-825d-90848679d8a2,Kneeling Squat,barbell,none,,n,llm,0.00
+b12b85e8-4e35-4f42-a985-916f571a132b,Landmine 180's,barbell,none,,n,llm,0.00
+93ed21b2-c62e-471c-b301-220c162c357d,Landmine Linear Jammer,barbell,none,,n,llm,0.00
+b770cbeb-afe9-474b-a37f-af8dc3ef5355,Lateral Bound,bodyweight,none,,n,llm,0.00
+4757035d-c10e-480c-8709-2d3101553a85,Lateral Box Jump,,none,,n,llm,0.00
+9326f3e4-202c-44b4-9e2a-4bc99b5af658,Lateral Cone Hops,,none,,n,llm,0.00
+469ceb0c-c9b6-4045-af36-c1eec9db46ad,Lateral Raise - With Bands,bands,workout-guide,lateral-raise,y,llm,0.00
+55a0e303-18e4-4e2a-940d-2dff296df4a3,Latissimus Dorsi-SMR,,none,,n,llm,0.00
+8319d135-0f20-4ee3-8c7c-c86a505907f8,Leg Extensions,machine,workout-guide,leg-extension,y,exact,1.00
+76c3f8f5-c998-4ae6-bf82-903ffc491810,Leg Lift,bodyweight,workout-guide,lying-leg-raise,n,llm,0.00
+c1d2855b-df91-49ff-8833-66e348694a85,Leg Press,machine,workout-guide,leg-press,n,exact,1.00
+bdaccaec-c1a4-4bd5-83ef-3b81af49d808,Leg Pull-In,bodyweight,none,,n,llm,0.00
+963b7089-2f5b-4d67-85e0-7c3f85383a15,Leg-Over Floor Press,kettlebell,none,,n,llm,0.00
+2efca569-5dbf-4c4b-9de3-604bec74a953,Leg-Up Hamstring Stretch,bodyweight,none,,n,llm,0.00
+f0430581-16fd-4667-ba52-62de9652517d,Leverage Chest Press,machine,workout-guide,machine-chest-press,n,llm,0.00
+7447ec07-f76c-4cb0-b5cc-0954c056e071,Leverage Deadlift,machine,none,,n,llm,0.00
+bd275e5d-9186-44ee-860b-e7f45327eaef,Leverage Decline Chest Press,machine,everkinetic,everkinetic-decline-chest-press,n,fuzzy,0.68
+2c92d355-2e61-48d5-9fe8-be7f108aecc2,Leverage High Row,machine,none,,n,llm,0.00
+b871386c-ce08-4423-acdb-f49559abe908,Leverage Incline Chest Press,machine,none,,n,llm,0.00
+c8250371-a8ec-4cdb-a9ce-9850f8d6c63b,Leverage Iso Row,machine,none,,n,llm,0.00
+014ffd60-daee-454e-8721-9d7692db4c02,Leverage Shoulder Press,machine,none,,n,llm,0.00
+54a77043-c4de-4e91-9cc8-a67eece19381,Leverage Shrug,machine,none,,n,llm,0.00
+ad9b100b-2eb4-4665-8985-344759c7bc32,Linear 3-Part Start Technique,bodyweight,none,,n,llm,0.00
+538be8a5-4c2f-4aba-be73-ce8cdeacb9d6,Linear Acceleration Wall Drill,bodyweight,none,,n,llm,0.00
+80a6238a-8846-4514-9545-6ad5ab5f2fc0,Linear Depth Jump,,none,,n,llm,0.00
+d0d93ed0-1f8f-4e8e-a3b1-b1ef80264b0e,London Bridges,,none,,n,llm,0.00
+49d630ae-1a9d-4f7c-910a-e2bc5eab546d,Looking At Ceiling,bodyweight,none,,n,llm,0.00
+3e02c667-b939-4baf-aa02-11af5419002a,Low Cable Crossover,cable,everkinetic,everkinetic-cable-crossover,y,fuzzy,0.76
+a93ee7f1-c95e-4a57-b82b-67630dd3d59b,Low Cable Triceps Extension,cable,everkinetic,everkinetic-low-triceps-extension-with-cable,n,fuzzy,0.76
+0a95948d-8d81-4e6d-8e91-803fb0f2c36e,Low Pulley Row To Neck,cable,none,,n,llm,0.00
+a1422b79-eaee-48b7-8816-3ea3d5fc15d9,Lower Back Curl,bodyweight,none,,n,llm,0.00
+afb5998f-fb3d-4fa1-a5e8-e71fe360bb61,Lower Back-SMR,,none,,n,llm,0.00
+4698492a-9f04-4b6b-bb25-380ff47c6f83,Lunge Pass Through,kettlebell,none,,n,llm,0.00
+b0c56963-4d13-4c20-9066-0b852fac6b91,Lunge Sprint,machine,none,,n,llm,0.00
+33748a45-311f-49b8-8d70-625935c2bc87,Lying Bent Leg Groin,,none,,n,llm,0.00
+6c3d48b6-4393-48fd-92fe-daf1449de626,Lying Cable Curl,cable,workout-guide,cable-curl,y,fuzzy,0.72
+ae1ba68e-df9f-4f1b-8b1f-fbee6945bcc2,Lying Cambered Barbell Row,barbell,none,,n,llm,0.00
+a6d1a12c-4e11-4e82-a17b-85568a558e73,Lying Close-Grip Bar Curl On High Pulley,cable,none,,n,llm,0.00
+ccb024aa-af97-45a8-9bb5-f90c82845b98,Lying Close-Grip Barbell Triceps Extension Behind The Head,barbell,everkinetic,everkinetic-lying-close-grip-triceps-extension-behind-the-head-with-barbell,n,fuzzy,0.86
+6e19c86d-fe37-45ed-ac5e-ca0af96a682e,Lying Close-Grip Barbell Triceps Press To Chin,barbell,everkinetic,everkinetic-lying-close-grip-triceps-press-to-chin-with-barbell,n,fuzzy,0.84
+dd18aa19-25f9-4441-91f1-aaf176066197,Lying Crossover,bodyweight,none,,n,llm,0.00
+8afe6be7-e63f-4210-9be4-e3dcbeef5ba6,Lying Dumbbell Tricep Extension,dumbbell,workout-guide,dumbbell-overhead-tricep-extension,y,fuzzy,0.67
+3ca96b47-d1e9-40bf-8684-88ecd7652f8c,Lying Face Down Plate Neck Resistance,,none,,n,llm,0.00
+af502a1c-f9c6-44cd-9104-cd4390c627a0,Lying Face Up Plate Neck Resistance,,none,,n,llm,0.00
+693124dc-781b-4c7d-9348-e41a7a963c16,Lying Glute,bodyweight,none,,n,llm,0.00
+e75e14ec-30e8-4ed3-b15e-2f16a0146e66,Lying Hamstring,,none,,n,llm,0.00
+5ac4cb61-cc46-4871-a867-c1ce18432ed5,Lying High Bench Barbell Curl,barbell,everkinetic,everkinetic-lying-high-bench-biceps-curl-with-barbell,n,fuzzy,0.73
+db1f869d-fdb4-472d-9f9d-f921d9f13652,Lying Leg Curls,machine,workout-guide,lying-leg-curl,n,exact,1.00
+c5af2c2d-ce77-42d2-9501-c9a8b5559a53,Lying Machine Squat,machine,workout-guide,smith-machine-squat,y,fuzzy,0.67
+3a7c013a-5160-4254-9e69-8dd174a7e95e,Lying One-Arm Lateral Raise,dumbbell,everkinetic,everkinetic-lying-one-arm-rear-lateral-raise,y,fuzzy,0.77
+12b7c402-9bc0-49d6-9de7-77affe8b4379,Lying Prone Quadriceps,bodyweight,none,,n,llm,0.00
+80fb35a0-8749-4ec7-acad-6d8167f07888,Lying Rear Delt Raise,dumbbell,workout-guide,bent-over-rear-delt-raise,y,llm,0.00
+39897f43-e22d-441d-abbd-01c994913d43,Lying Supine Dumbbell Curl,dumbbell,everkinetic,everkinetic-lying-supine-biceps-curl-with-dumbbell,n,fuzzy,0.68
+bca83f6f-56e3-4a26-941a-ee9b81566f21,Lying T-Bar Row,machine,workout-guide,t-bar-row,n,fuzzy,0.66
+18c83e72-d8cf-45d4-9673-8ed55f0ae3b7,Lying Triceps Press,barbell,everkinetic,everkinetic-lying-triceps-press-with-barbell,n,fuzzy,0.68
+1ee198fb-ca63-46dc-8f66-f6ae3014609f,Machine Bench Press,machine,workout-guide,smith-machine-bench-press,y,fuzzy,0.80
+7a3c87c4-2b35-4dc9-93c7-4656a317782f,Machine Bicep Curl,machine,everkinetic,everkinetic-biceps-curl-with-machine,n,fuzzy,0.66
+5a27b175-c7e8-417e-94df-ac1f119cf5de,Machine Preacher Curls,machine,everkinetic,everkinetic-preacher-curl-with-machine,n,fuzzy,0.68
+de90419f-cff7-45ad-a512-5043795dee5c,Machine Shoulder (Military) Press,machine,workout-guide,machine-shoulder-press,y,fuzzy,0.79
+5f435cba-dc73-4e2e-8a9e-9dbb26d55e34,Machine Triceps Extension,machine,everkinetic,everkinetic-triceps-extensions-using-machine,n,fuzzy,0.68
+c0307d0e-5177-4be1-acf0-2e2a514d35a7,Medicine Ball Chest Pass,,none,,n,llm,0.00
+15e6b26f-d4aa-4eef-966a-af9c2702530c,Medicine Ball Full Twist,,none,,n,llm,0.00
+bbaf2436-0318-44b9-8548-cfbc157797a5,Medicine Ball Scoop Throw,,none,,n,llm,0.00
+58a47262-2ec8-46fe-84c8-6fc0c64eefff,Middle Back Shrug,dumbbell,workout-guide,shrug,y,llm,0.00
+92ad4e43-bb5c-484d-955f-81b04107e161,Middle Back Stretch,bodyweight,none,,n,llm,0.00
+2a9ddca3-b84f-4128-81ad-1ac7124310c7,Mixed Grip Chin,,none,,n,llm,0.00
+f519a197-9e33-47ba-ac16-977988bf1f45,Monster Walk,bands,workout-guide,banded-monster-walk,n,llm,0.00
+26ffb081-00bf-4ae0-a4d9-9ba2b2919527,Mountain Climbers,bodyweight,workout-guide,mountain-climber,y,exact,1.00
+7f194441-e711-45d9-8dfb-7b648d3bc7a6,Moving Claw Series,bodyweight,none,,n,llm,0.00
+d601cd6d-9ac6-49ed-bd67-d01df3feb1cd,Muscle Snatch,barbell,none,,n,llm,0.00
+ef129629-3381-4e58-9ad1-d6ce16f07555,Muscle Up,,none,,n,llm,0.00
+7ee5744d-efb1-4062-91ac-545d4a294f99,Narrow Stance Hack Squats,machine,everkinetic,everkinetic-narrow-stance-hack-squats,y,exact,1.00
+a850bc34-37dc-4a20-950a-c89c237a13a3,Narrow Stance Leg Press,machine,everkinetic,everkinetic-narrow-stance-leg-press,n,exact,1.00
+21e97f07-d295-4d62-8e60-927dbb0a84a3,Narrow Stance Squats,barbell,everkinetic,everkinetic-narrow-stance-hack-squats,y,fuzzy,0.71
+d228834f-c64d-4d03-a6bc-5597e3f303e5,Natural Glute Ham Raise,bodyweight,none,,n,llm,0.00
+0f8e5991-6ccf-499a-b615-2e0c1113a89f,Neck Press,barbell,everkinetic,everkinetic-barbell-neck-press,n,fuzzy,0.71
+2fb14fdb-db16-4801-9e17-b5468488b761,Neck-SMR,,none,,n,llm,0.00
+fa5f9cf1-9119-4ab5-8a4d-2da8519f2595,Oblique Crunches,bodyweight,workout-guide,crunch,y,llm,0.00
+92376a6a-d318-460b-84ea-bc7f0f73494c,Oblique Crunches - On The Floor,bodyweight,workout-guide,crunch,y,llm,0.00
+485a06a2-30a5-44f2-a441-78ce5777e4cc,Olympic Squat,barbell,workout-guide,squat,n,llm,0.00
+93878b81-d509-4954-b075-a74391f1d74b,On Your Side Quad Stretch,bodyweight,none,,n,llm,0.00
+07a56419-2597-45d7-b999-5bb34e3679c3,On-Your-Back Quad Stretch,,none,,n,llm,0.00
+94901ff5-6b8a-46fe-a553-bd933bcd9332,One Arm Against Wall,bodyweight,none,,n,llm,0.00
+5ab893f2-5da4-49b1-ab07-04e69417e83d,One Arm Chin-Up,,none,,n,llm,0.00
+fe4277df-c3a5-46c6-b735-53149036de47,One Arm Dumbbell Bench Press,dumbbell,workout-guide,dumbbell-bench-press,y,fuzzy,0.71
+dad8fad9-6050-4111-9437-8f08cac71aa6,One Arm Dumbbell Preacher Curl,dumbbell,everkinetic,everkinetic-one-arm-preacher-curl-with-dumbbell,n,fuzzy,0.76
+20875e28-6d70-4561-9692-ab3ea0b3cc9f,One Arm Floor Press,barbell,everkinetic,everkinetic-one-arm-barbell-floor-press,n,fuzzy,0.82
+1558a3cc-dee5-4e09-a0f0-d84731a10933,One Arm Lat Pulldown,cable,workout-guide,lat-pulldown,y,llm,0.00
+03c0856a-0122-4e71-88c3-1b763643878b,One Arm Pronated Dumbbell Triceps Extension,dumbbell,workout-guide,single-arm-dumbbell-tricep-extension,y,fuzzy,0.69
+48cf404e-3624-4b17-a95a-0bfda06e354c,One Arm Supinated Dumbbell Triceps Extension,dumbbell,workout-guide,single-arm-dumbbell-tricep-extension,y,fuzzy,0.68
+1f03c489-c0ac-420e-94ae-9a00b9d82de6,One Half Locust,bodyweight,none,,n,llm,0.00
+6efbeca7-1fbb-4bcc-bedb-b58bce15e8d0,One Handed Hang,,none,,n,llm,0.00
+93f1a3e7-242f-4b66-bac6-968f40b6ec03,One Knee To Chest,bodyweight,none,,n,llm,0.00
+b83221ed-ce5b-4e33-b554-901458875c62,One Leg Barbell Squat,barbell,everkinetic,everkinetic-one-leg-squat-with-barbell,n,fuzzy,0.74
+944659c8-9686-4da1-b837-d57b2a323c0b,One-Arm Dumbbell Row,dumbbell,workout-guide,one-arm-dumbbell-row,y,exact,1.00
+f0b5274d-679f-49e0-b811-1d7647e0e880,One-Arm Flat Bench Dumbbell Flye,dumbbell,none,,n,llm,0.00
+772c9345-0b13-4211-a7d9-7dd3b34e6dd2,One-Arm High-Pulley Cable Side Bends,cable,none,,n,llm,0.00
+de182e43-9f59-4151-be50-07de666cf3ac,One-Arm Incline Lateral Raise,dumbbell,none,,n,llm,0.00
+7c004927-4986-4ac7-a11f-7535e8ae911a,One-Arm Kettlebell Clean,kettlebell,none,,n,llm,0.00
+8a9dc396-8808-4f65-97a6-f769741b87de,One-Arm Kettlebell Clean and Jerk,kettlebell,none,,n,llm,0.00
+0ab6e006-335c-4605-b37e-c38277e1e54b,One-Arm Kettlebell Floor Press,kettlebell,none,,n,llm,0.00
+c86baf2b-f12c-4840-8976-00e9748aa518,One-Arm Kettlebell Jerk,kettlebell,none,,n,llm,0.00
+cd79dd0e-da63-4741-bdb8-237f3999e974,One-Arm Kettlebell Military Press To The Side,kettlebell,none,,n,llm,0.00
+dedee053-5e7e-4920-8606-abcb8ced0eb4,One-Arm Kettlebell Para Press,kettlebell,none,,n,llm,0.00
+bfe876a7-5f94-4168-93d6-fc104d67ac3c,One-Arm Kettlebell Push Press,kettlebell,none,,n,llm,0.00
+15c911bd-c053-4b12-b28b-9f3583449d8c,One-Arm Kettlebell Row,kettlebell,none,,n,llm,0.00
+c7b4a1a9-a86f-4229-bcff-749c9c695136,One-Arm Kettlebell Snatch,kettlebell,none,,n,llm,0.00
+cbdd788c-5597-43c3-96fc-2dd3a27daddd,One-Arm Kettlebell Split Jerk,kettlebell,none,,n,llm,0.00
+d5e85e13-05dd-473e-9774-84976103882a,One-Arm Kettlebell Split Snatch,kettlebell,none,,n,llm,0.00
+d7b4a998-eec4-4db9-bfb5-1275fe004eb2,One-Arm Kettlebell Swings,kettlebell,none,,n,llm,0.00
+0ffac106-f594-46d9-8b6e-61478aeb5e47,One-Arm Long Bar Row,barbell,workout-guide,barbell-row,y,llm,0.00
+1634dd87-be88-4861-9b86-176820c46e0d,One-Arm Medicine Ball Slam,,none,,n,llm,0.00
+d5320f1c-eca1-4312-9a6e-cbd241ee0053,One-Arm Open Palm Kettlebell Clean,kettlebell,none,,n,llm,0.00
+58a713e4-dbee-4142-b979-89e291899d1f,One-Arm Overhead Kettlebell Squats,kettlebell,none,,n,llm,0.00
+51f8979f-e50b-48c7-afd2-46779bc580fb,One-Arm Side Deadlift,barbell,everkinetic,everkinetic-one-arm-side-deadlift-with-barbell,n,fuzzy,0.72
+8da29606-9401-41e7-8208-fb681ead375c,One-Arm Side Laterals,dumbbell,workout-guide,lateral-raise,y,llm,0.00
+3e2fcde3-c469-47e5-bc96-e314d792cc36,One-Legged Cable Kickback,cable,everkinetic,everkinetic-one-legged-cable-kickback,n,exact,1.00
+baab54c2-aa78-4c9f-9813-c9c68048335c,Open Palm Kettlebell Clean,kettlebell,none,,n,llm,0.00
+2d780e38-d25b-4632-bd83-19c354f7c914,Otis-Up,,none,,n,llm,0.00
+839f1709-9ae9-4992-9374-5b68da75328e,Overhead Cable Curl,cable,workout-guide,cable-curl,y,fuzzy,0.70
+53d6755c-1af7-42bb-b938-cc15c70f82fd,Overhead Lat,,none,,n,llm,0.00
+02678d08-f5da-4773-8dcb-161f7ef34649,Overhead Slam,,none,,n,llm,0.00
+5c63324a-7c4f-483b-834e-28050823e6f5,Overhead Squat,barbell,everkinetic,everkinetic-overhead-squat-with-barbell,n,llm,0.00
+764c197c-38d2-4ab0-94f6-bb65ae3f2644,Overhead Stretch,bodyweight,none,,n,llm,0.00
+31952b74-42b4-49b1-a9d0-76e69e4b9d5c,Overhead Triceps,bodyweight,none,,n,llm,0.00
+044b95e7-a1fd-485a-b0a4-85067c7cef91,Pallof Press,cable,workout-guide,pallof-press,y,exact,1.00
+4cf021bb-549d-4499-970b-504a52a43a84,Pallof Press With Rotation,cable,workout-guide,pallof-press,y,llm,0.00
+df874c83-4bcf-480a-a98b-b1d53e8e9b3e,Palms-Down Dumbbell Wrist Curl Over A Bench,dumbbell,none,,n,llm,0.00
+8d0146e7-23ea-424d-a8f0-6d97ccc92b44,Palms-Down Wrist Curl Over A Bench,barbell,none,,n,llm,0.00
+9eba4aef-ecc3-4b27-b83d-ebbf51d8d581,Palms-Up Barbell Wrist Curl Over A Bench,barbell,workout-guide,wrist-curl,y,llm,0.00
+d879caf7-ecd0-412b-9cbb-faa06decc647,Palms-Up Dumbbell Wrist Curl Over A Bench,dumbbell,workout-guide,wrist-curl,y,llm,0.00
+9a3c02b8-6404-4f35-a3e2-02904f2dfec6,Parallel Bar Dip,,none,,n,llm,0.00
+22d02f51-513a-4aa4-af41-25655b9bc082,Pelvic Tilt Into Bridge,bodyweight,none,,n,llm,0.00
+409ba72d-bfaa-4942-83e4-cf6e25c74a3c,Peroneals Stretch,,none,,n,llm,0.00
+752bec6e-396d-439e-9cdb-75e776f37a22,Peroneals-SMR,,none,,n,llm,0.00
+c270360d-9711-4d74-979e-36839eadc47b,Physioball Hip Bridge,,none,,n,llm,0.00
+74ce882f-f543-4d5d-899a-d03759016e9a,Pin Presses,barbell,none,,n,llm,0.00
+bf2fe4b0-563c-463e-90e6-5f4716caaabe,Piriformis-SMR,,none,,n,llm,0.00
+24573547-064b-478f-b267-02683f9923b9,Plank,bodyweight,workout-guide,plank,n,exact,1.00
+9a9a56f9-34ac-4268-9d39-b0ce9ee1b728,Plate Pinch,,none,,n,llm,0.00
+71bda5ae-58b0-4ca0-ae47-8c28699d6b82,Plate Twist,,none,,n,llm,0.00
+ac2a8eda-a975-4733-a112-943c50062e5b,Platform Hamstring Slides,,none,,n,llm,0.00
+56b1103b-8a5b-4362-8452-e405758fac5b,Plie Dumbbell Squat,dumbbell,none,,n,llm,0.00
+b767b087-b6d0-4731-ae56-8427cfff2f70,Plyo Kettlebell Pushups,kettlebell,none,,n,llm,0.00
+8c3b6ff3-745e-4679-a0db-da37e037b926,Plyo Push-up,bodyweight,workout-guide,explosive-push-up,n,llm,0.00
+6f5508fa-77c3-41f9-8909-3efad5cc6fbc,Posterior Tibialis Stretch,,none,,n,llm,0.00
+613cb369-1aad-44c1-ac2d-5ddc70b9fda9,Power Clean,barbell,none,,n,llm,0.00
+8e496bd2-bdae-48f2-9a22-c6cc92b0f026,Power Clean from Blocks,barbell,none,,n,llm,0.00
+ceb4793d-efb7-4b11-9b9d-4f97bd001940,Power Jerk,barbell,none,,n,llm,0.00
+06ea8d08-c9bd-44a9-9bcb-aae47ce650df,Power Partials,dumbbell,none,,n,llm,0.00
+34f553f8-5918-49a6-9c37-7f1fcc7ef423,Power Snatch,barbell,none,,n,llm,0.00
+60abbb07-d2e7-4cd8-b062-7e588c497fdf,Power Snatch from Blocks,barbell,none,,n,llm,0.00
+8b83487d-4ed7-49df-b7a5-d9388f53d1d5,Preacher Curl,barbell,workout-guide,preacher-curl,n,exact,1.00
+ac647750-b420-4551-8d15-fa4b6dfccc3c,Preacher Hammer Dumbbell Curl,dumbbell,everkinetic,everkinetic-preacher-hammer-curl-with-dumbbell,n,fuzzy,0.79
+dcf7e5a5-9c5d-4509-9eb0-0c115705b61b,Press Sit-Up,barbell,none,,n,llm,0.00
+04b18e76-2122-4b1e-a026-2f2be122d9c9,Prone Manual Hamstring,bodyweight,none,,n,llm,0.00
+d6200a3c-967a-4089-8429-643236b10f1e,Prowler Sprint,,none,,n,llm,0.00
+943a6007-24fb-4dee-be20-b689716f56c9,Pull Through,cable,workout-guide,cable-pull-through,y,fuzzy,0.73
+0fe43803-4ad8-4f23-b87a-52e883c90742,Pullups,bodyweight,workout-guide,pull-up,y,llm,0.00
+dd9cff7c-3205-47cd-afaf-fd6323b7cf7b,Push Press,barbell,workout-guide,push-press,n,exact,1.00
+b887c82d-ca87-4fc0-a29b-53a20cc7bca6,Push Press - Behind the Neck,barbell,none,,n,llm,0.00
+15c8bfe0-92f2-43c5-b4bc-79d48b7db6d6,Push Up to Side Plank,bodyweight,none,,n,llm,0.00
+8a1f207e-bd27-453d-8ea3-15ecce846d0e,Push-Up Wide,bodyweight,workout-guide,wide-push-up,n,exact,1.00
+6787202d-a8cc-4a3b-ad85-14be1c98ea64,Push-Ups - Close Triceps Position,bodyweight,workout-guide,push-up,y,llm,0.00
+a8268cc5-81b9-4db0-b46e-b1e43f927745,Push-Ups With Feet Elevated,bodyweight,workout-guide,push-up,y,llm,0.00
+f0a3aea2-5dac-4807-b792-27391fd5d7b4,Push-Ups With Feet On An Exercise Ball,,everkinetic,everkinetic-push-ups-with-feet-on-exercise-ball,n,fuzzy,0.81
+b5d82d95-7b65-419a-ac20-b20298e189e3,Pushups,bodyweight,workout-guide,push-up,y,llm,0.00
+f2cf87d2-05ac-4ae4-a06f-92e31f5eb33d,Pushups (Close and Wide Hand Positions),bodyweight,workout-guide,push-up,y,llm,0.00
+b41e5e6f-b0f9-4076-9154-a31f08d5df3c,Pyramid,,none,,n,llm,0.00
+26e8ab8a-b4f2-404e-a7b4-bc84722a2ca5,Quad Stretch,,none,,n,llm,0.00
+5f0c01b8-6df6-4106-a57d-3703a683c7ae,Quadriceps-SMR,,none,,n,llm,0.00
+333c4de4-cbc9-40fc-bf13-fafb2882c598,Quick Leap,,none,,n,llm,0.00
+2a10e845-1500-43c4-b7cf-bc958cedcf55,Rack Delivery,barbell,none,,n,llm,0.00
+1859c636-e108-45b9-846d-03abfc2c0162,Rack Pull with Bands,barbell,none,,n,llm,0.00
+be8ba447-d7f2-4463-91cd-492e665e98ab,Rack Pulls,barbell,workout-guide,rack-pull,n,exact,1.00
+87c0c309-0c96-4e32-b6b6-903751454e90,Rear Leg Raises,bodyweight,none,,n,llm,0.00
+2604d217-c668-4167-901c-d92af040e706,Recumbent Bike,machine,workout-guide,cycling,y,llm,0.00
+8a8f0ecf-335e-451b-b9f3-ec2b63f67d12,Return Push from Stance,,none,,n,llm,0.00
+bd9deffc-0a31-45b0-91c7-51a52fbf4d72,Reverse Band Bench Press,barbell,none,,n,llm,0.00
+3afb59b9-0bf9-4543-bfae-70578cc934b7,Reverse Band Box Squat,barbell,none,,n,llm,0.00
+843782f2-b611-4f3b-ad84-657b0fa928f8,Reverse Band Deadlift,barbell,none,,n,llm,0.00
+8e69ee90-8f82-45bf-933c-7b25a9eddbbf,Reverse Band Power Squat,barbell,none,,n,llm,0.00
+ea95a961-d48e-47a1-9ef5-52935967befc,Reverse Band Sumo Deadlift,barbell,none,,n,llm,0.00
+98e3138a-1a36-464e-9cea-1d81af0dd44e,Reverse Barbell Curl,barbell,workout-guide,reverse-curl,y,llm,0.00
+373ec3d8-25e8-4c9b-9236-000abde7952c,Reverse Barbell Preacher Curls,barbell,none,,n,llm,0.00
+c1995fab-d93a-4425-aaa6-cf09133b7c05,Reverse Cable Curl,cable,workout-guide,cable-curl,y,fuzzy,0.71
+9b6822db-818e-4ece-9800-c3051c246887,Reverse Crunch,bodyweight,workout-guide,reverse-crunch,y,exact,1.00
+6404151d-acf0-4d8c-a164-9f0c16492e1f,Reverse Flyes,dumbbell,workout-guide,rear-delt-fly,y,llm,0.00
+9a730ee9-889a-4f88-bfc4-2f4f64c9881e,Reverse Flyes With External Rotation,dumbbell,none,,n,llm,0.00
+b60fce8d-36dd-4d69-b664-62868b924533,Reverse Grip Bent-Over Rows,barbell,everkinetic,everkinetic-reverse-grips-bent-over-barbell-rows,y,fuzzy,0.85
+f6a051dd-b5c2-4783-9540-dd53fa9780b4,Reverse Grip Triceps Pushdown,cable,everkinetic,everkinetic-reverse-grip-triceps-pushdown,n,exact,1.00
+bf3c6fbf-0a46-4f96-825a-e9339d119235,Reverse Hyperextension,machine,workout-guide,reverse-hyperextension,n,exact,1.00
+cfd701d4-fc21-40c7-b8c9-0b8fe005f7e5,Reverse Lunge with Torso Rotation,bodyweight,workout-guide,reverse-lunge,n,llm,0.00
+55a012aa-4ac0-423e-ba65-a8435b9eaab6,Reverse Machine Flyes,machine,workout-guide,reverse-pec-deck,n,llm,0.00
+8061c9e7-3a0b-4c8f-8b85-914a66b2762b,Reverse Plate Curls,,none,,n,llm,0.00
+537497b9-e07b-4d6c-8f34-257e039177cd,Reverse Triceps Bench Press,barbell,everkinetic,everkinetic-reverse-triceps-bench-press-with-barbell,n,fuzzy,0.73
+49e8c812-b553-4bca-b53c-a9ac5e1aaaa7,Rhomboids-SMR,,none,,n,llm,0.00
+1921dd30-8cfd-435a-9985-49479642707b,Ring Dips,,none,,n,llm,0.00
+8af23677-34cc-4f02-8a96-9161a6222aeb,Rocket Jump,bodyweight,none,,n,llm,0.00
+3cfeeb71-36f0-402f-ae40-dd74b1c69819,Rocking Standing Calf Raise,barbell,workout-guide,standing-calf-raise,y,fuzzy,0.69
+44b222dc-2812-4bfa-8b72-98d167a960d7,Rocky Pull-Ups/Pulldowns,,none,,n,llm,0.00
+37b2983a-3093-472f-967b-1dac9cd55d9e,Romanian Deadlift,barbell,workout-guide,romanian-deadlift,y,exact,1.00
+8264d619-3a75-4214-b2a2-ac48a0225e1a,Romanian Deadlift from Deficit,barbell,workout-guide,romanian-deadlift,y,llm,0.00
+b8bdb879-21df-479f-9c61-33eb4a1791cc,Rope Climb,,none,,n,llm,0.00
+861a608c-60d8-419f-b1d1-e4449bb899ff,Rope Crunch,cable,workout-guide,rope-tricep-pushdown,y,llm,0.00
+e547dc99-7355-44bf-8520-1eefae07b557,Rope Jumping,,workout-guide,jump-rope,n,llm,0.00
+c054ec2c-ffb7-493a-9d5c-66909917c3e4,Rope Straight-Arm Pulldown,cable,workout-guide,straight-arm-pulldown,y,fuzzy,0.71
+1252d88c-2e42-4ae6-8870-4a300a5dd061,Round The World Shoulder Stretch,,none,,n,llm,0.00
+375f9f98-56f3-4b13-b5b3-cbccc0efc1ae,"Rowing, On Water",,workout-guide,rowing,y,llm,0.00
+a3a5a724-c124-4665-a4a8-f3d27cfb2188,"Rowing, Stationary",machine,workout-guide,rowing,y,llm,0.00
+3fe5b375-52bf-440e-85bf-606fb3b287b4,Rucking,,none,,n,llm,0.00
+f363bfec-8c20-4d42-a21c-0f97374791d6,Runner's Stretch,bodyweight,none,,n,llm,0.00
+f2a642ab-9602-4d38-9ffc-bdbae52b4693,"Running, Outdoor",bodyweight,workout-guide,running,y,llm,0.00
+46cd1fbd-29ac-41aa-ae3d-8ec04ba839b3,"Running, Treadmill",machine,workout-guide,running,y,llm,0.00
+c4806ce7-4109-4740-b5c7-2d6f7beef159,Russian Twist,bodyweight,workout-guide,russian-twist,y,exact,1.00
+0f0db7b9-baf5-4b29-8d38-14002a92820e,Scapular Pull-Up,bodyweight,workout-guide,scapular-pull-up,n,exact,1.00
+2a376da6-01d7-450f-8ea2-4b01d1beabb6,Scissor Kick,bodyweight,none,,n,llm,0.00
+ebcc3220-5466-40f1-b464-f5b5c615145c,Scissors Jump,bodyweight,none,,n,llm,0.00
+23a9f346-b323-4ee9-a0b9-f9acb229ec2c,Seated Band Hamstring Curl,,none,,n,llm,0.00
+f06d708e-a113-4851-89aa-5e9eed103731,Seated Barbell Military Press,barbell,everkinetic,everkinetic-seated-military-press,n,fuzzy,0.69
+6849e1d7-c26a-47ba-b005-e90deee51ae0,Seated Barbell Twist,barbell,workout-guide,russian-twist,y,llm,0.00
+ea2ec003-9102-4ff7-9ccf-cbf91dfac727,Seated Bent-Over One-Arm Dumbbell Triceps Extension,dumbbell,everkinetic,everkinetic-bent-over-one-arm-triceps-extension-with-dumbbell,y,fuzzy,0.73
+a029e250-0d7b-453e-9794-00d40e5e9a15,Seated Bent-Over Rear Delt Raise,dumbbell,workout-guide,bent-over-rear-delt-raise,y,fuzzy,0.75
+c1c1f2a3-d7ce-49cb-ba46-bdafb549baef,Seated Bent-Over Two-Arm Dumbbell Triceps Extension,dumbbell,everkinetic,everkinetic-bent-over-two-arm-triceps-extension-with-dumbbell,y,fuzzy,0.73
+e099d1e6-ab8a-41c3-a08e-1a8bc9d93c9d,Seated Biceps,bodyweight,none,,n,llm,0.00
+7816e462-efa9-45c8-afa4-1f3968f29f64,Seated Cable Rows,cable,everkinetic,everkinetic-seated-cable-rows,y,exact,1.00
+ed9043ea-f836-4c22-97f8-d6513da53448,Seated Cable Shoulder Press,cable,workout-guide,machine-shoulder-press,y,llm,0.00
+94c1df1c-8223-464b-999b-920fd42587d8,Seated Calf Raise,machine,workout-guide,seated-calf-raise,y,exact,1.00
+72a8422d-6bd3-47e1-bbb2-06959fd9615a,Seated Calf Stretch,bodyweight,workout-guide,standing-quad-stretch,y,llm,0.00
+744e62c6-400c-4500-8c71-de57463462e0,Seated Close-Grip Concentration Barbell Curl,barbell,everkinetic,everkinetic-seated-close-grip-concentration-curls-with-barbell,n,fuzzy,0.86
+174dc90d-7b80-4641-8d85-ae6bfd1fc85e,Seated Dumbbell Curl,dumbbell,workout-guide,seated-dumbbell-press,y,fuzzy,0.66
+1fdfe1a2-a533-4668-9382-1ad6ab0cf3a6,Seated Dumbbell Inner Biceps Curl,dumbbell,everkinetic,everkinetic-seated-inner-biceps-curl-with-dumbbell,n,fuzzy,0.76
+ef802830-319a-4141-a9c3-c96ce30c7607,Seated Dumbbell Palms-Down Wrist Curl,dumbbell,workout-guide,wrist-curl,y,llm,0.00
+c3d82638-4afd-42e5-8a74-e2ac1ce2b30e,Seated Dumbbell Palms-Up Wrist Curl,dumbbell,workout-guide,wrist-extension,y,llm,0.00
+5e9c162f-938b-451a-9d05-7e7b4e031280,Seated Dumbbell Press,dumbbell,workout-guide,seated-dumbbell-press,y,exact,1.00
+8d01f41d-4d61-4ada-9cf9-dff1a8ca257a,Seated Flat Bench Leg Pull-In,bodyweight,none,,n,llm,0.00
+40153017-7245-4676-8763-d1cb48e26f34,Seated Floor Hamstring Stretch,bodyweight,none,,n,llm,0.00
+24c5552c-c58e-47d3-bba7-d8bd89f86a60,Seated Front Deltoid,bodyweight,none,,n,llm,0.00
+f1a3f511-93fc-4861-b722-70b2eb851f62,Seated Glute,bodyweight,none,,n,llm,0.00
+846a4cee-3f73-49a6-8ce3-8a9fecf04233,Seated Good Mornings,barbell,none,,n,llm,0.00
+47439488-7aba-431e-bd85-61ea53282f26,Seated Hamstring,bodyweight,none,,n,llm,0.00
+a826a04d-2bce-4d7b-8642-0d719a1df9f6,Seated Hamstring and Calf Stretch,,none,,n,llm,0.00
+c604246a-448e-4225-b26c-216affe1b1ee,Seated Head Harness Neck Resistance,,none,,n,llm,0.00
+308820b9-9425-4b4b-aa2c-16d8263f925a,Seated Leg Curl,machine,workout-guide,seated-leg-curl,n,exact,1.00
+e2cec68a-39a0-4961-987f-e2d02d7b1453,Seated Leg Tucks,bodyweight,none,,n,llm,0.00
+c8f6f30a-9fd6-4fbf-8d19-ff898b947f45,Seated One-arm Cable Pulley Rows,cable,none,,n,llm,0.00
+30cef104-6d30-43c8-93d0-8756da7fdd15,Seated One-Arm Dumbbell Palms-Down Wrist Curl,dumbbell,workout-guide,wrist-curl,y,llm,0.00
+c9b8d8ee-95eb-4ff4-960a-646e8dcbd10c,Seated One-Arm Dumbbell Palms-Up Wrist Curl,dumbbell,workout-guide,wrist-extension,y,llm,0.00
+22c6c889-3d97-4580-984f-1f73cfc13263,Seated Overhead Stretch,bodyweight,none,,n,llm,0.00
+45a2d5b8-2ed9-4bdc-9d78-0b81283aebb8,Seated Palm-Up Barbell Wrist Curl,barbell,workout-guide,wrist-curl,y,llm,0.00
+75e183bf-cf52-4140-b67a-5fd91cd9dc5d,Seated Palms-Down Barbell Wrist Curl,barbell,workout-guide,wrist-curl,y,llm,0.00
+bd6443e6-cdeb-4545-b29d-3c6e25979268,Seated Side Lateral Raise,dumbbell,workout-guide,lateral-raise,y,llm,0.00
+9c9507e3-a3bf-4ae5-b62d-77162309fc77,Seated Spinal Twist,bodyweight,workout-guide,russian-twist,y,llm,0.00
+b6a65785-8ddb-476c-b6c5-cdb6a48f6794,Seated Triceps Press,dumbbell,everkinetic,everkinetic-seated-triceps-press-with-dumbbell,n,fuzzy,0.67
+9dc48127-de68-4ff9-b3f3-c814e59b6f62,Seated Two-Arm Palms-Up Low-Pulley Wrist Curl,cable,none,,n,llm,0.00
+7d2c2de6-cd90-4f0b-b4ef-d4bef4ab9961,See-Saw Press (Alternating Side Press),dumbbell,none,,n,llm,0.00
+b2a20d60-7396-469b-89f2-250f53738f3d,Shadow Boxing,bodyweight,none,,n,llm,0.00
+e33b98e1-9165-4d12-b9e5-aaea3c7eb809,Shotgun Row,cable,none,,n,llm,0.00
+83626384-ee35-44dd-994c-4326495b209e,Shoulder Circles,bodyweight,workout-guide,arm-circles,y,llm,0.00
+3f9f4d20-756f-47cf-9ff3-49788c505c74,Shoulder Press - With Bands,bands,workout-guide,overhead-press,y,llm,0.00
+88a5c5ec-280b-444d-8cc4-dca75bd6177a,Shoulder Raise,bodyweight,none,,n,llm,0.00
+0c190e65-e68f-41c1-a999-b815b6bed0d0,Shoulder Stretch,bodyweight,workout-guide,cross-body-shoulder-stretch,y,llm,0.00
+d0f498f6-9243-4643-b893-1651decdfaaa,Shuttle Runs,,none,,n,llm,0.00
+c6594d4d-355c-4ec4-a341-f57a6a1ac4c2,Side Bridge,bodyweight,workout-guide,side-plank,n,llm,0.00
+7b0222cd-5f5b-4c94-9285-d431ba4ed930,Side Hop-Sprint,,none,,n,llm,0.00
+508afb6d-cdce-4872-b711-62e1acc9d3c7,Side Jackknife,bodyweight,none,,n,llm,0.00
+d3064051-59bc-4f3c-8825-cd80e7212d90,Side Lateral Raise,dumbbell,workout-guide,lateral-raise,y,llm,0.00
+46379b31-84bb-44a1-969f-c40b3008ef0b,Side Laterals to Front Raise,dumbbell,none,,n,llm,0.00
+18452909-f033-4bd9-b72e-ed8be6ca66b6,Side Leg Raises,bodyweight,workout-guide,side-lying-leg-raise,n,fuzzy,0.69
+da354f8c-3164-434d-923c-84965f026877,Side Lying Groin Stretch,bodyweight,none,,n,llm,0.00
+50a19807-0665-43c9-9706-8627606204bb,Side Neck Stretch,bodyweight,none,,n,llm,0.00
+450eb2af-f80e-45fa-b8fa-52ddd180bc7b,Side Standing Long Jump,bodyweight,none,,n,llm,0.00
+333415f5-a4b5-4199-875f-619d0bf9df21,Side to Side Box Shuffle,,none,,n,llm,0.00
+f36f7bbe-ffe5-47ef-9720-8445318406c7,Side To Side Chins,,none,,n,llm,0.00
+ed156214-74dc-4da7-a704-79082f491c52,Side Wrist Pull,bodyweight,none,,n,llm,0.00
+e512393f-fd59-45a3-aebc-f43d0ba9d842,Side-Lying Floor Stretch,bodyweight,none,,n,llm,0.00
+062cb121-3b5b-462b-900d-cd7c04ff167a,Single Dumbbell Raise,dumbbell,everkinetic,everkinetic-front-dumbbell-raise,y,fuzzy,0.65
+08b2e209-6afb-44a5-8bb3-02bcb977c11a,Single Leg Butt Kick,bodyweight,none,,n,llm,0.00
+86f91f8b-077f-4140-9bfb-c99eb3ab0187,Single Leg Glute Bridge,bodyweight,workout-guide,single-leg-glute-bridge,n,exact,1.00
+d7df2cce-d5e8-43b3-ac35-d3e852205fe5,Single Leg Push-off,,none,,n,llm,0.00
+b9f4c75c-33c8-4807-8287-c693162d3800,Single-Arm Cable Crossover,cable,workout-guide,single-arm-cable-row,n,fuzzy,0.71
+36ff71fb-51ff-439e-a548-fdef1d801733,Single-Arm Linear Jammer,barbell,none,,n,llm,0.00
+4250df1e-b6bf-4e78-b63f-218a85c2a774,Single-Arm Push-Up,bodyweight,workout-guide,push-up,y,llm,0.00
+e34f28ed-05f8-446d-98dc-4ceee813fc26,Single-Cone Sprint Drill,,none,,n,llm,0.00
+7f2b1203-b22a-4d1e-a66b-72b796056fa0,Single-Leg High Box Squat,,workout-guide,single-leg-box-squat,n,fuzzy,0.74
+a1831a8f-d589-42e0-b379-f0571b0d6f30,Single-Leg Hop Progression,,none,,n,llm,0.00
+63deaec0-b220-46ee-ae80-38f5a7369de2,Single-Leg Lateral Hop,,none,,n,llm,0.00
+f0c97d6e-43ee-4188-b193-18a81c380216,Single-Leg Leg Extension,machine,workout-guide,leg-extension,y,llm,0.00
+e178887e-26e2-4e54-a977-e93b395af5e7,Single-Leg Stride Jump,,none,,n,llm,0.00
+355fff2c-5b0f-4a5d-a2e9-381b11664136,Sit Squats,bodyweight,none,,n,llm,0.00
+3a65de36-70ef-41ba-9125-7c9ae37a0670,Sit-Up,bodyweight,workout-guide,crunch,y,llm,0.00
+5e3debf2-d657-4ad7-b80b-6b382d39f0c3,Skating,,none,,n,llm,0.00
+5354c869-82f8-4759-93ee-7babebf35a13,Sled Overhead Backward Walk,,none,,n,llm,0.00
+5611c9d0-454d-4b94-934d-b2c5e6e29be8,Sled Overhead Triceps Extension,,workout-guide,overhead-tricep-extension,y,fuzzy,0.72
+c6f1eff5-23c5-46e1-8689-c502fea6e4aa,Sled Reverse Flye,,none,,n,llm,0.00
+39f6f291-379b-4249-a711-6e2454cfafbb,Sled Row,,none,,n,llm,0.00
+9c4129f1-5d88-41fc-8c6b-0e474d790360,Sledgehammer Swings,,none,,n,llm,0.00
+2e001a41-b886-4c84-be9e-651e00a06681,Smith Incline Shoulder Raise,barbell,none,,n,llm,0.00
+5a99a0a0-a86d-48ae-968c-bf6b26ec88ed,Smith Machine Behind the Back Shrug,machine,none,,n,llm,0.00
+b32540cf-1359-4fba-bba0-c6a858129f42,Smith Machine Bench Press,machine,workout-guide,smith-machine-bench-press,y,exact,1.00
+a656e241-b2b9-46c7-b21c-e3f01b0408f0,Smith Machine Bent Over Row,machine,none,,n,llm,0.00
+98781a77-73f0-4aeb-9fea-976e84784964,Smith Machine Calf Raise,machine,everkinetic,everkinetic-smith-machine-reverse-calf-raises,n,fuzzy,0.83
+0845b161-6d8a-4f70-a39f-374555310d23,Smith Machine Close-Grip Bench Press,machine,workout-guide,smith-machine-bench-press,y,fuzzy,0.74
+5c30d506-0764-468d-8581-f136c89afbdc,Smith Machine Decline Press,machine,workout-guide,smith-machine-bench-press,y,fuzzy,0.72
+74d6d37f-ec48-4b67-9d3b-031a4b7ca03f,Smith Machine Hang Power Clean,machine,none,,n,llm,0.00
+8c124f44-84c4-4bde-a9bc-ed5ee72b3509,Smith Machine Hip Raise,machine,workout-guide,smith-machine-hip-thrust,n,fuzzy,0.73
+e1bddc1a-8c64-49ad-974f-475526b582cc,Smith Machine Incline Bench Press,machine,workout-guide,smith-machine-bench-press,y,fuzzy,0.83
+c672a707-e708-4a97-a477-007434f2517c,Smith Machine Leg Press,machine,workout-guide,smith-machine-bench-press,y,fuzzy,0.74
+46876afb-28d8-421e-a91c-c64fda69ed19,Smith Machine One-Arm Upright Row,machine,everkinetic,everkinetic-smith-machine-upright-row,y,fuzzy,0.76
+6b48a0cd-2da6-46f5-8d29-e3bf94541f6c,Smith Machine Overhead Shoulder Press,machine,workout-guide,machine-shoulder-press,y,fuzzy,0.68
+e343e271-8224-4ddc-b8c3-b6a56caadc91,Smith Machine Pistol Squat,machine,workout-guide,smith-machine-squat,y,fuzzy,0.80
+8bf4e0a5-a206-40af-a158-5ab18eafe8ce,Smith Machine Reverse Calf Raises,machine,workout-guide,smith-machine-reverse-lunge,n,fuzzy,0.66
+d73fdca6-fe33-4fe8-bceb-94e275ef922c,Smith Machine Squat,machine,workout-guide,smith-machine-squat,y,exact,1.00
+ab8de37a-7ea0-499e-88d2-31ed0d4e0d42,Smith Machine Stiff-Legged Deadlift,machine,none,,n,llm,0.00
+444fca91-3f93-433d-9407-a08b27f3b4d1,Smith Machine Upright Row,machine,everkinetic,everkinetic-smith-machine-upright-row,y,exact,1.00
+3c0e073d-df59-45bc-bf91-2214d4791bc1,Smith Single-Leg Split Squat,machine,none,,n,llm,0.00
+b5023bd6-f3e4-407a-82be-a46e61813984,Snatch,barbell,none,,n,llm,0.00
+abc549db-1609-430c-8079-369a4cf03850,Snatch Balance,barbell,none,,n,llm,0.00
+1ce63c2a-e5e3-4338-b8fd-7a8f4cfb9f83,Snatch Deadlift,barbell,none,,n,llm,0.00
+d4308a39-c641-443d-bd50-ecfe77b39b78,Snatch from Blocks,barbell,none,,n,llm,0.00
+47b223d8-a651-4ed8-80a9-12fd3b106f1b,Snatch Pull,barbell,none,,n,llm,0.00
+8e4d0002-e514-42d5-a021-77e6a1b8dcf2,Snatch Shrug,barbell,none,,n,llm,0.00
+9e355e19-138d-45f1-a7e4-e4439dc8b5ba,Speed Band Overhead Triceps,bands,none,,n,llm,0.00
+209e4723-beff-4544-973a-866685fdd471,Speed Box Squat,barbell,none,,n,llm,0.00
+e481d6da-6e30-4dff-91c6-819f73d9d173,Speed Squats,barbell,none,,n,llm,0.00
+ff95ded8-364f-44e7-88ab-61e505f5d2e7,Spell Caster,dumbbell,none,,n,llm,0.00
+b8ccff35-7145-4bc7-9626-21e7e28c67cf,Spider Crawl,bodyweight,workout-guide,bear-crawl,y,llm,0.00
+b8265e02-25ba-4431-a593-f3e8227c633c,Spider Curl,barbell,workout-guide,spider-curl,n,exact,1.00
+a66b06b2-95f4-4a02-9683-03819c8a0053,Spinal Stretch,,none,,n,llm,0.00
+5c2f1e5f-339d-49c2-a6ca-1ce595dfa6f2,Split Clean,barbell,none,,n,llm,0.00
+eadc38dd-187e-4fd0-81f1-281a88f90469,Split Jerk,barbell,none,,n,llm,0.00
+ac48e87f-e766-46f3-8dc8-493b87562d54,Split Jump,bodyweight,none,,n,llm,0.00
+4497a58f-c4b7-4104-a75f-82a01d2dd9d6,Split Snatch,barbell,none,,n,llm,0.00
+d95c611a-6a8b-4203-9841-48634d0d70b0,Split Squat with Dumbbells,dumbbell,everkinetic,everkinetic-pile-squat-with-dumbbell,n,fuzzy,0.74
+a8d0b723-f75a-44cf-bd28-82210ec16c22,Sprints,bodyweight,workout-guide,running,y,llm,0.00
+ce6ac19b-9ab0-48d0-bf28-37072c448be9,Squat Jerk,barbell,none,,n,llm,0.00
+f19f4bbf-5387-4f91-b9fe-7147100dbabc,Squat with Bands,barbell,everkinetic,everkinetic-squats-with-exercise-bands,y,fuzzy,0.67
+bc7d6cd2-f741-4eb2-91e9-fd45dbad494a,Squat with Chains,barbell,none,,n,llm,0.00
+75048984-2d30-4c0a-9ae4-6a24464e5b91,Squat with Plate Movers,barbell,none,,n,llm,0.00
+d1b27b5e-f62a-4a26-9b92-6d09132a5c9f,Squats - With Bands,bands,everkinetic,everkinetic-squats-with-exercise-bands,y,fuzzy,0.67
+c1379eff-e5e5-49d1-9091-76b53fe6fbe8,Stairmaster,machine,workout-guide,stair-climber,y,llm,0.00
+c6c12bef-07de-48c4-b386-f41799640133,Standing Alternating Dumbbell Press,dumbbell,workout-guide,standing-dumbbell-press,y,fuzzy,0.78
+15bd2fca-f69b-4608-afd4-fe071e57a3c1,Standing Barbell Calf Raise,barbell,workout-guide,standing-calf-raise,y,fuzzy,0.69
+06242158-d85a-4741-83f4-dbe50ea289b6,Standing Barbell Press Behind Neck,barbell,none,,n,llm,0.00
+8832ab72-8ca6-47ed-a463-623fbde830ef,Standing Bent-Over One-Arm Dumbbell Triceps Extension,dumbbell,everkinetic,everkinetic-bent-over-one-arm-triceps-extension-with-dumbbell,y,fuzzy,0.73
+92ffc33d-54d1-4a2c-918d-1e4847543ece,Standing Bent-Over Two-Arm Dumbbell Triceps Extension,dumbbell,everkinetic,everkinetic-bent-over-two-arm-triceps-extension-with-dumbbell,y,fuzzy,0.73
+96f7cd48-5950-4094-bf21-ed0526e3320e,Standing Biceps Cable Curl,cable,everkinetic,everkinetic-standing-biceps-curl-with-cable,n,fuzzy,0.81
+aab1867d-3cc3-4f85-99be-425d1401a7c0,Standing Biceps Stretch,,none,,n,llm,0.00
+6806debf-db15-4521-8bd4-605aa4d48b68,Standing Bradford Press,barbell,none,,n,llm,0.00
+94de89fd-39d6-4b49-817b-cc3dd8c418c7,Standing Cable Chest Press,cable,workout-guide,cable-fly,y,llm,0.00
+7586bbd8-e0af-46c7-ba43-d92730986781,Standing Cable Lift,cable,none,,n,llm,0.00
+3a32c279-3a3b-4c7d-8df8-ffcd0fdb86da,Standing Cable Wood Chop,cable,workout-guide,cable-woodchop,y,llm,0.00
+f628e7ad-0156-4411-a020-ed960fdf0b1b,Standing Calf Raises,machine,workout-guide,standing-calf-raise,y,exact,1.00
+ab28c200-1c3c-4d1f-8987-90de89107214,Standing Concentration Curl,dumbbell,workout-guide,bicep-curl,y,llm,0.00
+52609bdf-8a0d-418e-be75-4f3db77825b4,Standing Dumbbell Calf Raise,dumbbell,workout-guide,standing-calf-raise,y,fuzzy,0.68
+13bc1a5e-39d0-4a1a-a9f6-1ecb3a89d539,Standing Dumbbell Press,dumbbell,workout-guide,standing-dumbbell-press,y,exact,1.00
+684f351b-cfe5-4498-87f0-aebc7cca6fa6,Standing Dumbbell Reverse Curl,dumbbell,workout-guide,reverse-curl,y,llm,0.00
+d3985e0a-b9d8-4b07-bf4d-3003138dcc7c,Standing Dumbbell Straight-Arm Front Delt Raise Above Head,dumbbell,none,,n,llm,0.00
+0b988962-9b8f-4e5e-ab88-1812e517fc46,Standing Dumbbell Triceps Extension,dumbbell,workout-guide,dumbbell-overhead-tricep-extension,y,fuzzy,0.67
+a535dd13-651b-4734-a148-ac8a5e0a8350,Standing Dumbbell Upright Row,dumbbell,everkinetic,everkinetic-dumbbell-upright-rows,n,fuzzy,0.79
+44a350ed-d564-4edd-9de7-ded4e5ab9661,Standing Elevated Quad Stretch,,workout-guide,standing-quad-stretch,y,fuzzy,0.69
+186bf395-f96c-44ae-b8d8-9e1f4005e6dc,Standing Front Barbell Raise Over Head,barbell,none,,n,llm,0.00
+800bc579-221b-4755-b11e-c88dc3ad96c3,Standing Gastrocnemius Calf Stretch,,none,,n,llm,0.00
+811e71ad-ddf8-4bd4-8c73-b5ae0ea444ce,Standing Hamstring and Calf Stretch,,none,,n,llm,0.00
+d848c886-d851-4858-b978-9fb51249aa83,Standing Hip Circles,bodyweight,none,,n,llm,0.00
+adc22ebf-6004-4346-976a-c5d600dbbeea,Standing Hip Flexors,bodyweight,none,,n,llm,0.00
+50508778-08bf-4e13-8e26-4c3a0552007f,Standing Inner-Biceps Curl,dumbbell,everkinetic,everkinetic-standing-inner-biceps-curl-with-dumbbell,n,fuzzy,0.73
+93d0a224-f774-463b-b2fb-d22e831e9b02,Standing Lateral Stretch,bodyweight,none,,n,llm,0.00
+7e090827-fce1-43b9-b69e-38a51e64d022,Standing Leg Curl,machine,everkinetic,everkinetic-standing-leg-curls,n,exact,1.00
+622c7819-02b4-4734-90ef-c33a1deb9d71,Standing Long Jump,bodyweight,none,,n,llm,0.00
+633dae26-381f-4ab0-a6ea-af9b8405d9ec,Standing Low-Pulley Deltoid Raise,cable,none,,n,llm,0.00
+caa13d63-0685-4c24-bca5-51d46ebc1959,Standing Low-Pulley One-Arm Triceps Extension,cable,everkinetic,everkinetic-one-arm-low-pulley-triceps-extension-with-cable,n,fuzzy,0.67
+658252d2-f96b-4943-8780-c7229b9990df,Standing Military Press,barbell,workout-guide,overhead-press,y,llm,0.00
+043758cb-7bca-4ab6-814a-642eb7d73413,Standing Olympic Plate Hand Squeeze,,none,,n,llm,0.00
+0a1cb1b3-5f8b-4447-aa41-b1bca1c1872f,Standing One-Arm Cable Curl,cable,everkinetic,everkinetic-standing-one-arm-biceps-curl-with-cable,n,fuzzy,0.74
+6b86624f-c3ae-47cc-af41-43c3266ec07b,Standing One-Arm Dumbbell Curl Over Incline Bench,dumbbell,everkinetic,everkinetic-standing-one-arm-curl-over-incline-bench-with-dumbbell,n,fuzzy,0.84
+12382988-f105-455b-a711-e341119dea86,Standing One-Arm Dumbbell Triceps Extension,dumbbell,workout-guide,single-arm-dumbbell-tricep-extension,y,fuzzy,0.72
+32d79368-26b6-4a9d-831b-7ab5bbe80ab8,Standing Overhead Barbell Triceps Extension,barbell,everkinetic,everkinetic-standing-overhead-triceps-extension-with-barbell,n,fuzzy,0.80
+6172bcf8-3f33-4497-bce7-1c07bb471e44,Standing Palm-In One-Arm Dumbbell Press,dumbbell,workout-guide,overhead-press,y,llm,0.00
+f697f333-78d7-44d7-8f08-27183c3924b1,Standing Palms-In Dumbbell Press,dumbbell,workout-guide,standing-dumbbell-press,y,fuzzy,0.71
+fec31afc-0eb3-44fd-a4b4-16b7ef8d77e9,Standing Palms-Up Barbell Behind The Back Wrist Curl,barbell,none,,n,llm,0.00
+037264be-93bd-4dc3-a798-3b8e1abc0d0b,Standing Pelvic Tilt,bodyweight,none,,n,llm,0.00
+479809e8-526f-45ad-b7e5-4d0c7532d1a7,Standing Rope Crunch,cable,workout-guide,rope-tricep-pushdown,y,llm,0.00
+d0d4a576-d472-4c25-ba33-92bd5551af78,Standing Soleus And Achilles Stretch,bodyweight,none,,n,llm,0.00
+0fff58f7-0919-4c88-b43f-f2add4f161d0,Standing Toe Touches,bodyweight,workout-guide,toe-touch,y,llm,0.00
+4da12f36-325b-44aa-83ff-a1a1b70cf9b4,Standing Towel Triceps Extension,bodyweight,everkinetic,everkinetic-standing-triceps-extension-with-towel,n,fuzzy,0.67
+ea793c54-50b2-42e5-818e-8d8b939fc405,Standing Two-Arm Overhead Throw,,none,,n,llm,0.00
+b76dd95d-9d43-48bb-9d71-b582257b3e25,Star Jump,bodyweight,none,,n,llm,0.00
+5b61b718-072f-42db-8029-06a54b60a475,Step Mill,machine,workout-guide,stair-climber,y,llm,0.00
+ab18875a-c2ed-4ce0-a5dd-20051e5c6263,Step-up with Knee Raise,bodyweight,none,,n,llm,0.00
+96afd855-93bc-4756-bf59-2bef194bfb48,Stiff Leg Barbell Good Morning,barbell,everkinetic,everkinetic-barbell-good-mornings,n,fuzzy,0.70
+4a20a278-5076-44ce-a8d2-28fd6604cc04,Stiff-Legged Barbell Deadlift,barbell,workout-guide,romanian-deadlift,y,llm,0.00
+041ecfca-9dee-4ada-a9e8-a3fa1e8c955e,Stiff-Legged Dumbbell Deadlift,dumbbell,workout-guide,dumbbell-romanian-deadlift,n,llm,0.00
+e09c2921-c0a5-4e44-99b8-024dc8c686ba,Stomach Vacuum,bodyweight,none,,n,llm,0.00
+ee7dd7b5-d4c0-47b3-a96c-4f7c3ccf99b5,Straight Bar Bench Mid Rows,barbell,none,,n,llm,0.00
+8f3f542f-2267-4bf8-b7e8-3959fca0ddf8,Straight Raises on Incline Bench,barbell,none,,n,llm,0.00
+74bfe2c3-b797-426a-9b8e-593e6baaa8a6,Straight-Arm Dumbbell Pullover,dumbbell,everkinetic,everkinetic-straight-arm-dumbbell-pullover,n,exact,1.00
+a35b9823-32fa-409b-9bd7-26fe89bf7332,Straight-Arm Pulldown,cable,workout-guide,straight-arm-pulldown,y,exact,1.00
+5d9a9c8d-3387-435a-8026-c82e24bfadb4,Stride Jump Crossover,,none,,n,llm,0.00
+9ead3004-90e3-4a20-b29d-4c04686f4664,Sumo Deadlift,barbell,workout-guide,sumo-deadlift,n,exact,1.00
+95bfd137-7a81-41a9-9730-4c73043279c1,Sumo Deadlift with Bands,barbell,none,,n,llm,0.00
+e7dc7e59-87e0-4e75-826e-0fd8dafb302a,Sumo Deadlift with Chains,barbell,none,,n,llm,0.00
+0e95f54b-a95c-4cf8-ae5a-07d61a2cdc83,Superman,bodyweight,workout-guide,superman,n,exact,1.00
+b2788f58-b41b-4dee-8211-ed8df8b8821a,Supine Chest Throw,,none,,n,llm,0.00
+da30fe3a-16ae-40d3-92b1-e5ecf1a49cc3,Supine One-Arm Overhead Throw,,none,,n,llm,0.00
+299f7201-3bd9-4ecd-9191-2724c63b9f8e,Supine Two-Arm Overhead Throw,,none,,n,llm,0.00
+a0a2f469-9709-4cfc-8ec5-81e1a7b7162f,Suspended Fallout,,none,,n,llm,0.00
+48aa227a-6c8e-45ac-b59b-d22d746236a1,Suspended Push-Up,,none,,n,llm,0.00
+6d614ed7-9c74-4334-bc06-45a560843371,Suspended Reverse Crunch,,none,,n,llm,0.00
+fbb37038-5a26-406a-983c-46fd4b9efe31,Suspended Row,,none,,n,llm,0.00
+d8cd5aa2-2933-45a5-8cfc-e4c8b312b36e,Suspended Split Squat,,none,,n,llm,0.00
+1e344e12-1da2-4eba-8ce4-53b1e4f23205,Svend Press,,none,,n,llm,0.00
+5f4bb7ee-aa21-429e-8dd3-9870d11cf04f,"Swimming, Backstroke",,none,,n,llm,0.00
+5f3f98b4-6a89-4099-ba84-f80921a8265e,"Swimming, Breaststroke",,none,,n,llm,0.00
+a1233b23-8191-4323-821f-40bde146fd15,"Swimming, Butterfly",,none,,n,llm,0.00
+43c7fd7d-c142-490e-9533-835ef5fd27bd,"Swimming, Freestyle",,workout-guide,swimming,n,llm,0.00
+5c76e591-c910-4011-b042-0773b46ab571,T-Bar Row with Handle,barbell,none,,n,llm,0.00
+3d786700-ae8f-4e10-aac0-0b2a93431093,Tate Press,dumbbell,everkinetic,everkinetic-tate-press,n,exact,1.00
+06c709ef-9486-428a-9940-3e733a486277,The Straddle,bodyweight,none,,n,llm,0.00
+701c23b7-d960-4763-a765-86cfacbfc102,Thigh Abductor,machine,everkinetic,everkinetic-thigh-abductor,n,exact,1.00
+2a16fa6e-6e16-4541-9f5b-13bc7b014665,Thigh Adductor,machine,everkinetic,everkinetic-thigh-adductor,n,exact,1.00
+cb25aa44-3326-4dac-852a-81287cfb9aa9,Toe Touchers,bodyweight,workout-guide,toe-touch,y,llm,0.00
+a8f5bef1-a8da-49e5-bfc2-561e2cbbaa0a,Torso Rotation,,none,,n,llm,0.00
+fe17777a-8f51-4d7b-b359-e72e6948fb31,Trail Running/Walking,bodyweight,none,,n,llm,0.00
+0d94c9a7-ee97-4a32-a507-7dba234effff,Trap Bar Deadlift,,workout-guide,trap-bar-deadlift,n,exact,1.00
+9e7d9b60-afe6-4b7c-8dbb-d72f997376d6,Tricep Dumbbell Kickback,dumbbell,everkinetic,everkinetic-triceps-kickback-with-dumbbell,n,fuzzy,0.71
+961c1494-21b7-481e-a198-7d206c30cba3,Tricep Side Stretch,bodyweight,workout-guide,cross-body-shoulder-stretch,y,llm,0.00
+52e73740-0f1e-4871-8f28-8817dcc48eb5,Triceps Overhead Extension with Rope,cable,workout-guide,overhead-tricep-extension,y,llm,0.00
+f2c77f96-5579-409f-83fe-70701a98fc32,Triceps Pushdown,cable,workout-guide,tricep-pushdown,n,exact,1.00
+31d2198b-ef3b-476e-9e63-538907c5b739,Triceps Pushdown - Rope Attachment,cable,workout-guide,rope-tricep-pushdown,y,llm,0.00
+d0c6137e-65f6-4a0e-8361-df1d9b51e881,Triceps Pushdown - V-Bar Attachment,cable,workout-guide,rope-tricep-pushdown,y,llm,0.00
+4f6e7278-2623-42b3-8526-8f49bb7474c8,Triceps Stretch,bodyweight,workout-guide,cross-body-shoulder-stretch,y,llm,0.00
+88eb2083-420a-4b16-8b6c-afb41d1ac819,Tuck Crunch,bodyweight,none,,n,llm,0.00
+27525797-8bb0-482f-a0fb-d133cc0249e6,Two-Arm Dumbbell Preacher Curl,dumbbell,everkinetic,everkinetic-two-arm-preacher-curl-with-dumbbell,n,fuzzy,0.76
+60f87e5c-6044-4399-a562-e0d8b3acbdeb,Two-Arm Kettlebell Clean,kettlebell,none,,n,llm,0.00
+817fbfa0-981a-4c3e-8240-b7d9b79c26b9,Two-Arm Kettlebell Jerk,kettlebell,none,,n,llm,0.00
+30a1af99-b716-4de7-bcfe-05be0a0b33a6,Two-Arm Kettlebell Military Press,kettlebell,none,,n,llm,0.00
+44bca064-5978-4abf-a6a3-89f4d58d7800,Two-Arm Kettlebell Row,kettlebell,none,,n,llm,0.00
+40130fae-9e7a-4f1f-bfc2-f78699cc65e7,Underhand Cable Pulldowns,cable,workout-guide,lat-pulldown,y,llm,0.00
+d6fa1e6f-b5d8-425b-85aa-e3cf813fb469,Upper Back Stretch,bodyweight,workout-guide,cross-body-shoulder-stretch,y,llm,0.00
+809599b9-2b79-4628-ba61-980484530127,Upper Back-Leg Grab,bodyweight,none,,n,llm,0.00
+ad125ebc-004c-4ba6-b3de-5053380516be,Upright Barbell Row,barbell,workout-guide,barbell-row,y,fuzzy,0.71
+7f7dff3d-1ae7-4af0-a461-6f5fb3ec3397,Upright Cable Row,cable,everkinetic,everkinetic-upright-cable-row,n,exact,1.00
+a6766c7c-9e1a-43ee-a5c2-bc2a2a20709e,Upright Row - With Bands,bands,workout-guide,upright-row,n,llm,0.00
+8697f77f-48dc-4450-b87d-69deaae2006c,Upward Stretch,bodyweight,none,,n,llm,0.00
+0ceaa962-57c4-4746-a870-6cac6dab257e,V-Bar Pulldown,cable,workout-guide,lat-pulldown,y,llm,0.00
+162adade-086c-470a-927c-d778c459f456,V-Bar Pullup,bodyweight,workout-guide,pull-up,y,llm,0.00
+21ecd42d-2e8a-46de-9614-7565f680343e,Vertical Swing,dumbbell,none,,n,llm,0.00
+b02e6689-9997-484e-b0c6-d7f34c52c931,"Walking, Outdoor",bodyweight,workout-guide,walking,y,llm,0.00
+696811d6-0f7b-42af-be1b-ac449b22e9ff,"Walking, Treadmill",machine,workout-guide,walking,y,llm,0.00
+2c9350ba-9664-47e5-9369-e07f4509c02f,Weighted Ball Hyperextension,,none,,n,llm,0.00
+ab5f1989-a83a-47fb-8475-faf16b6e3ecd,Weighted Ball Side Bend,,everkinetic,everkinetic-weighted-ball-side-bend,n,exact,1.00
+450fc756-ea70-4e90-ac50-1e4ec7df4cdc,Weighted Bench Dip,,none,,n,llm,0.00
+216d018d-03e5-4344-b29f-b2a3ad7a6c82,Weighted Crunches,,workout-guide,weighted-crunch,n,exact,1.00
+45006a2b-7b3f-4c64-9d9e-cc8c8adb5fad,Weighted Jump Squat,barbell,none,,n,llm,0.00
+689e652b-d97a-41ec-9786-b79a58f3d1fc,Weighted Pull Ups,,none,,n,llm,0.00
+480bbc40-20e6-47a4-a572-f7151efc691c,Weighted Sissy Squat,barbell,none,,n,llm,0.00
+ac1f62b6-47e4-46ed-99fa-a9ccffb5fe85,Weighted Sit-Ups - With Bands,,none,,n,llm,0.00
+fddeafe2-4817-4541-99da-c47f8d1adc49,Weighted Squat,,none,,n,llm,0.00
+d77dbb6e-a57d-4f9c-a343-c88eba583fb7,Wide Stance Barbell Squat,barbell,everkinetic,everkinetic-wide-stance-squat-with-barbell,n,fuzzy,0.76
+2d9f3116-5543-467c-bc64-960381fccbb0,Wide Stance Stiff Legs,barbell,none,,n,llm,0.00
+b5f4fc95-71ee-4638-b5f2-d66f3b802f36,Wide-Grip Barbell Bench Press,barbell,everkinetic,everkinetic-close-grip-barbell-bench-press,n,fuzzy,0.78
+6dedca9e-3e61-4fba-93b3-0bb0ffccc34a,Wide-Grip Decline Barbell Bench Press,barbell,everkinetic,everkinetic-wide-grip-decline-bench-press,n,fuzzy,0.75
+bb9366bd-5d42-4817-b499-6f92146dd648,Wide-Grip Decline Barbell Pullover,barbell,everkinetic,everkinetic-wide-grip-decline-barbell-pullover,n,exact,1.00
+dfebaf6a-fff0-448d-99bc-d6b00f6f1269,Wide-Grip Lat Pulldown,cable,workout-guide,wide-grip-lat-pulldown,y,exact,1.00
+fa404ca6-e50e-45c3-9d4e-b933c2470270,Wide-Grip Pulldown Behind The Neck,cable,workout-guide,wide-grip-lat-pulldown,y,llm,0.00
+90d06ed1-9cb0-460d-87a5-48890df8c9fb,Wide-Grip Rear Pull-Up,bodyweight,none,,n,llm,0.00
+cfd53bd7-5deb-443e-a061-312466629b9a,Wide-Grip Standing Barbell Curl,barbell,everkinetic,everkinetic-wide-grip-standing-biceps-curl-with-barbell,n,fuzzy,0.74
+2dacea76-4b16-47dc-b415-8c0971cab430,Windmills,bodyweight,none,,n,llm,0.00
+ea8a5d4d-1187-4fd6-b81d-8a4f8e5ede6c,World's Greatest Stretch,bodyweight,workout-guide,worlds-greatest-stretch,n,fuzzy,0.74
+fac34059-19d3-498c-9661-5fa63d0a3b9a,Wrist Circles,bodyweight,workout-guide,arm-circles,y,llm,0.00
+ef4f7602-f0b1-4b77-a9f9-2a27f2dc697e,Wrist Roller,,none,,n,llm,0.00
+bf35ebaf-64da-41b7-8b9d-ce0d7bd5eb6b,Wrist Rotations with Straight Bar,barbell,none,,n,llm,0.00
+eb43853a-522f-4771-857c-99dcbbd9a0b9,Zercher Squats,barbell,none,,n,llm,0.00
+81605b3f-ed1c-4b42-a826-4b941db850c1,Zottman Curl,dumbbell,workout-guide,bicep-curl,y,llm,0.00
+b254aa00-cb2c-4c4c-bd0a-bdd4749d480e,Zottman Preacher Curl,dumbbell,everkinetic,everkinetic-zottman-preacher-curl-with-dumbbells,n,fuzzy,0.68
