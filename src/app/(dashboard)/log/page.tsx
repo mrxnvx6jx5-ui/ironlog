@@ -33,6 +33,7 @@ import { applySwaps, buildStandIn, findAlternatives, isSwapId, type LibraryItem 
 import { completesRestGroup, restSecondsFor, shouldStartRest, supersetPeers } from "@/lib/workout/supersets";
 import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
+import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
 
 // Component state — not part of the shared view model.
@@ -1136,7 +1137,14 @@ function LogWorkoutInner() {
     // reached this exercise.
     const cues = ex.library?.content?.cues ?? null;
     const commonMistake = ex.library?.content?.commonMistake ?? null;
-    const video = ex.library?.videoUrl;
+    // Exercise overhaul Step 5 Option B (docs/exercise-overhaul.md): the
+    // video audit found nearly half of existing videos look wrong post-
+    // rename, so the whole video UI is behind FEATURE_VIDEOS_ENABLED
+    // (currently off) — nulling it out here, at the one place `video` is
+    // read, is what makes every conditional below (the player, the toggle,
+    // the external-link fallback) fall away together without a flag check
+    // at each one.
+    const video = FEATURE_VIDEOS_ENABLED ? ex.library?.videoUrl : null;
     const ytId = youTubeId(video);
     const playing = videoPlaying.has(ex.id);
     if (!instr && !cues && !video) {
@@ -1210,7 +1218,10 @@ function LogWorkoutInner() {
             ) : (
               <p style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: 0, whiteSpace: "pre-wrap" }}>{instr}</p>
             )}
-            {!video && <div style={{ marginTop: "var(--gap-inline)", background: "var(--color-bg-surface)", border: "1px dashed var(--color-border-strong)", borderRadius: "6px", padding: "var(--space-2) 12px", ...meta }}>NO VIDEO AVAILABLE FOR THIS EXERCISE</div>}
+            {/* Only "no video" as in "videos are on but this exercise has
+                none" — with the feature flag off, saying so would read as a
+                bug report for something that's intentionally disabled. */}
+            {FEATURE_VIDEOS_ENABLED && !video && <div style={{ marginTop: "var(--gap-inline)", background: "var(--color-bg-surface)", border: "1px dashed var(--color-border-strong)", borderRadius: "6px", padding: "var(--space-2) 12px", ...meta }}>NO VIDEO AVAILABLE FOR THIS EXERCISE</div>}
           </div>
         )}
       </div>
