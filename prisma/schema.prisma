@@ -42,7 +42,18 @@ model UserPreferences {
   trainingQualities  String[] @default([]) // mobility | flexibility | endurance | power | balance | conditioning
   improvementFocus   String? // free-text: what the user most wants to improve
   preferredExercises String?
+  /// Superseded by avoidedExerciseIds — kept, unused, so no athlete's
+  /// existing answer is silently dropped. Don't write to this going forward.
   avoidedExercises   String?
+  /// Closed-vocabulary pick list of LibraryExercise ids to exclude from
+  /// generation entirely (not just asked to avoid — removed from the
+  /// catalogue the model sees, same enforcement as the catalogue itself).
+  avoidedExerciseIds String[] @default([])
+  /// Movement patterns (squat | hinge | horizontal_push | vertical_push |
+  /// horizontal_pull | vertical_pull) the athlete wants anchored as this
+  /// block's key lifts. Optional and athlete-chosen — no default pattern
+  /// set is forced when empty; see COACHING_METHODOLOGY's "KEY LIFTS".
+  coreLifts          String[] @default([])
   repRangeStyle      String? // low | moderate | high | mixed
 
   // Health, injuries & constraints

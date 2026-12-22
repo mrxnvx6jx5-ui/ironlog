@@ -36,7 +36,7 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, request, par
       .eq("isActive", true),
     db
       .from("UserPreferences")
-      .select("focusMuscleGroups, avoidedExercises")
+      .select("focusMuscleGroups, avoidedExercises, avoidedExerciseIds")
       .eq("userId", userId)
       .maybeSingle(),
   ]);
@@ -48,13 +48,17 @@ export const GET = authedRoute<{ id: string }>(async ({ userId, db, request, par
   const library = (libraryRes.data ?? []) as unknown as LibraryItem[];
   const prefs = (prefsRes.data ?? null) as {
     focusMuscleGroups?: string[] | null;
+    // avoidedExercises: superseded free text, still read so an athlete who
+    // hasn't re-picked in the new ExercisePicker doesn't silently lose it.
     avoidedExercises?: string | null;
+    avoidedExerciseIds?: string[] | null;
   } | null;
 
   const outcome = readSessionOutcome({ exercises });
   const suggestions = suggestExtras(outcome, library, {
     focusMuscleGroups: prefs?.focusMuscleGroups ?? [],
     avoid: prefs?.avoidedExercises ?? null,
+    avoidIds: prefs?.avoidedExerciseIds ?? [],
     limit,
   });
 

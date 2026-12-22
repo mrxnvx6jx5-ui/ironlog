@@ -12,18 +12,26 @@ export type Payload = {
   email: string | null;
   hasPreferences: boolean;
   resolved: Record<string, unknown>;
-  overrides: Record<string, string | null>;
+  overrides: Record<string, string | string[] | null>;
   blocks: Array<{ id: string; name: string; isActive: boolean; weeks: WeekFocus[] }>;
 };
 
 const OVERRIDE_LABELS: Array<[keyof Payload["overrides"] & string, string, boolean]> = [
   ["injuries", "Current injuries", true],
   ["healthConditions", "Health conditions", true],
-  ["avoidedExercises", "Avoided exercises", true],
+  // Superseded by avoidedExerciseNames below — kept visible so a pre-picker
+  // free-text answer doesn't just disappear from this screen.
+  ["avoidedExercises", "Avoided exercises (free text, legacy)", true],
+  ["avoidedExerciseNames", "Avoided exercises", true],
   ["pastInjuries", "Past injuries", false],
   ["preferredExercises", "Standing brief / preferred", false],
   ["constraints", "Other constraints", false],
 ];
+
+function hasValue(v: string | string[] | null | undefined): boolean {
+  if (Array.isArray(v)) return v.length > 0;
+  return !!v?.trim();
+}
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
@@ -53,7 +61,7 @@ export default function AthleteCoaching({
   const router = useRouter();
 
   const r = data?.resolved ?? {};
-  const activeOverrides = OVERRIDE_LABELS.filter(([k]) => data?.overrides?.[k]?.trim());
+  const activeOverrides = OVERRIDE_LABELS.filter(([k]) => hasValue(data?.overrides?.[k]));
 
   return (
     <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
@@ -102,7 +110,7 @@ export default function AthleteCoaching({
                   <span style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-text-primary)" }}>{label}</span>
                   {absolute && <Tag tone="sunburn" size="sm">Absolute</Tag>}
                 </div>
-                <p style={{ ...muted, margin: "var(--space-1) 0 0" }}>{data.overrides[key]}</p>
+                <p style={{ ...muted, margin: "var(--space-1) 0 0" }}>{show(data.overrides[key])}</p>
               </Card>
             ))
           )}
@@ -126,6 +134,7 @@ export default function AthleteCoaching({
                 ["Equipment", r.equipment], ["Home equipment", r.homeEquipment],
                 ["Rep range style", r.repRangeStyle], ["Focus muscles", r.focusMuscleGroups],
                 ["Qualities", r.trainingQualities], ["Bodyweight", r.bodyweightKg ? `${r.bodyweightKg}kg` : null],
+                ["Core lifts", r.coreLifts],
               ].map(([label, value]) => (
                 <div key={String(label)} style={{ display: "contents" }}>
                   <span style={eyebrow}>{String(label).toUpperCase()}</span>

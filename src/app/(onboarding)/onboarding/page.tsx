@@ -6,6 +6,7 @@ import { LABELS } from "@/lib/onboarding/schema";
 import { Button, Card } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { FIELD_GROUPS } from "@/components/app/PreferenceFields";
+import { useLibrary } from "@/lib/useLibrary";
 import { sectionEyebrow as eyebrow } from "@/components/ds/text";
 import {
   EMPTY_FORM,
@@ -115,8 +116,11 @@ export default function OnboardingPage() {
 
 /** Final step: everything captured, in one readable list. */
 function Review({ form }: { form: PreferencesForm }) {
+  const library = useLibrary();
+  const nameById = new Map((library ?? []).map((l) => [l.id, l.name]));
   const label = (v: string) => LABELS[v] ?? v;
   const list = (vs: string[]) => vs.map(label).join(", ") || "—";
+  const listNames = (ids: string[]) => ids.map((id) => nameById.get(id) ?? id).join(", ") || "—";
 
   const rows: [string, string][] = [
     ["Goal", label(form.primaryGoal)],
@@ -129,8 +133,9 @@ function Review({ form }: { form: PreferencesForm }) {
     ["Qualities", list(form.trainingQualities)],
     ["Improve", form.improvementFocus || "—"],
     ["Rep range", form.repRangeStyle ? label(form.repRangeStyle) : "—"],
+    ["Core lifts", list(form.coreLifts)],
     ["Loves", form.preferredExercises || "—"],
-    ["Avoids", form.avoidedExercises || "—"],
+    ["Avoids", listNames(form.avoidedExerciseIds)],
     ["Current injuries", form.injuries || "—"],
     ["Past injuries", form.pastInjuries || "—"],
     ["Health conditions", form.healthConditions || "—"],

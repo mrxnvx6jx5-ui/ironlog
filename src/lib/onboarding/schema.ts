@@ -22,6 +22,18 @@ export const TRAINING_QUALITIES = [
   "balance",
   "conditioning",
 ] as const;
+// The compound-lift movement patterns an athlete can ask the AI Coach to
+// anchor a block on (UserPreferences.coreLifts). Optional and athlete-chosen
+// — there is no default set forced when this is empty; see
+// src/lib/coaching/methodology.ts's "KEY LIFTS" section.
+export const CORE_LIFT_PATTERNS = [
+  "squat",
+  "hinge",
+  "horizontal_push",
+  "vertical_push",
+  "horizontal_pull",
+  "vertical_pull",
+] as const;
 // Common home-gym equipment, offered when equipment === "home".
 export const HOME_EQUIPMENT = [
   "dumbbells",
@@ -82,6 +94,12 @@ export const LABELS: Record<string, string> = {
   medicine_ball: "Medicine ball",
   jump_rope: "Jump rope",
   foam_roller: "Foam roller",
+  squat: "Squat",
+  hinge: "Hinge (deadlift)",
+  horizontal_push: "Horizontal push (bench press)",
+  vertical_push: "Vertical push (overhead press)",
+  horizontal_pull: "Horizontal pull (row)",
+  vertical_pull: "Vertical pull (pull-up / chin-up)",
 };
 
 /** Validation for the sign-up wizard / preferences upsert. */
@@ -99,7 +117,10 @@ export const preferencesSchema = z.object({
   trainingQualities: z.array(z.enum(TRAINING_QUALITIES)).max(TRAINING_QUALITIES.length).default([]),
   improvementFocus: z.string().max(2000).optional().nullable(),
   preferredExercises: z.string().max(2000).optional().nullable(),
-  avoidedExercises: z.string().max(2000).optional().nullable(),
+  // Closed-vocabulary pick list (LibraryExercise ids) — superseded
+  // "avoidedExercises" free text, which the write path no longer accepts.
+  avoidedExerciseIds: z.array(z.string()).default([]),
+  coreLifts: z.array(z.enum(CORE_LIFT_PATTERNS)).max(CORE_LIFT_PATTERNS.length).default([]),
   repRangeStyle: z.enum(REP_RANGE_STYLES).optional().nullable(),
   // Health, injuries & constraints
   injuries: z.string().max(2000).optional().nullable(),
