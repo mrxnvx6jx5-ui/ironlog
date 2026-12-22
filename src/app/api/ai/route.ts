@@ -40,7 +40,7 @@ const HOME_EQUIPMENT_TO_LIBRARY: Record<string, string[]> = {
   cable_machine: ["cable"],
 };
 
-type PrefsLike = { equipment?: string | null; homeEquipment?: string[] | null } | null;
+type PrefsLike = { equipment?: string | null; homeEquipment?: string[] | null; avoidedExerciseIds?: string[] | null } | null;
 
 /**
  * The set of LibraryExercise.equipment values the athlete can train with, or
@@ -225,11 +225,20 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     // no equipment tag (mobility/cardio/bodyweight) are always kept. Fall back
     // to the full library if a filter would leave nothing to program with.
     const allowed = allowedEquipment(preferences as PrefsLike);
-    const filtered = allowed
+    const equipmentFiltered = allowed
       ? library.filter((e) => e.equipment == null || allowed.has(e.equipment as string))
       : library;
-    const effectiveLibrary = filtered.length > 0 ? filtered : library;
-    console.log(`[ai] library ${library.length} -> ${effectiveLibrary.length} usable (equipment=${(preferences as PrefsLike)?.equipment ?? "n/a"})`);
+    const afterEquipment = equipmentFiltered.length > 0 ? equipmentFiltered : library;
+
+    // Closed-vocabulary enforcement for "avoid" (UserPreferences.avoidedExerciseIds,
+    // set via the ExercisePicker in preferences): removed from the catalogue
+    // outright, same mechanism as equipment filtering above, rather than asked
+    // of the model as an instruction it has to remember and honour. A bad
+    // choice here simply isn't a choice the model has access to.
+    const avoidedIds = new Set((preferences as PrefsLike)?.avoidedExerciseIds ?? []);
+    const avoidFiltered = avoidedIds.size > 0 ? afterEquipment.filter((e) => !avoidedIds.has(e.id as string)) : afterEquipment;
+    const effectiveLibrary = avoidFiltered.length > 0 ? avoidFiltered : afterEquipment;
+    console.log(`[ai] library ${library.length} -> ${effectiveLibrary.length} usable (equipment=${(preferences as PrefsLike)?.equipment ?? "n/a"}, avoided=${avoidedIds.size})`);
 
     const libraryById = new Map(effectiveLibrary.map((e) => [e.id as string, e]));
     const validIds = new Set(libraryById.keys());
@@ -261,7 +270,13 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
         trainingQualities: preferences.trainingQualities,
         improvementFocus: preferences.improvementFocus,
         preferredExercises: preferences.preferredExercises,
-        avoidedExercises: preferences.avoidedExercises,
+        // avoidedExerciseIds is NOT sent — those rows are already excluded
+        // from the LIBRARY catalogue above (effectiveLibrary), so the model
+        // has no way to select one rather than being asked not to.
+        // coreLifts (optional, athlete-chosen) replaces what used to be an
+        // unconditional "squat/hinge/horizontal-press/vertical-pull" default
+        // for every athlete — see COACHING_METHODOLOGY's "KEY LIFTS".
+        coreLifts: preferences.coreLifts,
         repRangeStyle: preferences.repRangeStyle,
         injuries: preferences.injuries,
         pastInjuries: preferences.pastInjuries,

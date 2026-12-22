@@ -9,11 +9,13 @@ import {
   MUSCLE_GROUPS,
   TRAINING_QUALITIES,
   HOME_EQUIPMENT,
+  CORE_LIFT_PATTERNS,
   SEXES,
   LABELS,
 } from "@/lib/onboarding/schema";
 import { toggleIn, type PreferencesForm } from "@/lib/onboarding/form";
 import { field, textarea } from "@/components/ds/text";
+import { ExercisePicker } from "@/components/app/ExercisePicker";
 
 /**
  * The training-preferences fields, defined once and rendered by both the
@@ -213,6 +215,17 @@ export function FocusFields({ form, set }: FieldGroupProps) {
           onPick={(v) => set("repRangeStyle", v === form.repRangeStyle ? "" : v)}
         />
       </Field>
+      <Field label="Core lifts to prioritise (optional)">
+        {/* Athlete-chosen, not a fixed default — the AI Coach anchors the
+            block on exactly these patterns when set, and otherwise picks
+            exercises from the general goal/focus rules with no forced
+            anchor. See src/lib/coaching/methodology.ts's "KEY LIFTS". */}
+        <MultiChoices
+          options={CORE_LIFT_PATTERNS}
+          selected={form.coreLifts}
+          onToggle={(v) => set("coreLifts", toggleIn(form.coreLifts, v))}
+        />
+      </Field>
       <Field label="Exercises you love (optional)">
         <textarea
           value={form.preferredExercises}
@@ -222,11 +235,9 @@ export function FocusFields({ form, set }: FieldGroupProps) {
         />
       </Field>
       <Field label="Exercises to avoid (optional)">
-        <textarea
-          value={form.avoidedExercises}
-          onChange={(e) => set("avoidedExercises", e.target.value)}
-          placeholder="e.g. barbell overhead press"
-          style={textarea}
+        <ExercisePicker
+          selectedIds={form.avoidedExerciseIds}
+          onChange={(ids) => set("avoidedExerciseIds", ids)}
         />
       </Field>
     </>

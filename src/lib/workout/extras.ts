@@ -330,8 +330,13 @@ export function matchesAvoid(name: string, terms: string[]): boolean {
 export type SuggestOptions = {
   /** Muscle groups the athlete has asked to prioritise (UserPreferences). */
   focusMuscleGroups?: string[];
-  /** Free-text exercises they've asked to avoid (UserPreferences). */
+  /** Superseded by avoidIds — kept so any athlete's pre-picker free-text
+   *  answer still applies until they re-pick it in the new UI. */
   avoid?: string | null;
+  /** Closed-vocabulary pick list (UserPreferences.avoidedExerciseIds) —
+   *  exact LibraryExercise ids, filtered the same way as equipment/variety
+   *  below rather than matched by name. */
+  avoidIds?: string[];
   limit?: number;
 };
 
@@ -368,9 +373,10 @@ const REPEAT_COST = 0.3;
 export function suggestExtras(
   outcome: SessionOutcome,
   library: LibraryItem[],
-  { focusMuscleGroups = [], avoid = null, limit = 8 }: SuggestOptions = {},
+  { focusMuscleGroups = [], avoid = null, avoidIds = [], limit = 8 }: SuggestOptions = {},
 ): ExtraSuggestion[] {
   const avoidTerms = parseAvoidTerms(avoid);
+  const avoidedIdSet = new Set(avoidIds);
   const trainedIds = new Set(outcome.trained.libraryExerciseIds);
   const trainedNames = new Set(outcome.trained.names);
   const equipmentInUse = new Set(outcome.equipment);
@@ -383,6 +389,7 @@ export function suggestExtras(
     if (trainedIds.has(item.id)) continue;
     if (trainedNames.has(item.name.trim().toLowerCase())) continue;
     if (matchesAvoid(item.name, avoidTerms)) continue;
+    if (avoidedIdSet.has(item.id)) continue;
     // Never a sensible bonus exercise: a fresh CNS and a coach's eye are the
     // entry price for the Olympic lifts, and by definition neither is on offer
     // at the end of a session someone is extending on a whim.

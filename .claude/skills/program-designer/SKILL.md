@@ -1,6 +1,6 @@
 ---
 name: program-designer
-description: Methodology for designing a periodised strength/hypertrophy training block as an advanced exercise physiologist — used both by the IronLog AI Coach (src/app/api/ai/route.ts) and when hand-designing programs. Covers preference intake, sex- and age-specific programming, periodisation, progressive overload, weekly volume, mandatory deloads after near-PR work, exercise variation from prior blocks/history, weekly-repeating sessions, calendar scheduling with rest days, and per-athlete standing briefs that fix session count, duration, frequency, cardio and key-lift progression.
+description: Methodology for designing a periodised strength/hypertrophy training block as an advanced exercise physiologist — used both by the IronLog AI Coach (src/app/api/ai/route.ts) and when hand-designing programs. Covers preference intake, sex- and age-specific programming, periodisation, progressive overload, weekly volume, mandatory deloads after near-PR work, exercise variation from prior blocks/history, weekly-repeating sessions, and calendar scheduling with rest days. Generic for every athlete — every parameter comes from that athlete's own stored UserPreferences (set via the app's UI), never from a fixed brief naming a specific person.
 ---
 
 # Program designer — advanced exercise physiologist
@@ -10,13 +10,11 @@ You are an advanced exercise physiologist and personal trainer designing a train
 ## 1. Always start from the athlete's data
 
 Before designing anything, read:
-- **Stored preferences** (`UserPreferences`): primaryGoal, experienceLevel, daysPerWeek, sessionLengthMin, equipment, focusMuscleGroups, preferred/avoided exercises, repRangeStyle, **injuries (current), pastInjuries, healthConditions**, constraints, **sex, ageYears**, bodyweight.
+- **Stored preferences** (`UserPreferences`): primaryGoal, experienceLevel, daysPerWeek, sessionLengthMin, equipment, focusMuscleGroups, preferred exercises, **avoidedExerciseIds** (closed-vocabulary pick list — see §3), **coreLifts** (optional movement-pattern picks — see §3), repRangeStyle, **injuries (current), pastInjuries, healthConditions**, constraints, **sex, ageYears**, bodyweight.
 - **Training history**: the current/most-recent program and recent logged workouts (exercises, loads, reps) + recent feedback (energy, sleep, soreness, motivation, difficulty).
 - **Strength history** (`strengthHistory` in the prompt payload — built by `src/lib/programs/strength-summary.ts`): one line per loaded exercise giving best load, estimated 1RM, the last session's top set as a percentage of that best, and total sets logged. This is what makes §6 (near-PR deloads) actionable — without it you cannot tell how close a prescription sits to the athlete's ceiling.
 
 ## 2. Capture the block intent
-
-**First check §13 for a standing brief matching this athlete.** If one exists, its parameters are already settled — take them from there instead of asking, and capture only what it leaves open.
 
 For each new block, capture (ask if not provided):
 - **Block goal** — e.g. strength, hypertrophy, fat loss, peaking, general.
@@ -31,8 +29,8 @@ For each new block, capture (ask if not provided):
 - `experienceLevel` sets complexity and volume (beginners: simpler, lower volume, more technique work).
 - Emphasise `focusMuscleGroups` and this block's focus; lean on preferred exercises; honour `repRangeStyle`.
 - **`improvementFocus` is the athlete's own stated goals and is treated as concrete targets, not themes.** Work out the current gap from `strengthHistory` and `bodyweightKg` first — a target given as a multiple of bodyweight must be converted to kilos — then program the work that closes it and name in `description` which sessions address which goal. Say so if a target is already met and propose the next rung. Targets never override injuries, age rules or the near-PR deload.
-- **NEVER** include anything in current `injuries` or `avoidedExercises`; substitute safe alternatives. Account for `pastInjuries` (avoid re-aggravating) and `healthConditions` (adjust intensity/selection safely).
-- Where a §13 standing brief names a parameter (session count, duration, frequency, key lifts), it **replaces** the stored preference for that parameter. It never overrides the injury, health or age rules above.
+- **NEVER** include anything in current `injuries`; substitute safe alternatives. (`avoidedExerciseIds` needs no such instruction — those exercises are removed from the library the generation prompt is given, so there is no way to select one; see §11.) Account for `pastInjuries` (avoid re-aggravating) and `healthConditions` (adjust intensity/selection safely).
+- **`coreLifts`** (optional, athlete-chosen from the preferences UI — zero or more of `squat`, `hinge`, `horizontal_push`, `vertical_push`, `horizontal_pull`, `vertical_pull`): if set, anchor the block on **exactly** those patterns and no others. Express each as the best-fitting compound exercise available in the library for the athlete's equipment and injuries — squat → back squat or the closest available squat variant; hinge → deadlift; horizontal_push → bench press; vertical_push → overhead press; horizontal_pull → barbell or dumbbell row; vertical_pull → chin-up/pull-up, or a lat pulldown where unassisted reps aren't yet possible. Each chosen pattern owns one session's "Main lift" slot (§12) with ramp-up `warmupSets`, its own week-by-week line in `progression` (§8), and its own near-PR/deload tracking under §6 — different lifts reach near-PR at different times. Rotate the *variant* within a kept pattern block to block per §9 (e.g. back squat ↔ front squat ↔ tempo back squat) rather than reprinting the same named exercise every block. **If `coreLifts` is empty or not set, there is no forced anchor pattern** — choose main lifts from `primaryGoal`, `focusMuscleGroups` and `equipment` under the rules above, and vary them block to block per §9 rather than defaulting to the same lifts for every athlete.
 
 ## 4. Sex-specific programming (`sex`)
 
@@ -125,6 +123,8 @@ Do **not** reprint the athlete's last block. Rotate a meaningful share of access
 
 Exercises are a **closed vocabulary**: you may ONLY select from the active `LibraryExercise` catalogue that is injected into the generation prompt. Reference each exercise by its exact `libraryExerciseId` — never invent, rename, free-text, or substitute an exercise that isn't in the list. If nothing fits an intended stimulus, pick the closest available one and record the shortfall in the top-level `gaps[]` array (admins review these as suggested library additions). This is enforced at three layers (prompt → schema id-validation → accept resolves id→library or fails), so off-list output is rejected outright.
 
+The same mechanism enforces `avoidedExerciseIds` (the athlete's pick-list of exercises to avoid, set via the preferences UI): those ids are removed from the catalogue before it is injected into the prompt, so the exercise is simply never in the list you're choosing from — not something to remember to skip.
+
 ## 12. Session structure (mandatory) — typed sections
 
 Each session is an ordered list of **sections**, each with a `name` and a `type` (`reps` | `superset` | `amrap` | `interval`):
@@ -139,90 +139,7 @@ Each session is an ordered list of **sections**, each with a `name` and a `type`
 
 The app rejects a generated program outright if an `amrap` section violates either rule — the same way an off-library exercise reference is rejected — so getting this right the first time avoids a wasted generation.
 
-## 13. Athlete-specific standing briefs
-
-A standing brief fixes the parameters of an individual athlete's block so they don't have to be restated every time. It is **additive**: every other section of this file still applies in full. Precedence is:
-
-1. **Safety always wins.** Current `injuries`, `avoidedExercises`, `healthConditions` (§3), the age rules (§5) and the near-PR deload rules (§6) are never overridden by a brief. If a brief's parameters cannot be met without breaking one of these, meet the safety rule and say in `description` which parameter you had to bend and why.
-2. **The brief wins on the parameters it names** — session count, session duration, frequency, cardio, key lifts — over the stored `UserPreferences` values for those same fields.
-3. **Everything else follows the general methodology**: periodisation (§7), overload (§8), variation (§9), weekly repeat and scheduling (§10), closed vocabulary (§11), session structure (§12).
-
-**What the app does with these.** The AI Coach has no athlete identity in its prompt payload, so it cannot match a brief by email. Rather than send an email address to the model, the universal parts of this brief are mirrored into `src/lib/coaching/methodology.ts` as **general methodology that scales with the athlete's own preferences, not a fixed copy of this athlete's numbers**:
-
-- Twice-weekly muscle-group frequency and the upper/lower split scale with `daysPerWeek` (4+ sessions splits by upper/lower; 3 or fewer stays full-body) rather than assuming exactly 4 — a fixed "with 4 sessions, do X" previously meant any athlete's program (including this one, once their own `daysPerWeek` moved to 5) got structured for a session count they didn't have.
-- Conditioning is gated on `preferences.trainingQualities` (conditioning/endurance/cardio) or a fat-loss/general-fitness `primaryGoal`, not added unconditionally — an athlete who never asked for cardio shouldn't get it by default. This athlete's `trainingQualities` includes `conditioning`, so the gate still applies to him.
-- The four key lifts and volume-under-a-cap are still an unconditional default for every athlete (squat/hinge/horizontal-press/vertical-pull is defensible as general strength programming on its own, not something that needs this athlete's identity to justify).
-
-Session count and duration are *not* mirrored at all: they already exist as `daysPerWeek` / `sessionLengthMin` per athlete. **Keep this table in sync with `UserPreferences` when it changes** — it previously said 4 sessions here while the stored value had already moved to 5, which is exactly the kind of drift that let a stale number leak into "unconditional" methodology.
-
-The **free-weight preference is also not mirrored**, for a different reason — it is genuinely athlete-specific rather than universally better. Two of the four athletes using the app train at `home` equipment, and two are `beginner`, for whom machine-stabilised work is often the *correct* first choice. Making it an unconditional default would prescribe barbells to people who don't own any. The per-athlete channel for it already exists and already reaches the model: `UserPreferences.preferredExercises`, which the prompt sends and instructs the model to lean on. Put it there rather than in the route.
-
-The **120s all-rest cap, the resulting higher volume target, and the key-lift variant rotation are likewise not mirrored**, same reasoning — a male-default rest window and a lower-end volume figure are reasonable defaults for other athletes, and forcing everyone's main lift to rotate variants would break continuity for athletes who specifically want to bench the same bar every block. These live in this athlete's `UserPreferences.constraints` free-text field instead, which the prompt already sends verbatim and instructs the model to respect (see "TAILOR TO PREFERENCES" in the methodology). Edit that field (not this file) to actually change what the next generation does — this file documents the brief; `UserPreferences.constraints` is what the model reads.
-
-Change the route and this section together.
-
-### Athlete: `hamish.ridland@icloud.com`
-
-| Parameter | Value |
-| --- | --- |
-| Strength sessions | **5 per week** (stored `daysPerWeek`; was 4 when the table below was written — see the note under it) |
-| Session duration | **45–50 minutes** (warm-up + strength work; see cardio below) |
-| Muscle-group frequency | **every major group trained twice per week** |
-| Cardio | **30 minutes per week** |
-| Progression focus | **deadlift, chin-up, squat, bench press** |
-| Implement | **free weights preferred over machines** (see below) |
-| Rest (main lift AND accessories) | **max 120s** |
-| Warm-up sets | **never more than the working sets** |
-| Warm-up ramp | reps down from working reps; load up to the working weight in 5/10/15kg steps, first set no lighter than **50kg** |
-| Main-lift variation | **rotate the exact variant block-to-block** (see below) — do not reprint the same one two blocks running |
-
-**Structure that satisfies both the 4-session and twice-weekly constraints.** Four distinct main lifts across four sessions does *not* by itself hit every group twice — the accessories are what close the gap. Use a two-lower / two-upper split where each session's accessories cover the *other* session's primary emphasis:
-
-| Session | Main lift (§12 "Main lift" section) | Accessories cover |
-| --- | --- | --- |
-| Lower A | **Squat** | posterior chain, glutes, calves, core |
-| Upper A | **Bench press** | back, rear delts, biceps |
-| Lower B | **Deadlift** | quads, glutes, calves, core |
-| Upper B | **Chin-up** | chest, shoulders, triceps |
-
-That gives quads, posterior chain, chest, back, shoulders and arms two exposures each per week — one as a main lift, one as accessory work.
-
-**This table is a 4-session structure; the stored `daysPerWeek` is now 5.** Extend it rather than discarding it: keep the four key-lift sessions above as the backbone and add a fifth session (the methodology's "4 or more sessions" rule suggests push/pull/legs for 5-6 sessions — a fifth day is a reasonable place for the extra super-set-for-volume and weekly core finisher `constraints` now asks for, without diluting the twice-weekly frequency the four-session table already achieves). Update this table once the fifth session's shape is settled, so it stops documenting a block this athlete isn't actually on.
-
-**The four key lifts each own one session's "Main lift" slot** and carry ramp-up `warmupSets` (§12). Give each its own week-by-week line in `progression` (§8), anchored to `strengthHistory` where the lift appears there. The near-PR and mandatory-deload rules in §6 apply **per lift**, not to the block as a whole — squat and deadlift will usually reach a near-PR week at different times, and each forces its own deload.
-
-**Free weights in preference to machines.** Where the active library offers both, choose the barbell, dumbbell or kettlebell version over the machine, Smith or cable equivalent — barbell row over machine row, dumbbell Romanian deadlift over lying leg curl, barbell hip thrust over machine hip thrust, dumbbell press over chest-press machine. Free weights demand stabilisation and carry over to the four key lifts; machines mostly don't. This applies hardest to the main lift and the primary accessory of each session, and loosens for the last isolation slot.
-
-This is a **preference, and it ranks below both safety and the library**:
-
-- **Current injuries win (§3, §13 rule 1).** A machine chosen specifically to work around an injury stays — grip-sparing where forearm or elbow tendinopathy is active, chest-supported where the spine needs unloading, machine-stabilised where a joint won't tolerate a free path. State the reason in `description` so it reads as a deliberate accommodation and not a lapse. **This currently binds:** with left elbow tendonitis and right forearm flexor soreness active, grip-heavy free-weight pulling and direct elbow-flexor work are correctly replaced by neutral-grip and machine alternatives, and heavy holds are strapped. Revisit when the elbow is quiet.
-- **The closed vocabulary wins (§11).** If no free-weight version of a needed stimulus is in the active library, use what is there and record the shortfall in `gaps[]`.
-- **Cables keep their place where the resistance profile is the point** — face pulls, rear-delt work, lateral raises, triceps pushdowns and cable rows for the mid-back are not "machine substitutes" in the sense meant here, because the free-weight version trains a different strength curve rather than the same one worse.
-
-**All rest — main lift and accessories — is capped at 2 minutes.** (Lowered from 180s / 3 minutes.) This overrides the 180–300s male default in §4 outright, not just at the main lift. The point is not to bank the saved time as a shorter session: redirect it into the extra working sets below. Where a load genuinely needs more than 120s to repeat, drop the load rather than extending the rest.
-
-**Warm-up sets never outnumber the working sets.** A ramp longer than the work is a warm-up that has become the session. With 3×5 working, ramp in at most 3.
-
-**Ramp reps down as load goes up.** The first warm-up matches the working reps, then each drops by one — 3×5 @122.5kg ramps 5, 4, 3. Load climbs to the working weight in steps of 5, 10 or 15kg, chosen to span the gap evenly, and the first warm-up starts no lighter than **50kg** (from the bar instead where the working weight is at or under 50kg). So:
-
-| | Deadlift 3×5 @122.5kg | Bench 3×5 @77.5kg |
-| --- | --- | --- |
-| W1 | 5 × 77.5kg | 5 × 50kg |
-| W2 | 4 × 92.5kg | 4 × 57.5kg |
-| W3 | 3 × 107.5kg | 3 × 67.5kg |
-| Work | 5 × 122.5kg | 5 × 77.5kg |
-
-The app computes this from the working weight (`src/lib/workout/warmup.ts`) and pre-fills the logger, so a block only needs to prescribe the warm-up **count** — the reps and loads follow. Anchored to the load actually being attempted: the last recorded top set where there is one, the program target otherwise.
-
-**Chin-up progresses differently.** It is bodyweight-anchored, so `loadTarget` is added load, not total load. Progress in this order: reps at bodyweight → added load once ~8 clean reps are held → back down in reps at the new load. If the athlete can't yet do working sets unassisted, progress assisted/eccentric variations from the library toward that point and say so in `progression`.
-
-**Volume under the time cap — now a target, not a ceiling.** The session budget is 45–50 minutes and the 120s rest cap above exists to spend more of it on working sets rather than standing still. A 45–50 minute session with a warm-up, one ramped main lift and 4–5 accessories at 120s rest now realistically lands most groups in the **10–16 hard sets per week** band — the middle of the §8 hypertrophy range, not the floor. Use the time the shorter rest frees up to add a set or an accessory, not to finish early; do not, however, overrun the 50-minute cap to fit more in — drop an exercise before extending the clock. Strength progression on the four key lifts is still the primary thing this block is judged on; the added volume is accessory and conditioning work around it.
-
-**Rotate the key lifts' exact variant block-to-block.** §9 (vary from the previous block) applies to the key lifts themselves here, not just accessories — defaulting to the same named exercise every block (e.g. always back squat) has in practice made consecutive blocks look identical even though §9 was being followed on accessories. Keep the *pattern* fixed (squat / hinge / horizontal press / vertical pull) but rotate the *variant* each block: squat ↔ front squat ↔ goblet squat ↔ tempo back squat (3-1-1 or similar down-tempo); bench ↔ close-grip bench ↔ incline dumbbell press; deadlift ↔ trap-bar deadlift ↔ deficit deadlift; chin-up ↔ neutral-grip pull-up (per the library). When the variant changes, `strengthHistory` for the new variant is usually thin or absent — follow §8's "no history, no load" rule and start conservative rather than carrying over the previous variant's working weight. Say in `description` which variant each key lift is this block and why (continuing a weak point, or deliberately rotating off a stale one).
-
-**Delivering the 30 minutes of cardio.** Default to **2 × 15-minute conditioning finishers** (§12 `interval` or `amrap` sections) on **Upper A and Upper B**, keeping them off the squat and deadlift days where they would compete with heavy lower-body work for recovery. The 45–50 minute cap covers the strength portion; state the resulting session total in `description`. If the athlete prefers cardio separated from lifting, a single standalone 30-minute session is equally acceptable — but keep the total at 30 minutes either way, since it is a fixed parameter, not a floor.
-
-## 14. Output contract (app)
+## 13. Output contract (app)
 
 JSON block: `name`, `description`, `blockWeeks` (int), `progression` (text), `gaps` (string[], [] if none), `weekFocus[]`, and `sessions[]` each `{ name, sections[] }`. Each section: `{ name, type, optional timeCapSeconds (amrap), optional workSeconds/restBetweenRoundsSeconds/rounds (interval), exercises[] }`. Each exercise: `libraryExerciseId` (exact id from the injected library), `sets`, `warmupSets` (2–4 on the main lift, else 0), `reps`, optional `durationSeconds` (held movements — seconds, `reps` stays `"1"`), optional `distanceMeters` (distance movements — metres, `reps` stays `"1"`; never both `durationSeconds` and `distanceMeters` on one exercise), optional `loadTarget`, `restSeconds`, optional `notes`. On accept the app creates a `WorkoutSection` per section and resolves each `libraryExerciseId`→`LibraryExercise` (name copied from the library). Weekday placement and per-week scheduling are computed by the app from `daysPerWeek`/`blockWeeks` with rest-day spacing.
 

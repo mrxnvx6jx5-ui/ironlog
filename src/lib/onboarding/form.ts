@@ -20,7 +20,8 @@ export type PreferencesForm = {
   trainingQualities: string[];
   improvementFocus: string;
   preferredExercises: string;
-  avoidedExercises: string;
+  avoidedExerciseIds: string[];
+  coreLifts: string[];
   repRangeStyle: string;
   injuries: string;
   pastInjuries: string;
@@ -43,7 +44,8 @@ export type PreferencesPayload = {
   trainingQualities: string[];
   improvementFocus: string | null;
   preferredExercises: string | null;
-  avoidedExercises: string | null;
+  avoidedExerciseIds: string[];
+  coreLifts: string[];
   repRangeStyle: string | null;
   injuries: string | null;
   pastInjuries: string | null;
@@ -70,7 +72,8 @@ export const EMPTY_FORM: PreferencesForm = {
   trainingQualities: [],
   improvementFocus: "",
   preferredExercises: "",
-  avoidedExercises: "",
+  avoidedExerciseIds: [],
+  coreLifts: [],
   repRangeStyle: "",
   injuries: "",
   pastInjuries: "",
@@ -83,11 +86,11 @@ export const EMPTY_FORM: PreferencesForm = {
 
 const TEXT_FIELDS = [
   "primaryGoal", "experienceLevel", "equipment", "improvementFocus",
-  "preferredExercises", "avoidedExercises", "repRangeStyle", "injuries",
+  "preferredExercises", "repRangeStyle", "injuries",
   "pastInjuries", "healthConditions", "constraints", "sex",
 ] as const;
 
-const LIST_FIELDS = ["homeEquipment", "focusMuscleGroups", "trainingQualities"] as const;
+const LIST_FIELDS = ["homeEquipment", "focusMuscleGroups", "trainingQualities", "avoidedExerciseIds", "coreLifts"] as const;
 
 /** Hydrate the form from a stored row, falling back to defaults for anything absent. */
 export function fromStored(stored: StoredPreferences): PreferencesForm {
@@ -132,7 +135,8 @@ export function toPayload(form: PreferencesForm): PreferencesPayload {
     trainingQualities: form.trainingQualities,
     improvementFocus: orNull(form.improvementFocus),
     preferredExercises: orNull(form.preferredExercises),
-    avoidedExercises: orNull(form.avoidedExercises),
+    avoidedExerciseIds: form.avoidedExerciseIds,
+    coreLifts: form.coreLifts,
     repRangeStyle: form.repRangeStyle || null,
     injuries: orNull(form.injuries),
     pastInjuries: orNull(form.pastInjuries),
