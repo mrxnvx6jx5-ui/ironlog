@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Fragment, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
@@ -36,7 +36,9 @@ import { useStoredFlag } from "@/lib/useStoredFlag";
 import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import SetRow from "@/components/app/log/SetRow";
+import RemoveSetRow from "@/components/app/log/RemoveSetRow";
 import { cellInput } from "@/components/app/log/styles";
+import { removeSetAt, restoreRemoved } from "@/lib/workout/set-edit";
 
 // Component state — not part of the shared view model.
 /**
@@ -280,6 +282,33 @@ function LogWorkoutInner() {
   // Exercises pulled in from the library this session — the only ones that show
   // a remove control (program exercises can't be deleted mid-workout).
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+
+  // docs/ui-refactor.md, problem #3: removing a set used to be a single tap
+  // right next to the tick, with no way back. "Edit sets" is now a deliberate
+  // toggle per card/superset block (keyed by its data-workout-block anchor id)
+  // before a remove control appears at all, and removing one is undoable.
+  const [editingSets, setEditingSets] = useState<Set<string>>(new Set());
+  function toggleEditSets(blockKey: string) {
+    setEditingSets(prev => {
+      const next = new Set(prev);
+      if (next.has(blockKey)) next.delete(blockKey); else next.add(blockKey);
+      return next;
+    });
+  }
+  // The most recently removed set, offered back for at least 5 seconds (the
+  // plan's floor) before it's gone for good. One slot, not a stack — removing
+  // a second set while the first's Undo is still showing simply replaces it,
+  // same as any other toast.
+  const [removedSet, setRemovedSet] = useState<{ exId: string; label: string; startIndex: number; entries: SetEntry[] } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (undoTimerRef.current) clearTimeout(undoTimerRef.current); }, []);
+  function undoRemove() {
+    if (!removedSet) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { exId, startIndex, entries } = removedSet;
+    setSets(prev => ({ ...prev, [exId]: restoreRemoved(prev[exId] || [], { startIndex, entries }) }));
+    setRemovedSet(null);
+  }
 
   // Travel mode: training away from your own gym, without the programmed kit.
   // Off, the plan shows exactly what is programmed. On, each exercise offers
@@ -691,18 +720,20 @@ function LogWorkoutInner() {
     });
   }
 
-  // Remove one set from an exercise. Keeps at least one set so an exercise is
-  // never left empty (use the exercise-level "Remove" for library-added ones).
-  function removeSet(exId: string, i: number) {
-    setSets(prev => {
-      const arr = prev[exId] || [];
-      const stride = strideOf(exId);
-      if (arr.length <= stride) return prev;
-      // Removing one side of a per-side round removes the whole round — a
-      // lone left entry is not something the athlete can act on.
-      const start = Math.floor(i / stride) * stride;
-      return { ...prev, [exId]: arr.filter((_, j) => j < start || j >= start + stride) };
-    });
+  // Remove one set (both sides of a per-side round together) from an
+  // exercise. Keeps at least one set so an exercise is never left empty (use
+  // the exercise-level "Remove" for library-added ones). `label` is what the
+  // Undo message names — the caller already knows whether this reads as "set
+  // 3" or "round 2 of Bench press".
+  function removeSet(exId: string, i: number, label: string) {
+    const arr = sets[exId] || [];
+    const result = removeSetAt(arr, i, strideOf(exId));
+    if (!result) return;
+    setSets(prev => ({ ...prev, [exId]: result.sets }));
+    setRemovedSet({ exId, label, startIndex: result.removed.startIndex, entries: result.removed.entries });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    // "At least 5 seconds" per the plan — 6s leaves a margin.
+    undoTimerRef.current = setTimeout(() => setRemovedSet(null), 6000);
   }
 
   // Whole-exercise logging: set every working set of the given exercises done
@@ -1240,6 +1271,8 @@ function LogWorkoutInner() {
     // A per-side movement needs a wider set column for the "1L"/"1R" markers.
     const perSide = isPerSide(ex);
     const cols = perSide ? "40px 1fr 1fr 48px" : "32px 1fr 1fr 48px";
+    const editing = editingSets.has(ex.id);
+    const onlySet = arr.length <= strideOf(ex.id);
     let wi = 0, mi = 0;
     return (
       <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
@@ -1302,8 +1335,8 @@ function LogWorkoutInner() {
           const sideName = side ? ` ${SIDE_LABELS[side]}` : "";
           const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
+            <Fragment key={idx}>
             <SetRow
-              key={idx}
               cols={cols}
               style={{ background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent" }}
               labelCell={
@@ -1349,12 +1382,26 @@ function LogWorkoutInner() {
               onToggleDone={() => toggleSet(ex.id, idx)}
               tickAriaLabel={`Mark set ${label}${sideName} done`}
             />
+            {editing && !onlySet && (
+              <RemoveSetRow label={`set ${label}${sideName}`} onRemove={() => removeSet(ex.id, idx, `set ${label}${sideName} of ${ex.name}`)} />
+            )}
+            </Fragment>
           );
         })}
+
+        {removedSet && removedSet.exId === ex.id && (
+          <Notice tone="info" label="SET REMOVED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+            <span>Removed {removedSet.label}.</span>
+            <Button variant="outline" size="sm" onClick={undoRemove}>Undo</Button>
+          </Notice>
+        )}
 
         <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--gap-inline)", flexWrap: "wrap" }}>
           <button type="button" onClick={() => addRound([ex.id])} style={addBtn}>Add set</button>
           {!groupIdOf(ex.id) && <button type="button" onClick={() => openPicker(ex.id)} style={addBtn}>Superset</button>}
+          <button type="button" onClick={() => toggleEditSets(ex.id)} aria-pressed={editing} style={addBtn}>
+            {editing ? "Done editing" : "Edit sets"}
+          </button>
           <button type="button" onClick={() => logAllAndNext([ex.id])} style={completeBtn(allDone)}>
             {allDone ? "Next exercise ↓" : "Log all & next"}
           </button>
@@ -1586,6 +1633,7 @@ function LogWorkoutInner() {
     const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 48px" : "1fr 64px 64px 48px";
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
+    const editing = editingSets.has(exIds[0]);
     return (
       <div id={`wb-${exIds[0]}`} data-workout-block style={{ border: "1px solid var(--color-brand-secondary)", borderRadius: "var(--radius-md)", padding: "var(--gap-inline)", marginBottom: "12px", background: "rgba(78,130,127,0.06)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", padding: "2px 4px 8px" }}>
@@ -1619,12 +1667,13 @@ function LogWorkoutInner() {
               const stride = strideOf(ex.id);
               const timed = isTimed(ex);
               const distance = isDistance(ex);
+              const onlySet = arr.length <= stride;
               return roundRows(arr, stride, i)
                 .map(({ entry: set, index: j, side }) => {
                   const label = side ? `${ex.name} · ${SIDE_LABELS[side]}` : ex.name;
                   return (
+                    <Fragment key={`${ex.id}-${j}`}>
                     <SetRow
-                      key={`${ex.id}-${j}`}
                       cols={cols}
                       style={{ marginBottom: "6px", background: "var(--color-bg-page)", border: "var(--border-hairline)", padding: "6px 8px" }}
                       labelCell={
@@ -1672,15 +1721,32 @@ function LogWorkoutInner() {
                       onToggleDone={() => toggleSet(ex.id, j)}
                       tickAriaLabel={`Mark ${label} round ${i + 1} done`}
                     />
+                    {editing && !onlySet && (
+                      <RemoveSetRow
+                        label={`round ${i + 1} of ${label}`}
+                        onRemove={() => removeSet(ex.id, j, `round ${i + 1} of ${label}`)}
+                      />
+                    )}
+                    </Fragment>
                   );
                 });
             })}
           </div>
         ))}
 
+        {removedSet && exIds.includes(removedSet.exId) && (
+          <Notice tone="info" label="SET REMOVED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+            <span>Removed {removedSet.label}.</span>
+            <Button variant="outline" size="sm" onClick={undoRemove}>Undo</Button>
+          </Notice>
+        )}
+
         <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-1)", flexWrap: "wrap" }}>
           <button type="button" onClick={() => addRound(exIds)} style={addBtn}>Add round</button>
           <button type="button" onClick={() => openPicker(exIds[0])} style={addBtn}>Add exercise</button>
+          <button type="button" onClick={() => toggleEditSets(exIds[0])} aria-pressed={editing} style={addBtn}>
+            {editing ? "Done editing" : "Edit sets"}
+          </button>
           <button type="button" onClick={() => logAllAndNext(exIds)} style={completeBtn(done)}>
             {done ? "Next exercise ↓" : "Log all & next"}
           </button>
