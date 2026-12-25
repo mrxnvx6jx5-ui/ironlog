@@ -1,11 +1,22 @@
 // Pure helpers for workout-history analytics. No IO — unit tested.
 
 export type HistorySet = {
+  /** Absent for a synthetic set (e.g. built for the AI's strength summary,
+   *  which has no need to identify an individual row). Always present on
+   *  what GET /api/history returns. */
+  id?: string;
   exerciseName: string;
   setNumber: number;
   reps: number;
   load: number;
   rpe: number | null;
+  /** Same optionality as `id` — absent where a caller never needed it. */
+  warmup?: boolean;
+  durationSeconds?: number | null;
+  distanceMeters?: number | null;
+  /** Non-null once this set has been corrected — see docs/edit-history-weights.md. */
+  originalLoad?: number | null;
+  loadConfirmedAt?: string | null;
 };
 
 export type HistoryFeedback = {

@@ -3,11 +3,16 @@ import { authedRoute, serverError } from "@/lib/api-route";
 import type { HistoryWorkout } from "@/lib/history/stats";
 
 type RawSet = {
+  id: string;
   setNumber: number;
   reps: number;
   load: number;
   rpe: number | null;
   warmup?: boolean | null;
+  durationSeconds: number | null;
+  distanceMeters: number | null;
+  originalLoad: number | null;
+  loadConfirmedAt: string | null;
   exercise: { name: string } | null;
 };
 type RawFeedback = {
@@ -33,7 +38,7 @@ export const GET = authedRoute(async ({ userId, db }) => {
     .select(
       `id, date, notes,
        session:Session(name),
-       sets:SetLog(setNumber, reps, load, rpe, warmup, exercise:Exercise(name)),
+       sets:SetLog(id, setNumber, reps, load, rpe, warmup, durationSeconds, distanceMeters, originalLoad, loadConfirmedAt, exercise:Exercise(name)),
        feedback:TrainingFeedback(energyLevel, sleepQuality, soreness, motivation, perceivedDifficulty, notes)`,
     )
     .eq("userId", userId)
@@ -59,11 +64,17 @@ export const GET = authedRoute(async ({ userId, db }) => {
           }
         : null,
       sets: (w.sets ?? []).map((s) => ({
+        id: s.id,
         exerciseName: s.exercise?.name ?? "",
         setNumber: s.setNumber,
         reps: s.reps,
         load: s.load,
         rpe: s.rpe,
+        warmup: s.warmup ?? false,
+        durationSeconds: s.durationSeconds,
+        distanceMeters: s.distanceMeters,
+        originalLoad: s.originalLoad,
+        loadConfirmedAt: s.loadConfirmedAt,
       })),
     };
   });
