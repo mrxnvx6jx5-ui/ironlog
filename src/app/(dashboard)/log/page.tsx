@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, Fragment, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { primeAudio, playRestStart, playRestEnd } from "@/lib/sound";
 import { cappedWarmupSets, leadReps, warmupRamp } from "@/lib/workout/warmup";
@@ -35,6 +35,12 @@ import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
+import SetRow from "@/components/app/log/SetRow";
+import RemoveSetRow from "@/components/app/log/RemoveSetRow";
+import ExerciseCardHeader from "@/components/app/log/ExerciseCardHeader";
+import WorkoutBottomBar from "@/components/app/log/WorkoutBottomBar";
+import { cellInput, stepBtn } from "@/components/app/log/styles";
+import { removeSetAt, restoreRemoved } from "@/lib/workout/set-edit";
 
 // Component state — not part of the shared view model.
 /**
@@ -278,6 +284,60 @@ function LogWorkoutInner() {
   // Exercises pulled in from the library this session — the only ones that show
   // a remove control (program exercises can't be deleted mid-workout).
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+
+  // docs/ui-refactor.md, problem #3: removing a set used to be a single tap
+  // right next to the tick, with no way back. "Edit sets" is now a deliberate
+  // toggle per card/superset block (keyed by its data-workout-block anchor id)
+  // before a remove control appears at all, and removing one is undoable.
+  const [editingSets, setEditingSets] = useState<Set<string>>(new Set());
+  function toggleEditSets(blockKey: string) {
+    setEditingSets(prev => {
+      const next = new Set(prev);
+      if (next.has(blockKey)) next.delete(blockKey); else next.add(blockKey);
+      return next;
+    });
+  }
+  // The most recently removed set, offered back for at least 5 seconds (the
+  // plan's floor) before it's gone for good. One slot, not a stack — removing
+  // a second set while the first's Undo is still showing simply replaces it,
+  // same as any other toast.
+  const [removedSet, setRemovedSet] = useState<{ exId: string; label: string; startIndex: number; entries: SetEntry[] } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (undoTimerRef.current) clearTimeout(undoTimerRef.current); }, []);
+  function undoRemove() {
+    if (!removedSet) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { exId, startIndex, entries } = removedSet;
+    setSets(prev => ({ ...prev, [exId]: restoreRemoved(prev[exId] || [], { startIndex, entries }) }));
+    setRemovedSet(null);
+  }
+
+  // The fixed bottom bar's own measured height (docs/ui-refactor.md problem
+  // #6 — page clearance used to be a hardcoded 110px/76px). The scroll
+  // container below clears exactly this, whatever the bar is currently
+  // showing actually renders at.
+  const [bottomBarHeight, setBottomBarHeight] = useState(0);
+  // "The bar must not cover the focused input when the keyboard is open" —
+  // any reps/load/distance/search box focused anywhere in the workout
+  // un-mounts the bar rather than risk it sitting over the keyboard-raised
+  // input. Capture-phase so one pair of handlers on the root covers every
+  // input the page renders, present or future.
+  const [inputFocused, setInputFocused] = useState(false);
+  const handleContentFocusCapture = (e: React.FocusEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) setInputFocused(true);
+  };
+  const handleContentBlurCapture = (e: React.FocusEvent) => {
+    if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return;
+    // Deferred: tabbing/tapping straight to the next input fires its focus
+    // before this blur's effect runs, so checking activeElement next tick
+    // (rather than right now) avoids a flash of the bar reappearing between
+    // two inputs.
+    requestAnimationFrame(() => {
+      if (!(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)) {
+        setInputFocused(false);
+      }
+    });
+  };
 
   // Travel mode: training away from your own gym, without the programmed kit.
   // Off, the plan shows exactly what is programmed. On, each exercise offers
@@ -689,18 +749,20 @@ function LogWorkoutInner() {
     });
   }
 
-  // Remove one set from an exercise. Keeps at least one set so an exercise is
-  // never left empty (use the exercise-level "Remove" for library-added ones).
-  function removeSet(exId: string, i: number) {
-    setSets(prev => {
-      const arr = prev[exId] || [];
-      const stride = strideOf(exId);
-      if (arr.length <= stride) return prev;
-      // Removing one side of a per-side round removes the whole round — a
-      // lone left entry is not something the athlete can act on.
-      const start = Math.floor(i / stride) * stride;
-      return { ...prev, [exId]: arr.filter((_, j) => j < start || j >= start + stride) };
-    });
+  // Remove one set (both sides of a per-side round together) from an
+  // exercise. Keeps at least one set so an exercise is never left empty (use
+  // the exercise-level "Remove" for library-added ones). `label` is what the
+  // Undo message names — the caller already knows whether this reads as "set
+  // 3" or "round 2 of Bench press".
+  function removeSet(exId: string, i: number, label: string) {
+    const arr = sets[exId] || [];
+    const result = removeSetAt(arr, i, strideOf(exId));
+    if (!result) return;
+    setSets(prev => ({ ...prev, [exId]: result.sets }));
+    setRemovedSet({ exId, label, startIndex: result.removed.startIndex, entries: result.removed.entries });
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    // "At least 5 seconds" per the plan — 6s leaves a margin.
+    undoTimerRef.current = setTimeout(() => setRemovedSet(null), 6000);
   }
 
   // Whole-exercise logging: set every working set of the given exercises done
@@ -1237,60 +1299,54 @@ function LogWorkoutInner() {
     const allDone = working.length > 0 && working.every(s => s.done);
     // A per-side movement needs a wider set column for the "1L"/"1R" markers.
     const perSide = isPerSide(ex);
-    const cols = perSide ? "40px 1fr 1fr 40px 28px" : "32px 1fr 1fr 40px 28px";
+    const cols = perSide ? "40px 1fr 1fr 48px" : "32px 1fr 1fr 48px";
+    const editing = editingSets.has(ex.id);
+    const onlySet = arr.length <= strideOf(ex.id);
     let wi = 0, mi = 0;
     return (
       <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--gap-inline)", gap: "var(--space-2)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", minWidth: 0, flexWrap: "wrap" }}>
-            {badge && <Tag tone={badge.tone} size="sm">{badge.text}</Tag>}
-            <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{ex.name}</h3>
-            {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
-          </div>
-          {timed && (() => {
+        <ExerciseCardHeader
+          badge={badge && <Tag tone={badge.tone} size="sm">{badge.text}</Tag>}
+          name={ex.name}
+          removable={addedIds.has(ex.id)}
+          onRemove={() => removeAddedExercise(ex.id)}
+          removeDisabled={busyAdd}
+          timeControl={timed ? (() => {
             // Adjusts the prescription for every set not yet done — "make it 45
             // today" is one decision, not one per set.
             const pending = (arr.find(s => !s.done) ?? arr[0]);
             const current = Number(pending?.seconds) || ex.durationSeconds || 30;
-            return (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Time per set">
-                <span style={meta}>TIME</span>
-                <button type="button" onClick={() => setExerciseDuration(ex.id, current - 5)} aria-label="Decrease time per set" style={stepBtn}>−</button>
-                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDuration(current)}</span>
-                <button type="button" onClick={() => setExerciseDuration(ex.id, current + 5)} aria-label="Increase time per set" style={stepBtn}>+</button>
-              </div>
-            );
-          })()}
-          {distance && (() => {
+            return {
+              value: formatDuration(current),
+              onDecrease: () => setExerciseDuration(ex.id, current - 5),
+              onIncrease: () => setExerciseDuration(ex.id, current + 5),
+            };
+          })() : undefined}
+          distanceControl={distance ? (() => {
             // Same idea as the TIME control above, for a movement measured by
             // ground covered rather than held — "make every carry 25m today"
             // is one decision too.
             const pending = (arr.find(s => !s.done) ?? arr[0]);
             const current = Number(pending?.distance) || ex.distanceMeters || 20;
-            return (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Distance per set">
-                <span style={meta}>DISTANCE</span>
-                <button type="button" onClick={() => setExerciseDistance(ex.id, current - 5)} aria-label="Decrease distance per set" style={stepBtn}>−</button>
-                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDistance(current)}</span>
-                <button type="button" onClick={() => setExerciseDistance(ex.id, current + 5)} aria-label="Increase distance per set" style={stepBtn}>+</button>
-              </div>
-            );
-          })()}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
-            <span style={meta}>REST</span>
-            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
-            <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatTime(restByExercise[ex.id] ?? DEFAULT_REST)}</span>
-            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} aria-label="Increase rest" style={stepBtn}>+</button>
-          </div>
-        </div>
+            return {
+              value: formatDistance(current),
+              onDecrease: () => setExerciseDistance(ex.id, current - 5),
+              onIncrease: () => setExerciseDistance(ex.id, current + 5),
+            };
+          })() : undefined}
+          restControl={{
+            value: formatTime(restByExercise[ex.id] ?? DEFAULT_REST),
+            onDecrease: () => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15),
+            onIncrease: () => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15),
+          }}
+        />
 
         {infoBlock(ex)}
 
-        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "8px", marginBottom: "8px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
           <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : distance ? "METRES" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
-          <div></div>
           <div></div>
         </div>
         {setRows(arr, strideOf(ex.id)).map(({ entry: set, index: idx, side }) => {
@@ -1299,40 +1355,75 @@ function LogWorkoutInner() {
           const n = side === "R" ? (set.warmup ? wi : mi) : (set.warmup ? ++wi : ++mi);
           const label = `${set.warmup ? "W" : ""}${n}${side ?? ""}`;
           const sideName = side ? ` ${SIDE_LABELS[side]}` : "";
-          const only = arr.length <= strideOf(ex.id);
           const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
-              <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}>{label}</div>
-              {timed ? (
-                <SetTimer
-                  target={timerTarget(set, ex)}
-                  recorded={set.done ? Number(set.seconds) || null : null}
-                  disabled={set.done}
-                  label={`set ${label}${sideName} of ${ex.name}`}
-                  onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
-                />
-              ) : distance ? (
-                <input
-                  value={set.distance ?? ""}
-                  onChange={e => updateSet(ex.id, idx, "distance", e.target.value)}
-                  placeholder="m"
-                  aria-label={`Distance in metres, set ${label}`}
-                  style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
-                />
-              ) : (
-                <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
-              )}
-              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}${sideName}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
-              <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label}${sideName} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
-              <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={only} title="Remove this set" aria-label="Remove set" style={setDelBtn(only)}>✕</button>
-            </div>
+            <Fragment key={idx}>
+            <SetRow
+              cols={cols}
+              style={{ background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent" }}
+              labelCell={
+                <div
+                  style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }}
+                  title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}
+                >
+                  {label}
+                </div>
+              }
+              valueCell={
+                timed ? (
+                  <SetTimer
+                    target={timerTarget(set, ex)}
+                    recorded={set.done ? Number(set.seconds) || null : null}
+                    disabled={set.done}
+                    label={`set ${label}${sideName} of ${ex.name}`}
+                    onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
+                  />
+                ) : distance ? (
+                  <input
+                    value={set.distance ?? ""}
+                    onChange={e => updateSet(ex.id, idx, "distance", e.target.value)}
+                    placeholder="m"
+                    inputMode="numeric"
+                    aria-label={`Distance in metres, set ${label}`}
+                    style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
+                  />
+                ) : (
+                  <input
+                    value={set.reps}
+                    onChange={e => updateSet(ex.id, idx, "reps", e.target.value)}
+                    inputMode="numeric"
+                    aria-label={`Reps, set ${label}`}
+                    style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
+                  />
+                )
+              }
+              load={set.load}
+              onLoadChange={(v) => updateSet(ex.id, idx, "load", v)}
+              loadAriaLabel={`Load, set ${label}${sideName}`}
+              done={set.done}
+              onToggleDone={() => toggleSet(ex.id, idx)}
+              tickAriaLabel={`Mark set ${label}${sideName} done`}
+            />
+            {editing && !onlySet && (
+              <RemoveSetRow label={`set ${label}${sideName}`} onRemove={() => removeSet(ex.id, idx, `set ${label}${sideName} of ${ex.name}`)} />
+            )}
+            </Fragment>
           );
         })}
+
+        {removedSet && removedSet.exId === ex.id && (
+          <Notice tone="info" label="SET REMOVED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+            <span>Removed {removedSet.label}.</span>
+            <Button variant="outline" size="sm" onClick={undoRemove}>Undo</Button>
+          </Notice>
+        )}
 
         <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--gap-inline)", flexWrap: "wrap" }}>
           <button type="button" onClick={() => addRound([ex.id])} style={addBtn}>Add set</button>
           {!groupIdOf(ex.id) && <button type="button" onClick={() => openPicker(ex.id)} style={addBtn}>Superset</button>}
+          <button type="button" onClick={() => toggleEditSets(ex.id)} aria-pressed={editing} style={addBtn}>
+            {editing ? "Done editing" : "Edit sets"}
+          </button>
           <button type="button" onClick={() => logAllAndNext([ex.id])} style={completeBtn(allDone)}>
             {allDone ? "Next exercise ↓" : "Log all & next"}
           </button>
@@ -1482,6 +1573,12 @@ function LogWorkoutInner() {
     setActiveTab(i);
   };
 
+  // One bottom bar, never both jobs at once — resting always wins, since
+  // it's the thing to act on mid-set. "next" only once a session is actually
+  // running (not the splash, not the feedback screen) — see WorkoutBottomBar.
+  const bottomBarMode: "rest" | "next" | "none" =
+    rest && !showFeedback ? "rest" : started && !showFeedback ? "next" : "none";
+
   function renderRoundsSection(s: Section) {
     const done = roundsBySection[s.key] ?? 0;
     const setRounds = (n: number) => setRoundsBySection((p) => ({ ...p, [s.key]: Math.max(0, n) }));
@@ -1513,10 +1610,10 @@ function LogWorkoutInner() {
         {s.type === "amrap" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline) 14px", marginBottom: "var(--gap-inline)" }}>
             <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", fontWeight: 600 }}>Rounds completed</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--gap-inline)" }}>
-              <button type="button" onClick={() => setRounds(done - 1)} aria-label="Decrease rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button type="button" onClick={() => setRounds(done - 1)} aria-label="Decrease rounds" style={stepBtn}>−</button>
               <span style={{ fontFamily: "var(--font-display)", fontSize: "26px", fontWeight: 700, color: "var(--color-status-success)", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
-              <button type="button" onClick={() => setRounds(done + 1)} aria-label="Increase rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+              <button type="button" onClick={() => setRounds(done + 1)} aria-label="Increase rounds" style={stepBtn}>+</button>
             </div>
           </div>
         )}
@@ -1541,8 +1638,8 @@ function LogWorkoutInner() {
                       still shown as plain, unmissable text. */}
                   <span style={{ ...meta, display: "block" }}>Target: {ex.reps} reps{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
                 </span>
-                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
-                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
+                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" inputMode="numeric" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
+                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" inputMode="decimal" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
               </div>
               <div style={{ marginTop: "6px" }}>{infoBlock(ex)}</div>
             </div>
@@ -1561,9 +1658,10 @@ function LogWorkoutInner() {
     const maxLen = Math.max(0, ...s.exercises.map((ex) => roundCount((sets[ex.id] || []).length, strideOf(ex.id))));
     // One column width across the whole block, so a clock sitting beside a reps
     // box doesn't leave the grid ragged.
-    const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
+    const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 48px" : "1fr 64px 64px 48px";
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
+    const editing = editingSets.has(exIds[0]);
     return (
       <div id={`wb-${exIds[0]}`} data-workout-block style={{ border: "1px solid var(--color-brand-secondary)", borderRadius: "var(--radius-md)", padding: "var(--gap-inline)", marginBottom: "12px", background: "rgba(78,130,127,0.06)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", padding: "2px 4px 8px" }}>
@@ -1597,50 +1695,86 @@ function LogWorkoutInner() {
               const stride = strideOf(ex.id);
               const timed = isTimed(ex);
               const distance = isDistance(ex);
-              const only = arr.length <= stride;
+              const onlySet = arr.length <= stride;
               return roundRows(arr, stride, i)
                 .map(({ entry: set, index: j, side }) => {
                   const label = side ? `${ex.name} · ${SIDE_LABELS[side]}` : ex.name;
                   return (
-                    <div key={`${ex.id}-${j}`} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
-                      <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-                      {/* A held or distance-based movement gets its own control
-                          inside the block too. It only ever had one on a lone
-                          exercise card, so a plank or carry supersetted with
-                          anything fell back to a reps box. */}
-                      {timed ? (
-                        <SetTimer
-                          target={timerTarget(set, ex)}
-                          recorded={set.done ? Number(set.seconds) || null : null}
-                          disabled={set.done}
-                          label={`${label} round ${i + 1}`}
-                          onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
-                        />
-                      ) : distance ? (
-                        <input
-                          value={set.distance ?? ""}
-                          onChange={(e) => updateSet(ex.id, j, "distance", e.target.value)}
-                          placeholder="m"
-                          title="Distance (m)"
-                          aria-label={`Distance in metres, ${label} round ${i + 1}`}
-                          style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
-                        />
-                      ) : (
-                        <input value={set.reps} onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                      )}
-                      <input value={set.load} onChange={(e) => updateSet(ex.id, j, "load", e.target.value)} placeholder="0" title="Load (kg)" aria-label={`Load, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                      <button type="button" onClick={() => toggleSet(ex.id, j)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark ${label} round ${i + 1} done`} style={tickBtn(set.done, 34)}>{set.done ? "✓" : ""}</button>
-                      <button type="button" onClick={() => removeSet(ex.id, j)} disabled={only} title={`Remove this round of ${ex.name}`} aria-label="Remove set" style={setDelBtn(only)}>✕</button>
-                    </div>
+                    <Fragment key={`${ex.id}-${j}`}>
+                    <SetRow
+                      cols={cols}
+                      style={{ marginBottom: "6px", background: "var(--color-bg-page)", border: "var(--border-hairline)", padding: "6px 8px" }}
+                      labelCell={
+                        <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+                      }
+                      valueCell={
+                        // A held or distance-based movement gets its own control
+                        // inside the block too. It only ever had one on a lone
+                        // exercise card, so a plank or carry supersetted with
+                        // anything fell back to a reps box.
+                        timed ? (
+                          <SetTimer
+                            target={timerTarget(set, ex)}
+                            recorded={set.done ? Number(set.seconds) || null : null}
+                            disabled={set.done}
+                            label={`${label} round ${i + 1}`}
+                            onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
+                          />
+                        ) : distance ? (
+                          <input
+                            value={set.distance ?? ""}
+                            onChange={(e) => updateSet(ex.id, j, "distance", e.target.value)}
+                            placeholder="m"
+                            title="Distance (m)"
+                            inputMode="numeric"
+                            aria-label={`Distance in metres, ${label} round ${i + 1}`}
+                            style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
+                          />
+                        ) : (
+                          <input
+                            value={set.reps}
+                            onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)}
+                            title="Reps"
+                            inputMode="numeric"
+                            aria-label={`Reps, ${label} round ${i + 1}`}
+                            style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
+                          />
+                        )
+                      }
+                      load={set.load}
+                      onLoadChange={(v) => updateSet(ex.id, j, "load", v)}
+                      loadAriaLabel={`Load, ${label} round ${i + 1}`}
+                      loadInputStyle={{ padding: "7px 6px" }}
+                      done={set.done}
+                      onToggleDone={() => toggleSet(ex.id, j)}
+                      tickAriaLabel={`Mark ${label} round ${i + 1} done`}
+                    />
+                    {editing && !onlySet && (
+                      <RemoveSetRow
+                        label={`round ${i + 1} of ${label}`}
+                        onRemove={() => removeSet(ex.id, j, `round ${i + 1} of ${label}`)}
+                      />
+                    )}
+                    </Fragment>
                   );
                 });
             })}
           </div>
         ))}
 
+        {removedSet && exIds.includes(removedSet.exId) && (
+          <Notice tone="info" label="SET REMOVED" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+            <span>Removed {removedSet.label}.</span>
+            <Button variant="outline" size="sm" onClick={undoRemove}>Undo</Button>
+          </Notice>
+        )}
+
         <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-1)", flexWrap: "wrap" }}>
           <button type="button" onClick={() => addRound(exIds)} style={addBtn}>Add round</button>
           <button type="button" onClick={() => openPicker(exIds[0])} style={addBtn}>Add exercise</button>
+          <button type="button" onClick={() => toggleEditSets(exIds[0])} aria-pressed={editing} style={addBtn}>
+            {editing ? "Done editing" : "Edit sets"}
+          </button>
           <button type="button" onClick={() => logAllAndNext(exIds)} style={completeBtn(done)}>
             {done ? "Next exercise ↓" : "Log all & next"}
           </button>
@@ -1688,7 +1822,11 @@ function LogWorkoutInner() {
   }
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div
+      style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}
+      onFocusCapture={handleContentFocusCapture}
+      onBlurCapture={handleContentBlurCapture}
+    >
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
           <Button variant="outline" size="sm" onClick={() => guardedLeave("/today")}>Back</Button>
@@ -1717,7 +1855,7 @@ function LogWorkoutInner() {
           </div>
         )}
       </div>
-      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? (compact ? "76px" : "110px") : "var(--gap-section)" }}>
+      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: bottomBarHeight > 0 ? `calc(${bottomBarHeight}px + var(--gap-section))` : "var(--gap-section)" }}>
         {!started ? (
           <div style={{ textAlign: "center", padding: compact ? "var(--space-3) 0" : "var(--space-7) 0" }}>
             {countdown === null ? (
@@ -1949,20 +2087,12 @@ function LogWorkoutInner() {
             )}
             {sections[currentTab] && renderSection(sections[currentTab])}
             {error && <p style={{ color: "var(--color-status-danger)", fontSize: "var(--text-label-size)", marginBottom: "12px" }}>{error}</p>}
-            {/* Feeling good, or time left over. Sits above the finish button
-                because that is the moment the decision gets made. */}
+            {/* Feeling good, or time left over. The bar at the foot of the
+                screen (WorkoutBottomBar, below) now carries the actual
+                "what's next" action — see docs/ui-refactor.md problem #7. */}
             <Button variant="outline" fullWidth onClick={openExtras} style={{ marginBottom: "var(--gap-inline)" }}>
               + Add more work
             </Button>
-            {currentTab < sections.length - 1 ? (
-              <Button variant="secondary" size="lg" fullWidth onClick={() => selectTab(currentTab + 1)}>
-                Next section →
-              </Button>
-            ) : (
-              <Button variant="primary" size="lg" fullWidth onClick={attemptFinish} disabled={saving}>
-                {saving ? "Saving…" : "End workout"}
-              </Button>
-            )}
           </>
         )}
       </div>
@@ -2252,23 +2382,30 @@ function LogWorkoutInner() {
         );
       })()}
 
-      {/* Rest timer banner */}
-      {rest && !showFeedback && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-inverse)", color: "var(--color-text-inverse)", padding: compact ? "var(--space-2) var(--space-4)" : "14px var(--space-4)", boxShadow: "var(--shadow-md)", zIndex: 20 }}>
-          {/* Sideways the bar is a single line: the label sits beside the clock
-              instead of over it, which is a whole row of a 340px page. */}
-          <div style={{ maxWidth: compact ? "820px" : "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-            <div style={compact ? { display: "flex", alignItems: "baseline", gap: "var(--space-2)" } : undefined}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-inverse-muted)" }}>REST</div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: compact ? "26px" : "32px", fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{formatTime(rest.remaining)}</div>
-            </div>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
-              <button type="button" onClick={() => adjustRest(-15)} style={restBtn(compact)}>−15s</button>
-              <button type="button" onClick={() => adjustRest(15)} style={restBtn(compact)}>+15s</button>
-              <button type="button" onClick={() => setRest(null)} style={{ ...restBtn(compact), background: "var(--color-brand-primary)", border: "1px solid var(--color-brand-primary)", color: "var(--color-text-on-primary)" }}>Skip</button>
-            </div>
-          </div>
-        </div>
+      {/* The one bar at the foot of a workout in progress — rest countdown
+          while resting, otherwise the next useful action. See
+          docs/ui-refactor.md, "During a workout", and problems #6/#7. */}
+      {bottomBarMode === "rest" ? (
+        <WorkoutBottomBar
+          mode="rest"
+          compact={compact}
+          remainingLabel={formatTime(rest!.remaining)}
+          onAdjust={adjustRest}
+          onSkip={() => setRest(null)}
+          hidden={inputFocused}
+          onHeightChange={setBottomBarHeight}
+        />
+      ) : bottomBarMode === "next" ? (
+        <WorkoutBottomBar
+          mode="next"
+          label={currentTab < sections.length - 1 ? "Next section →" : saving ? "Saving…" : "End workout"}
+          onAction={currentTab < sections.length - 1 ? () => selectTab(currentTab + 1) : attemptFinish}
+          disabled={currentTab >= sections.length - 1 && saving}
+          hidden={inputFocused}
+          onHeightChange={setBottomBarHeight}
+        />
+      ) : (
+        <WorkoutBottomBar mode="none" onHeightChange={setBottomBarHeight} />
       )}
     </div>
   );
@@ -2285,30 +2422,8 @@ const scrim = (z: number): React.CSSProperties => ({
 const modalTitle: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "var(--space-2)" };
 const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 };
 
-const cellInput: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "var(--text-body-sm-size)", padding: "9px 10px", outline: "none", width: "100%", textAlign: "center", boxSizing: "border-box", transition: "var(--transition-colors)" };
-const stepBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-secondary)", width: "26px", height: "26px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0, transition: "var(--transition-colors)" };
-// Rest-bar controls. Sideways they lose the vertical padding rather than the
-// hit area — the bar shortens, the buttons stay thumb-sized.
-const restBtn = (compact: boolean): React.CSSProperties => ({ background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: compact ? "7px 14px" : "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" });
 const addBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-md)", color: "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, padding: "9px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
 
-/** The set tick. Ochre fill when done — the one place a glyph earns its keep. */
-const tickBtn = (done: boolean, size: number): React.CSSProperties => ({
-  background: done ? "var(--color-brand-primary)" : "transparent",
-  border: "1px solid " + (done ? "var(--color-brand-primary)" : "var(--color-border-strong)"),
-  borderRadius: "6px", width: `${size}px`, height: `${size}px`, cursor: "pointer",
-  fontSize: "14px", color: done ? "var(--color-text-on-primary)" : "transparent",
-  transition: "var(--transition-colors)",
-});
-
-// Per-set remove (the ✕ at the end of a set row). Muted so it never competes
-// with the tick; greyed out when only one set remains.
-const setDelBtn = (disabled: boolean): React.CSSProperties => ({
-  background: "transparent", border: "none", borderRadius: "6px", padding: 0,
-  color: disabled ? "var(--color-border-default)" : "var(--color-status-danger)",
-  fontSize: "13px", lineHeight: 1,
-  cursor: disabled ? "default" : "pointer",
-});
 const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-brand-primary)", color: "var(--color-text-on-primary)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, textDecoration: "none", boxShadow: "var(--shadow-press)" };
 const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid var(--color-border-strong)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, color: "var(--color-brand-secondary)", cursor: "pointer", transition: "var(--transition-colors)" };
 const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "var(--color-bg-surface)", border: "none", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "6px", cursor: "pointer", transition: "var(--transition-colors)" };
