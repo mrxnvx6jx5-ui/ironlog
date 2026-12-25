@@ -166,7 +166,11 @@ export default function GeneratePage() {
                       border: speed === val ? "1.5px solid var(--color-brand-primary)" : "var(--border-default)",
                       background: speed === val ? "var(--color-bg-surface)" : "var(--color-bg-page)",
                       transition: "var(--transition-colors)" }}>
-                    <div style={{ fontFamily: "var(--font-body)", fontSize: "14px", fontWeight: 600, color: speed === val ? "var(--color-brand-primary)" : "var(--color-text-primary)" }}>{title}</div>
+                    {/* Not --color-brand-primary (Ochre) when selected — same
+                        2.6:1 AA failure as #11, and the border already
+                        carries the selected state without relying on this
+                        text's colour too. */}
+                    <div style={{ fontFamily: "var(--font-body)", fontSize: "14px", fontWeight: 600, color: "var(--color-text-primary)" }}>{title}</div>
                     <div style={{ ...eyebrow, marginTop: "2px" }}>{sub}</div>
                   </button>
                 ))}

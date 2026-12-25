@@ -530,7 +530,9 @@ const selectStyle: React.CSSProperties = {
   border: "var(--border-default)",
   borderRadius: "var(--radius-sm)",
   fontFamily: "var(--font-body)",
-  fontSize: "var(--text-label-size)",
+  // 16px, not --text-label-size (13px) — iOS Safari's focus-zoom applies to
+  // <select> the same as <input>, same floor as #1/#14.
+  fontSize: "16px",
   color: "var(--color-text-primary)",
   background: "var(--color-bg-page)",
   outline: "none",

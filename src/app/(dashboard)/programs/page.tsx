@@ -262,7 +262,7 @@ export default function CalendarPage() {
                     </div>
 
                     {items.map((s) => (
-                      <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--space-2) var(--gap-inline)", marginBottom: "6px", gap: "var(--space-2)", opacity: s.completed ? 0.72 : 1 }}>
+                      <div key={s.id} style={{ background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--space-2) var(--gap-inline)", marginBottom: "6px", opacity: s.completed ? 0.72 : 1 }}>
                         {s.completed ? (
                           <div style={{ minWidth: 0 }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
@@ -272,13 +272,18 @@ export default function CalendarPage() {
                             {s.programName && <div style={eyebrow}>{s.programName}</div>}
                           </div>
                         ) : (
-                          <button type="button" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0, minWidth: 0 }}>
+                          <button type="button" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)} style={{ display: "block", width: "100%", background: "transparent", border: "none", textAlign: "left", cursor: "pointer", padding: 0, minWidth: 0 }}>
                             <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{s.sessionName}</div>
                             {s.programName && <div style={eyebrow}>{s.programName}</div>}
                           </button>
                         )}
-                        {/* Mono labels rather than glyphs — this brand has no icon set. */}
-                        <div style={{ display: "flex", gap: "var(--space-1)", flexShrink: 0, alignItems: "center" }}>
+                        {/* Mono labels rather than glyphs — this brand has no icon
+                            set. Own row, wrapping: up to six of these (Summary,
+                            Redo, Cal, move up/down, Remove) no longer fit a single
+                            48px-minimum row next to the session name, so they sit
+                            below it instead and wrap onto a second line rather
+                            than being squeezed down to the old 26px/28px size. */}
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
                           {s.completed && s.workoutLogId && (
                             <MiniBtn onClick={() => router.push(`/workouts/${s.workoutLogId}`)} title="View what you did">SUMMARY</MiniBtn>
                           )}
@@ -317,7 +322,7 @@ export default function CalendarPage() {
                           <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>Malvern FC</div>
                           <div style={eyebrow}>EVENING</div>
                         </button>
-                        <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                        <div style={{ display: "flex", gap: "var(--space-2)", flexShrink: 0 }}>
                           <MiniBtn onClick={() => router.push("/malvern-fc")} title="See this week's session">VIEW</MiniBtn>
                           <MiniBtn onClick={() => router.push(`/log?sessionId=${MALVERN_FC_SESSION_ID}`)} title="Log this session">START</MiniBtn>
                         </div>
@@ -347,7 +352,15 @@ export default function CalendarPage() {
   );
 }
 
-/** Compact mono action used inside a scheduled-session row. */
+/**
+ * Compact mono action used inside a scheduled-session row.
+ *
+ * Used to be 26px tall with a 28px minimum width — the same touch-target
+ * violation as the original set-row problems (#3/#4), just recurring here.
+ * Mono micro (10px) also sat under the "nothing below 12px" floor. Both are
+ * fixed on the shared base so every call site (the day's own session rows,
+ * and the Malvern FC row) gets it at once.
+ */
 function MiniBtn({
   as,
   children,
@@ -366,11 +379,11 @@ function MiniBtn({
     borderRadius: "6px",
     color: disabled ? "var(--color-border-strong)" : "var(--color-text-secondary)",
     fontFamily: "var(--font-mono)",
-    fontSize: "var(--text-micro-size)",
-    letterSpacing: "var(--text-micro-tracking)",
-    minWidth: "28px",
-    height: "26px",
-    padding: "0 6px",
+    fontSize: "var(--text-eyebrow-size)",
+    letterSpacing: "var(--text-meta-tracking)",
+    minWidth: "48px",
+    height: "48px",
+    padding: "0 10px",
     lineHeight: 1,
     cursor: disabled ? "not-allowed" : "pointer",
     display: "inline-flex",

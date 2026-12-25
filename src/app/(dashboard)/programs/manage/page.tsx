@@ -237,10 +237,14 @@ export default function ProgramsPage() {
           </>
         ) : (
           <>
-            {/* Program detail */}
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--gap-inline)", marginBottom: "var(--space-3)" }}>
+            {/* Program detail. Back + title + tag + two buttons used to be one
+                unwrapped row — five items that don't fit at 320–375px without
+                squeezing the name or wrapping button labels mid-word. Letting
+                the row wrap keeps every item a normal size; Summary and
+                Progression just drop to their own line under a long name. */}
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--gap-inline)", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
               <Button variant="outline" size="sm" onClick={() => { setSelected(null); setError(null); }}>Back</Button>
-              <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", flex: 1, margin: 0 }}>{selected.name}</h1>
+              <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", flex: 1, minWidth: "140px", margin: 0 }}>{selected.name}</h1>
               {selected.isActive && <Tag tone="ochre" size="sm">Active</Tag>}
               <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${selected.id}/summary`)}>Summary</Button>
               <Button variant="ghost" size="sm" onClick={() => router.push(`/programs/${selected.id}/progression`)}>Progression</Button>
@@ -372,9 +376,12 @@ export default function ProgramsPage() {
                       </div>
                     )}
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "var(--space-2)" }}>
-                      <div><label style={miniLabel}>Sets</label><input value={exSets} onChange={e => setExSets(e.target.value)} style={input} /></div>
+                      <div><label style={miniLabel}>Sets</label><input value={exSets} onChange={e => setExSets(e.target.value)} inputMode="numeric" style={input} /></div>
+                      {/* Reps stays full-keyboard — it's a range string ("8-10" by
+                          default, see exReps' initial state), and a numeric pad
+                          can't type the hyphen. */}
                       <div><label style={miniLabel}>Reps</label><input value={exReps} onChange={e => setExReps(e.target.value)} style={input} /></div>
-                      <div><label style={miniLabel}>Load (kg)</label><input value={exLoad} onChange={e => setExLoad(e.target.value)} style={input} /></div>
+                      <div><label style={miniLabel}>Load (kg)</label><input value={exLoad} onChange={e => setExLoad(e.target.value)} inputMode="decimal" style={input} /></div>
                       <div><label style={miniLabel}>Rest (s)</label><input value={exRest} onChange={e => setExRest(e.target.value)} inputMode="numeric" style={input} /></div>
                     </div>
                     {error && <p style={{ color: "var(--color-status-danger)", fontSize: "var(--text-eyebrow-size)", margin: "6px 0" }}>{error}</p>}

@@ -39,9 +39,15 @@ export default function PersonalBestsPage() {
           <p style={muted}>No workouts logged yet — your personal bests will appear here.</p>
         ) : (
           <div style={{ background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", overflow: "hidden" }}>
-            <div style={{ ...row, fontFamily: "var(--font-mono)", fontWeight: 400, color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)", textTransform: "uppercase", letterSpacing: "var(--text-meta-tracking)" }}>
+            {/* fontSize bumped from --text-meta-size (11px, under the 12px
+                floor) to --text-eyebrow-size (12px). "Heaviest" shortened to
+                "Heavy" — at 320px each numeric column is ~40px, too narrow
+                for the full word at any size that still clears 12px, so it
+                wrapped; the other three headers were already short enough
+                to fit. */}
+            <div style={{ ...row, fontFamily: "var(--font-mono)", fontWeight: 400, color: "var(--color-text-muted)", fontSize: "var(--text-eyebrow-size)", textTransform: "uppercase", letterSpacing: "var(--text-meta-tracking)" }}>
               <span style={{ flex: 2 }}>Exercise</span>
-              <span style={col}>Heaviest</span>
+              <span style={col}>Heavy</span>
               <span style={col}>1RM</span>
               <span style={col}>3RM</span>
               <span style={col}>Last %</span>

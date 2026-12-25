@@ -28,7 +28,11 @@ import { useEffect, useLayoutEffect, useRef } from "react";
  * Reserves its own real height as `padding-bottom` on `<body>`, the same
  * "report the real height, don't guess a constant" approach as
  * WorkoutBottomBar (#6) — this is the one bar mounted on 20+ otherwise
- * unrelated pages, so the alternative was editing every one of them.
+ * unrelated pages, so the alternative was editing every one of them. The same
+ * height is also published as `--bottom-nav-height` on the root element, for
+ * the few pages (Preferences, Freestyle) that have their own fixed bottom bar
+ * — they anchor to `bottom: var(--bottom-nav-height, 0px)` instead of `0` so
+ * the two bars stack instead of overlapping.
  */
 const DESTINATIONS: { href: string; label: string; current: (path: string) => boolean }[] = [
   { href: "/today", label: "Today", current: (p) => p === "/today" },
@@ -44,7 +48,11 @@ export default function BottomNav() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const report = () => { document.body.style.paddingBottom = `${el.offsetHeight}px`; };
+    const report = () => {
+      const height = `${el.offsetHeight}px`;
+      document.body.style.paddingBottom = height;
+      document.documentElement.style.setProperty("--bottom-nav-height", height);
+    };
     report();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(report);
@@ -53,7 +61,10 @@ export default function BottomNav() {
   }, []);
 
   // Nothing left to clear once this unmounts — e.g. navigating to /log.
-  useEffect(() => () => { document.body.style.paddingBottom = ""; }, []);
+  useEffect(() => () => {
+    document.body.style.paddingBottom = "";
+    document.documentElement.style.setProperty("--bottom-nav-height", "0px");
+  }, []);
 
   return (
     <nav
