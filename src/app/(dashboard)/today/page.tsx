@@ -140,40 +140,48 @@ export default function TodayPage() {
               <Card
                 key={s.id}
                 padding="var(--space-3)"
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "12px", opacity: s.completed ? 0.72 : 1 }}
+                style={{ marginBottom: "12px", opacity: s.completed ? 0.72 : 1 }}
               >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
-                    <div style={{ fontSize: "16px", fontWeight: 600, color: s.completed ? "var(--color-text-secondary)" : "var(--color-text-primary)", textDecoration: s.completed ? "line-through" : "none" }}>{s.sessionName}</div>
-                    {s.completed && <Tag tone="success" size="sm">Completed</Tag>}
-                  </div>
-                  {s.programName && <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>{s.programName}</div>}
+                {/* #10: name used to share a row with "Add to calendar" and
+                    "Start", neither of which would shrink — a long name got
+                    squeezed and Start never stood out. The name now gets the
+                    full card width, and Start (or Summary, once done) is the
+                    dominant action on its own line below it, per
+                    docs/ui-refactor.md's "Today" design decision. */}
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                  <div style={{ fontSize: "16px", fontWeight: 600, color: s.completed ? "var(--color-text-secondary)" : "var(--color-text-primary)", textDecoration: s.completed ? "line-through" : "none" }}>{s.sessionName}</div>
+                  {s.completed && <Tag tone="success" size="sm">Completed</Tag>}
                 </div>
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", flexShrink: 0 }}>
+                {s.programName && <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>{s.programName}</div>}
+
+                <div style={{ marginTop: "var(--space-3)" }}>
                   {s.completed ? (
                     <>
                       {/* Primary action once done is reading it back, not doing
                           it again — Redo stays available but steps down. */}
                       {s.workoutLogId && (
-                        <Button variant="primary" size="sm" onClick={() => router.push(`/workouts/${s.workoutLogId}`)}>
+                        <Button variant="primary" size="md" fullWidth onClick={() => router.push(`/workouts/${s.workoutLogId}`)}>
                           Summary
                         </Button>
                       )}
-                      <Button variant="ghost" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Redo</Button>
+                      <div style={{ textAlign: "center", marginTop: "var(--space-2)" }}>
+                        <Button variant="ghost" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Redo</Button>
+                      </div>
                     </>
                   ) : (
                     <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        href={`/api/schedule/${s.id}/ics`}
-                        download
-                        title="Add this session to your calendar"
-                        style={{ whiteSpace: "nowrap" }}
-                      >
-                        Add to calendar
-                      </Button>
-                      <Button variant="primary" size="sm" onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Start</Button>
+                      <Button variant="primary" size="md" fullWidth onClick={() => router.push(`/log?sessionId=${s.sessionId}`)}>Start</Button>
+                      <div style={{ textAlign: "center", marginTop: "var(--space-2)" }}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          href={`/api/schedule/${s.id}/ics`}
+                          download
+                          title="Add this session to your calendar"
+                        >
+                          Add to calendar
+                        </Button>
+                      </div>
                     </>
                   )}
                 </div>

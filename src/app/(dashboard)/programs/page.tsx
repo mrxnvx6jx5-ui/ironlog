@@ -162,6 +162,13 @@ export default function CalendarPage() {
       <AppHeader />
 
       <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+        {/* #9: "New program" used to be AppHeader's one visible action. It's
+            an occasional task, so it sits here as a secondary link instead —
+            also on /more, per docs/ui-refactor.md's design decision. */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "var(--space-2)" }}>
+          <Button variant="ghost" size="sm" onClick={() => router.push("/generate")}>New program</Button>
+        </div>
+
         {error && <Notice tone="danger">{error}</Notice>}
 
         {loading ? (
