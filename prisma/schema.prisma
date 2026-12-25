@@ -396,6 +396,17 @@ model SetLog {
   /// submit, so history held only working sets; every reader that measures
   /// training (volume, PBs, adherence, prefill) must exclude them explicitly.
   warmup       Boolean @default(false)
+  /// The value first logged, before any correction. Null means this set has
+  /// never been corrected — `load` is still exactly what was first entered.
+  /// Set on the FIRST correction only; a later correction must not overwrite
+  /// it, so the original survives no matter how many times `load` changes.
+  originalLoad    Float?
+  /// When `load` was last corrected. Cleared (along with `originalLoad`) by
+  /// a restore, which also makes the set eligible to be flagged again.
+  loadCorrectedAt DateTime?
+  /// When the athlete said a flagged `load` was actually right. Distinct
+  /// from a correction — nothing about `load` or `originalLoad` changes.
+  loadConfirmedAt DateTime?
 
   workoutLog WorkoutLog @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
   exercise   Exercise   @relation(fields: [exerciseId], references: [id])
