@@ -37,7 +37,8 @@ import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import SetRow from "@/components/app/log/SetRow";
 import RemoveSetRow from "@/components/app/log/RemoveSetRow";
-import { cellInput } from "@/components/app/log/styles";
+import ExerciseCardHeader from "@/components/app/log/ExerciseCardHeader";
+import { cellInput, stepBtn } from "@/components/app/log/styles";
 import { removeSetAt, restoreRemoved } from "@/lib/workout/set-edit";
 
 // Component state — not part of the shared view model.
@@ -1276,48 +1277,41 @@ function LogWorkoutInner() {
     let wi = 0, mi = 0;
     return (
       <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--gap-inline)", gap: "var(--space-2)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", minWidth: 0, flexWrap: "wrap" }}>
-            {badge && <Tag tone={badge.tone} size="sm">{badge.text}</Tag>}
-            <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{ex.name}</h3>
-            {addedIds.has(ex.id) && <button type="button" onClick={() => removeAddedExercise(ex.id)} disabled={busyAdd} title="Remove this added exercise" style={removeBtn}>Remove</button>}
-          </div>
-          {timed && (() => {
+        <ExerciseCardHeader
+          badge={badge && <Tag tone={badge.tone} size="sm">{badge.text}</Tag>}
+          name={ex.name}
+          removable={addedIds.has(ex.id)}
+          onRemove={() => removeAddedExercise(ex.id)}
+          removeDisabled={busyAdd}
+          timeControl={timed ? (() => {
             // Adjusts the prescription for every set not yet done — "make it 45
             // today" is one decision, not one per set.
             const pending = (arr.find(s => !s.done) ?? arr[0]);
             const current = Number(pending?.seconds) || ex.durationSeconds || 30;
-            return (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Time per set">
-                <span style={meta}>TIME</span>
-                <button type="button" onClick={() => setExerciseDuration(ex.id, current - 5)} aria-label="Decrease time per set" style={stepBtn}>−</button>
-                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDuration(current)}</span>
-                <button type="button" onClick={() => setExerciseDuration(ex.id, current + 5)} aria-label="Increase time per set" style={stepBtn}>+</button>
-              </div>
-            );
-          })()}
-          {distance && (() => {
+            return {
+              value: formatDuration(current),
+              onDecrease: () => setExerciseDuration(ex.id, current - 5),
+              onIncrease: () => setExerciseDuration(ex.id, current + 5),
+            };
+          })() : undefined}
+          distanceControl={distance ? (() => {
             // Same idea as the TIME control above, for a movement measured by
             // ground covered rather than held — "make every carry 25m today"
             // is one decision too.
             const pending = (arr.find(s => !s.done) ?? arr[0]);
             const current = Number(pending?.distance) || ex.distanceMeters || 20;
-            return (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Distance per set">
-                <span style={meta}>DISTANCE</span>
-                <button type="button" onClick={() => setExerciseDistance(ex.id, current - 5)} aria-label="Decrease distance per set" style={stepBtn}>−</button>
-                <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatDistance(current)}</span>
-                <button type="button" onClick={() => setExerciseDistance(ex.id, current + 5)} aria-label="Increase distance per set" style={stepBtn}>+</button>
-              </div>
-            );
-          })()}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }} title="Rest between sets">
-            <span style={meta}>REST</span>
-            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15)} aria-label="Decrease rest" style={stepBtn}>−</button>
-            <span style={{ color: "var(--color-text-secondary)", fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", fontVariantNumeric: "tabular-nums", minWidth: "42px", textAlign: "center" }}>{formatTime(restByExercise[ex.id] ?? DEFAULT_REST)}</span>
-            <button type="button" onClick={() => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15)} aria-label="Increase rest" style={stepBtn}>+</button>
-          </div>
-        </div>
+            return {
+              value: formatDistance(current),
+              onDecrease: () => setExerciseDistance(ex.id, current - 5),
+              onIncrease: () => setExerciseDistance(ex.id, current + 5),
+            };
+          })() : undefined}
+          restControl={{
+            value: formatTime(restByExercise[ex.id] ?? DEFAULT_REST),
+            onDecrease: () => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) - 15),
+            onIncrease: () => setExerciseRest(ex.id, (restByExercise[ex.id] ?? DEFAULT_REST) + 15),
+          }}
+        />
 
         {infoBlock(ex)}
 
@@ -1582,10 +1576,10 @@ function LogWorkoutInner() {
         {s.type === "amrap" && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline) 14px", marginBottom: "var(--gap-inline)" }}>
             <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", fontWeight: 600 }}>Rounds completed</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--gap-inline)" }}>
-              <button type="button" onClick={() => setRounds(done - 1)} aria-label="Decrease rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>−</button>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button type="button" onClick={() => setRounds(done - 1)} aria-label="Decrease rounds" style={stepBtn}>−</button>
               <span style={{ fontFamily: "var(--font-display)", fontSize: "26px", fontWeight: 700, color: "var(--color-status-success)", minWidth: "28px", textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{done}</span>
-              <button type="button" onClick={() => setRounds(done + 1)} aria-label="Increase rounds" style={{ ...stepBtn, width: "30px", height: "30px", fontSize: "18px" }}>+</button>
+              <button type="button" onClick={() => setRounds(done + 1)} aria-label="Increase rounds" style={stepBtn}>+</button>
             </div>
           </div>
         )}
@@ -2391,7 +2385,6 @@ const scrim = (z: number): React.CSSProperties => ({
 const modalTitle: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "var(--space-2)" };
 const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 };
 
-const stepBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-secondary)", width: "26px", height: "26px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0, transition: "var(--transition-colors)" };
 // Rest-bar controls. Sideways they lose the vertical padding rather than the
 // hit area — the bar shortens, the buttons stay thumb-sized.
 const restBtn = (compact: boolean): React.CSSProperties => ({ background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: compact ? "7px 14px" : "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" });
