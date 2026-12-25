@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Rokkitt, Poppins, Space_Mono } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -31,6 +31,17 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: "GymClub.app",
   description: "Personal workout tracking",
+};
+
+/**
+ * #16: no viewport export meant no `viewport-fit=cover` — Next already
+ * defaults width/initialScale (see node_modules/next/dist/docs/app/api-reference/functions/generate-viewport.md),
+ * so this adds only what was missing. Without `cover`, env(safe-area-inset-*)
+ * resolves to 0 everywhere, which is what let the workout log's bottom bar
+ * (Step 2) ignore the home indicator in the first place.
+ */
+export const viewport: Viewport = {
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

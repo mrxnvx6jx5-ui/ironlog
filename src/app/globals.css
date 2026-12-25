@@ -13,6 +13,7 @@
 @import "../styles/ds/motion.css";
 @import "../styles/ds/fonts.css";
 @import "../styles/ds/ironlog-status.css";
+@import "../styles/ds/ironlog-mobile.css";
 
 /* Class-gated rather than prefers-color-scheme. RI Digital defines no dark
    mode — "Ironbark is a section treatment, not a theme" — so nothing ever adds

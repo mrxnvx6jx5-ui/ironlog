@@ -1,0 +1,66 @@
+/* IronLog extension — mobile refactor overrides. NOT part of RI Digital v1.0.
+   ---------------------------------------------------------------
+   docs/ui-refactor.md Step 1: the shared-component contrast and touch-target
+   fixes for known problems #11–#13 (button and muted-text contrast). Button
+   SIZE (#15) and the viewport/vh fixes (#16) are plain component/layout
+   changes and don't need new tokens — see Button.tsx, layout.tsx, and each
+   page's own `100dvh`.
+
+   Like ironlog-status.css, these are kept OUT of the brand namespace and
+   layered in after colors.css so they override by cascade order, not by
+   editing the brand file. If RI Digital ever ships an accessible version of
+   these pairings itself, delete the relevant line here and re-point.
+
+   Contrast achieved (WCAG AA, 4.5:1 for normal text):
+     Bark950 on Ochre              — 4.92:1  (was Bone on Ochre, 2.59:1)
+     Bone on EucalyptDark          — 5.79:1  (was Bone on Eucalypt, 3.77:1)
+     Secondary text on the canvas  — 5.78:1  (was muted, 3.04–3.57:1)
+
+   Two pairings below exist only because fixing the ones above broke a hover
+   state — see each comment for the reasoning, not just the number. */
+:root {
+  /* ---- #11: primary button text ----
+     Every current use of --color-text-on-primary pairs it with
+     --color-brand-primary (Ochre) as the background — Button's primary
+     variant, AppHeader's avatar circle, the log page's set-tick fill and
+     video pill, AmrapTimer's and SetTimer's "running" state — so this one
+     redefinition fixes the same AA failure everywhere it occurs, identically,
+     rather than patching each call site. */
+  --color-text-on-primary: var(--bark-950);
+
+  /* ---- #11 follow-through: primary button HOVER ----
+     Bark950 passes against Ochre (4.92:1) but NOT against Ochre-dark, the
+     previous hover background (3.42:1) — darkening further only works when
+     the text is light; now that it's dark, hover needs to go lighter instead.
+     Sun is the palette's own "highlight" primitive (--color-brand-highlight)
+     — already the brand's answer to "a lighter accent step" — and clears
+     6.97:1 with Bark950. This reverses "hover is a darker sibling colour" for
+     this one variant; Button.tsx's header comment still describes the
+     general rule correctly for every other variant. */
+  --color-button-primary-bg-hover: var(--color-brand-highlight);
+
+  /* ---- #12: secondary button background ----
+     Scoped to the button, not to --color-brand-secondary itself — that token
+     also colours chart lines (ProgressionChart, AdherenceChart), eyebrow text
+     and pill borders in the logger, and RoundTimer's rest-state colour, none
+     of which were part of this contrast problem. Redefining it wholesale
+     would darken all of those along with the button. */
+  --color-button-secondary-bg: var(--eucalypt-dark);
+
+  /* ---- #12 follow-through: secondary button HOVER ----
+     The default now sits where hover used to (Eucalypt-dark), so hover needs
+     a new, darker step — there's no darker "eucalypt" primitive to borrow.
+     One step further down the same curve, still in the eucalypt family:
+     6.69:1 with Bone. */
+  --color-button-secondary-bg-hover: #355956;
+
+  /* ---- #13: small muted text ----
+     Per the plan: muted text becomes secondary everywhere. Every current
+     consumer reads --color-text-muted as a CSS variable (eyebrows, meta
+     lines, mono labels, disabled-state text), so this one line is the fix for
+     all of them — no component edits needed. Known trade-off (flagged in the
+     Step 0 audit): this also flattens the quiet/loud distinction the app used
+     muted for on purpose (SET/REPS/KG headers, "SAVED"/"SAVING…") — implemented
+     here literally as decided, not as a judgement call of its own. */
+  --color-text-muted: var(--color-text-secondary);
+}

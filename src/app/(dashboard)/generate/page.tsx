@@ -104,7 +104,7 @@ export default function GeneratePage() {
       : parseWeekFocus(draft?.program?.progression);
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
         {/* Reached from the profile menu, Today, Manage programs and
             Programming — router.back() is the only destination that's right

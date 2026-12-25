@@ -34,7 +34,7 @@ export default function ProgrammingPage() {
   const shown = needle ? exercises.filter((e) => e.name.toLowerCase().includes(needle)) : exercises;
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
       <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
       <h1 style={pageTitle}>Programming</h1>

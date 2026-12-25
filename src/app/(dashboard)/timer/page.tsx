@@ -20,7 +20,7 @@ function TimerInner() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
       <div style={{ maxWidth: compact ? "860px" : "480px", margin: "0 auto", padding: compact ? "var(--space-2) var(--space-4) var(--space-4)" : "var(--space-4) var(--space-4) var(--space-10)" }}>
         <h1 style={{ fontFamily: "var(--font-display)", fontSize: compact ? "var(--text-h3-size)" : "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", color: "var(--color-text-primary)", marginBottom: compact ? "var(--space-2)" : "var(--space-1)" }}>Round timer</h1>

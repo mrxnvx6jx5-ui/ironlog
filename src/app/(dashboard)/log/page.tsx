@@ -1452,7 +1452,7 @@ function LogWorkoutInner() {
     startSession();
   }
 
-  if (loading) return <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--color-text-muted)", fontFamily: "var(--font-body)" }}>Loading…</p></div>;
+  if (loading) return <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", display: "flex", alignItems: "center", justifyContent: "center" }}><p style={{ color: "var(--color-text-muted)", fontFamily: "var(--font-body)" }}>Loading…</p></div>;
 
   const ratingKeys = [
     { key: "energy", label: "Energy level" },
@@ -1688,7 +1688,7 @@ function LogWorkoutInner() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
           <Button variant="outline" size="sm" onClick={() => guardedLeave("/today")}>Back</Button>
