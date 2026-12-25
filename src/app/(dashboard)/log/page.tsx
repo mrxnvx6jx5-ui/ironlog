@@ -38,6 +38,7 @@ import { useCompactLandscape } from "@/lib/useCompactLandscape";
 import SetRow from "@/components/app/log/SetRow";
 import RemoveSetRow from "@/components/app/log/RemoveSetRow";
 import ExerciseCardHeader from "@/components/app/log/ExerciseCardHeader";
+import WorkoutBottomBar from "@/components/app/log/WorkoutBottomBar";
 import { cellInput, stepBtn } from "@/components/app/log/styles";
 import { removeSetAt, restoreRemoved } from "@/lib/workout/set-edit";
 
@@ -310,6 +311,33 @@ function LogWorkoutInner() {
     setSets(prev => ({ ...prev, [exId]: restoreRemoved(prev[exId] || [], { startIndex, entries }) }));
     setRemovedSet(null);
   }
+
+  // The fixed bottom bar's own measured height (docs/ui-refactor.md problem
+  // #6 — page clearance used to be a hardcoded 110px/76px). The scroll
+  // container below clears exactly this, whatever the bar is currently
+  // showing actually renders at.
+  const [bottomBarHeight, setBottomBarHeight] = useState(0);
+  // "The bar must not cover the focused input when the keyboard is open" —
+  // any reps/load/distance/search box focused anywhere in the workout
+  // un-mounts the bar rather than risk it sitting over the keyboard-raised
+  // input. Capture-phase so one pair of handlers on the root covers every
+  // input the page renders, present or future.
+  const [inputFocused, setInputFocused] = useState(false);
+  const handleContentFocusCapture = (e: React.FocusEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) setInputFocused(true);
+  };
+  const handleContentBlurCapture = (e: React.FocusEvent) => {
+    if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return;
+    // Deferred: tabbing/tapping straight to the next input fires its focus
+    // before this blur's effect runs, so checking activeElement next tick
+    // (rather than right now) avoids a flash of the bar reappearing between
+    // two inputs.
+    requestAnimationFrame(() => {
+      if (!(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)) {
+        setInputFocused(false);
+      }
+    });
+  };
 
   // Travel mode: training away from your own gym, without the programmed kit.
   // Off, the plan shows exactly what is programmed. On, each exercise offers
@@ -1545,6 +1573,12 @@ function LogWorkoutInner() {
     setActiveTab(i);
   };
 
+  // One bottom bar, never both jobs at once — resting always wins, since
+  // it's the thing to act on mid-set. "next" only once a session is actually
+  // running (not the splash, not the feedback screen) — see WorkoutBottomBar.
+  const bottomBarMode: "rest" | "next" | "none" =
+    rest && !showFeedback ? "rest" : started && !showFeedback ? "next" : "none";
+
   function renderRoundsSection(s: Section) {
     const done = roundsBySection[s.key] ?? 0;
     const setRounds = (n: number) => setRoundsBySection((p) => ({ ...p, [s.key]: Math.max(0, n) }));
@@ -1788,7 +1822,11 @@ function LogWorkoutInner() {
   }
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div
+      style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}
+      onFocusCapture={handleContentFocusCapture}
+      onBlurCapture={handleContentBlurCapture}
+    >
       <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
           <Button variant="outline" size="sm" onClick={() => guardedLeave("/today")}>Back</Button>
@@ -1817,7 +1855,7 @@ function LogWorkoutInner() {
           </div>
         )}
       </div>
-      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: rest ? (compact ? "76px" : "110px") : "var(--gap-section)" }}>
+      <div style={{ padding: "var(--gap-section)", maxWidth: "640px", margin: "0 auto", paddingBottom: bottomBarHeight > 0 ? `calc(${bottomBarHeight}px + var(--gap-section))` : "var(--gap-section)" }}>
         {!started ? (
           <div style={{ textAlign: "center", padding: compact ? "var(--space-3) 0" : "var(--space-7) 0" }}>
             {countdown === null ? (
@@ -2049,20 +2087,12 @@ function LogWorkoutInner() {
             )}
             {sections[currentTab] && renderSection(sections[currentTab])}
             {error && <p style={{ color: "var(--color-status-danger)", fontSize: "var(--text-label-size)", marginBottom: "12px" }}>{error}</p>}
-            {/* Feeling good, or time left over. Sits above the finish button
-                because that is the moment the decision gets made. */}
+            {/* Feeling good, or time left over. The bar at the foot of the
+                screen (WorkoutBottomBar, below) now carries the actual
+                "what's next" action — see docs/ui-refactor.md problem #7. */}
             <Button variant="outline" fullWidth onClick={openExtras} style={{ marginBottom: "var(--gap-inline)" }}>
               + Add more work
             </Button>
-            {currentTab < sections.length - 1 ? (
-              <Button variant="secondary" size="lg" fullWidth onClick={() => selectTab(currentTab + 1)}>
-                Next section →
-              </Button>
-            ) : (
-              <Button variant="primary" size="lg" fullWidth onClick={attemptFinish} disabled={saving}>
-                {saving ? "Saving…" : "End workout"}
-              </Button>
-            )}
           </>
         )}
       </div>
@@ -2352,23 +2382,30 @@ function LogWorkoutInner() {
         );
       })()}
 
-      {/* Rest timer banner */}
-      {rest && !showFeedback && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-inverse)", color: "var(--color-text-inverse)", padding: compact ? "var(--space-2) var(--space-4)" : "14px var(--space-4)", boxShadow: "var(--shadow-md)", zIndex: 20 }}>
-          {/* Sideways the bar is a single line: the label sits beside the clock
-              instead of over it, which is a whole row of a 340px page. */}
-          <div style={{ maxWidth: compact ? "820px" : "640px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-            <div style={compact ? { display: "flex", alignItems: "baseline", gap: "var(--space-2)" } : undefined}>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-inverse-muted)" }}>REST</div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: compact ? "26px" : "32px", fontWeight: 700, fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>{formatTime(rest.remaining)}</div>
-            </div>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
-              <button type="button" onClick={() => adjustRest(-15)} style={restBtn(compact)}>−15s</button>
-              <button type="button" onClick={() => adjustRest(15)} style={restBtn(compact)}>+15s</button>
-              <button type="button" onClick={() => setRest(null)} style={{ ...restBtn(compact), background: "var(--color-brand-primary)", border: "1px solid var(--color-brand-primary)", color: "var(--color-text-on-primary)" }}>Skip</button>
-            </div>
-          </div>
-        </div>
+      {/* The one bar at the foot of a workout in progress — rest countdown
+          while resting, otherwise the next useful action. See
+          docs/ui-refactor.md, "During a workout", and problems #6/#7. */}
+      {bottomBarMode === "rest" ? (
+        <WorkoutBottomBar
+          mode="rest"
+          compact={compact}
+          remainingLabel={formatTime(rest!.remaining)}
+          onAdjust={adjustRest}
+          onSkip={() => setRest(null)}
+          hidden={inputFocused}
+          onHeightChange={setBottomBarHeight}
+        />
+      ) : bottomBarMode === "next" ? (
+        <WorkoutBottomBar
+          mode="next"
+          label={currentTab < sections.length - 1 ? "Next section →" : saving ? "Saving…" : "End workout"}
+          onAction={currentTab < sections.length - 1 ? () => selectTab(currentTab + 1) : attemptFinish}
+          disabled={currentTab >= sections.length - 1 && saving}
+          hidden={inputFocused}
+          onHeightChange={setBottomBarHeight}
+        />
+      ) : (
+        <WorkoutBottomBar mode="none" onHeightChange={setBottomBarHeight} />
       )}
     </div>
   );
@@ -2385,9 +2422,6 @@ const scrim = (z: number): React.CSSProperties => ({
 const modalTitle: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "var(--space-2)" };
 const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 };
 
-// Rest-bar controls. Sideways they lose the vertical padding rather than the
-// hit area — the bar shortens, the buttons stay thumb-sized.
-const restBtn = (compact: boolean): React.CSSProperties => ({ background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: compact ? "7px 14px" : "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" });
 const addBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-md)", color: "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, padding: "9px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
 
 const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-brand-primary)", color: "var(--color-text-on-primary)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, textDecoration: "none", boxShadow: "var(--shadow-press)" };
