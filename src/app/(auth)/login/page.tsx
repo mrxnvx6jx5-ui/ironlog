@@ -13,7 +13,7 @@ export default function LoginPage() {
   return (
     <div
       style={{
-        minHeight: "100vh",
+        minHeight: "100dvh",
         background: "var(--color-bg-canvas)",
         display: "flex",
         flexDirection: "column",

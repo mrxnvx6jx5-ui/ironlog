@@ -73,14 +73,18 @@ export const microLabel: React.CSSProperties = {
   marginBottom: "var(--space-1)",
 };
 
-/** The standard bordered text input. */
+/** The standard bordered text input.
+ *  #14: 16px, not 15px — iOS Safari zooms the page on focus under 16px, and
+ *  this object is applied directly to real <input>s outside the Input
+ *  component (PreferenceFields' age/bodyweight fields, programs/manage,
+ *  freestyle), not just read through it. */
 export const field: React.CSSProperties = {
   width: "100%",
   padding: "12px 14px",
   border: "var(--border-default)",
   borderRadius: "var(--radius-sm)",
   fontFamily: "var(--font-body)",
-  fontSize: "15px",
+  fontSize: "16px",
   color: "var(--color-text-primary)",
   background: "var(--color-bg-page)",
   boxSizing: "border-box",
@@ -88,11 +92,12 @@ export const field: React.CSSProperties = {
   transition: "var(--transition-colors)",
 };
 
-/** A compact variant of `field` for dense grids. */
+/** A compact variant of `field` for dense grids. Padding only — an input's
+ *  font floor doesn't relax just because the grid is dense (unused today,
+ *  kept correct for whenever it is). */
 export const fieldSmall: React.CSSProperties = {
   ...field,
   padding: "8px 10px",
-  fontSize: "var(--text-label-size)",
 };
 
 /** Multi-line variant of `field`. */

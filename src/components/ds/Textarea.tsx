@@ -5,7 +5,9 @@ import { labelStyle } from "./Input";
 
 /* RI Digital — Textarea.
    Ported from components/forms/Textarea.jsx. Split out from the guide's Inputs
-   section because it needs its own contract (resize: vertical, rows). */
+   section because it needs its own contract (resize: vertical, rows).
+
+   #14: 16px, not 15px — same iOS zoom-on-focus fix as Input. */
 
 export type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label?: React.ReactNode;
@@ -33,7 +35,7 @@ export function Textarea({
         style={{
           width: "100%",
           fontFamily: "var(--font-body)",
-          fontSize: "15px",
+          fontSize: "16px",
           color: "var(--color-text-primary)",
           background: "var(--color-bg-page)",
           border: active ? "var(--border-focus)" : "var(--border-default)",

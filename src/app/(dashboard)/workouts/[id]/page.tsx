@@ -72,7 +72,7 @@ export default function WorkoutSummaryPage() {
     : "";
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
       <div style={{ maxWidth: "680px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
         <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>

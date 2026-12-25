@@ -183,7 +183,7 @@ export default function ProgramsPage() {
   const selectedLib = library.find(l => l.id === exLibId) ?? null;
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
 
       {/* Confirm delete modal */}

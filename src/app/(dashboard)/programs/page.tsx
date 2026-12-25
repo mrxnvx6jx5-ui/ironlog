@@ -158,7 +158,7 @@ export default function CalendarPage() {
   const isNextWeek = dateKey(weekStart) === dateKey(addDays(thisWeekStart, 7));
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
 
       <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>

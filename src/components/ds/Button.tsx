@@ -4,9 +4,11 @@ import React from "react";
 
 /* RI Digital — Button.
    Ported from the design system's components/core/Button.jsx to TypeScript.
-   Behaviour is unchanged: hover is a darker sibling colour (never opacity),
-   solid variants carry the flat "press lip" shadow, and press does not shrink,
-   scale or translate — the lip already reads as physical.
+   Behaviour is unchanged: hover is a darker sibling colour (never opacity) —
+   except primary, which is lighter on hover (see the comment on `hovers`
+   below: that's a contrast fix, not a style choice) — solid variants carry
+   the flat "press lip" shadow, and press does not shrink, scale or translate —
+   the lip already reads as physical.
 
    `danger` is an IronLog addition, not in RI v1.0. It follows the same solid
    recipe as primary/secondary but draws from --color-status-* (see
@@ -33,6 +35,11 @@ const base: React.CSSProperties = {
   transition: "var(--transition-colors)",
   textDecoration: "none",
   lineHeight: 1.2,
+  // #15: every size cleared 48px except sm (≈34px) — md sat right on the
+  // edge too (≈46px). One floor on the shared base rather than per-size
+  // padding math, so every button, every size, clears the touch target.
+  minHeight: "48px",
+  boxSizing: "border-box",
 };
 
 const sizes: Record<ButtonSize, React.CSSProperties> = {
@@ -57,7 +64,9 @@ const variants: Record<ButtonVariant, React.CSSProperties> = {
   },
   secondary: {
     color: "var(--color-text-on-secondary)",
-    background: "var(--color-brand-secondary)",
+    // #12: --color-brand-secondary itself stays Eucalypt — this button-only
+    // token is Eucalypt-dark, see ironlog-mobile.css.
+    background: "var(--color-button-secondary-bg)",
     boxShadow: "var(--shadow-press)",
   },
   outline: {
@@ -77,8 +86,11 @@ const variants: Record<ButtonVariant, React.CSSProperties> = {
 };
 
 const hovers: Record<ButtonVariant, React.CSSProperties> = {
-  primary: { background: "var(--color-brand-primary-hover)" },
-  secondary: { background: "var(--color-brand-secondary-hover)" },
+  // #11 follow-through: Ochre-dark doesn't clear AA against the new dark
+  // text (see ironlog-mobile.css) — this is a lighter step, not a darker one.
+  primary: { background: "var(--color-button-primary-bg-hover)" },
+  // #12 follow-through: a new, darker-than-default step — see ironlog-mobile.css.
+  secondary: { background: "var(--color-button-secondary-bg-hover)" },
   outline: {
     background: "var(--color-text-primary)",
     color: "var(--color-text-inverse)",

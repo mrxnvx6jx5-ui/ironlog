@@ -4,7 +4,11 @@ import React from "react";
 
 /* RI Digital — Input.
    Ported from components/forms/Input.jsx. Focus is a 1.5px Eucalypt border
-   swap — no ring, no glow, no offset outline. */
+   swap — no ring, no glow, no offset outline.
+
+   #14: field text is 16px, not 15px — iOS Safari zooms the whole page on
+   focus for anything under 16px, on every field this component (and Select)
+   renders. */
 
 export type InputProps = Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -28,7 +32,7 @@ export const labelStyle: React.CSSProperties = {
 const field: React.CSSProperties = {
   width: "100%",
   fontFamily: "var(--font-body)",
-  fontSize: "15px",
+  fontSize: "16px",
   color: "var(--color-text-primary)",
   background: "var(--color-bg-page)",
   borderRadius: "var(--radius-sm)",
