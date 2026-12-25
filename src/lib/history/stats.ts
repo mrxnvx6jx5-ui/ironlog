@@ -72,7 +72,7 @@ function collectByExercise(workouts: HistoryWorkout[]): Map<string, NamedSet[]> 
   const byName = new Map<string, NamedSet[]>();
   for (const w of workouts) {
     for (const s of w.sets) {
-      if (!s.exerciseName) continue;
+      if (!s.exerciseName || s.warmup) continue;
       const arr = byName.get(s.exerciseName) ?? [];
       arr.push({ ...s, date: w.date });
       byName.set(s.exerciseName, arr);
@@ -126,7 +126,7 @@ export type ExercisePoint = {
 export function exerciseTimeline(workouts: HistoryWorkout[], name: string): ExercisePoint[] {
   const byDate = new Map<string, HistorySet[]>();
   for (const w of workouts) {
-    const matched = w.sets.filter((s) => s.exerciseName === name);
+    const matched = w.sets.filter((s) => s.exerciseName === name && !s.warmup);
     if (matched.length === 0) continue;
     const arr = byDate.get(w.date) ?? [];
     arr.push(...matched);

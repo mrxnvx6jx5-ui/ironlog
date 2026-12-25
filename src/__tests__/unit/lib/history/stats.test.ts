@@ -69,6 +69,21 @@ describe("aggregateExercisePBs", () => {
   it("returns an empty array when there are no workouts", () => {
     expect(aggregateExercisePBs([])).toEqual([]);
   });
+
+  it("excludes warm-up sets from totalSets, heaviestLoad and best1RM", () => {
+    const withWarmup: HistoryWorkout[] = [
+      {
+        id: "w3", date: "2026-02-01T10:00:00.000Z", notes: null, sessionName: null, feedback: null,
+        sets: [
+          { exerciseName: "Deadlift", setNumber: 1, reps: 5, load: 200, rpe: null, warmup: true },
+          { exerciseName: "Deadlift", setNumber: 2, reps: 5, load: 120, rpe: null, warmup: false },
+        ],
+      },
+    ];
+    const deadlift = aggregateExercisePBs(withWarmup).find((p) => p.name === "Deadlift")!;
+    expect(deadlift.totalSets).toBe(1);
+    expect(deadlift.heaviestLoad).toBe(120); // the 200 warm-up doesn't count as the PB
+  });
 });
 
 describe("exerciseTimeline", () => {
@@ -82,5 +97,21 @@ describe("exerciseTimeline", () => {
 
   it("ignores unrelated exercises and returns [] for unknown names", () => {
     expect(exerciseTimeline(workouts, "Deadlift")).toEqual([]);
+  });
+
+  it("excludes a warm-up set from the day's heaviest/1RM and from `sets`", () => {
+    const withWarmup: HistoryWorkout[] = [
+      {
+        id: "w3", date: "2026-02-01T10:00:00.000Z", notes: null, sessionName: null, feedback: null,
+        sets: [
+          { exerciseName: "Deadlift", setNumber: 1, reps: 5, load: 200, rpe: null, warmup: true },
+          { exerciseName: "Deadlift", setNumber: 2, reps: 5, load: 120, rpe: null, warmup: false },
+        ],
+      },
+    ];
+    const t = exerciseTimeline(withWarmup, "Deadlift");
+    expect(t).toHaveLength(1);
+    expect(t[0].heaviestLoad).toBe(120); // the 200 warm-up is excluded, not counted as heavier
+    expect(t[0].sets).toHaveLength(1);
   });
 });
