@@ -129,14 +129,17 @@ export default function HistoryPage() {
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
-      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px" }}>
+      <div style={{ background: "var(--color-bg-page)", borderBottom: "var(--border-hairline)", padding: "var(--space-3) var(--space-4)", display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
         {/* History is reached from the profile menu on almost every screen, so
             "Back" has no single sensible destination — it has to mean
             whatever page actually sent you here. */}
         <Button variant="outline" size="sm" onClick={() => router.back()}>Back</Button>
         <h1 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "var(--text-h3-size)", fontWeight: 700, margin: 0 }}>Workout history</h1>
-        <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)" }}>
-          <Button variant="ghost" size="sm" onClick={() => router.push("/history/pbs")}>Personal bests</Button>
+        {/* "Personal bests" used to live here too, but it's now also a /more
+            row (docs/ui-refactor.md Step 3), and dropping the duplicate is
+            what makes this row fit at 320–375px without wrapping mid-label —
+            Import and Export CSV are the two actions unique to this screen. */}
+        <div style={{ marginLeft: "auto", display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
           <Button variant="outline" size="sm" onClick={() => router.push("/history/import")}>Import</Button>
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={workouts.length === 0}>Export CSV</Button>
         </div>
@@ -149,14 +152,21 @@ export default function HistoryPage() {
           <p style={muted}>Loading…</p>
         ) : (
           <>
-            {/* Calendar */}
-            <Card padding="18px" style={{ maxWidth: "340px", margin: "0 auto var(--gap-inline)" }}>
+            {/* Calendar. No `maxWidth` cap on the card any more, and less of
+                its own padding — both free up width for the day cells, which
+                is the scarce dimension: 7 columns at 320–375px can't reach a
+                true 48px width even edge-to-edge (320px / 7 ≈ 46px with zero
+                padding or gap at all), so height is what can actually hit the
+                floor. Cells drop the forced 1:1 aspect ratio and get a 48px
+                minimum height instead — the fully achievable half of "48x48",
+                rather than a cramped square that hits neither dimension. */}
+            <Card padding="10px" style={{ marginBottom: "var(--gap-inline)" }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
                 <Button variant="ghost" size="sm" onClick={() => shiftMonth(-1)} aria-label="Previous month">←</Button>
                 <strong style={{ fontFamily: "var(--font-display)", fontSize: "18px", fontWeight: 700, color: "var(--color-text-primary)" }}>{MONTHS[view.m]} {view.y}</strong>
                 <Button variant="ghost" size="sm" onClick={() => shiftMonth(1)} aria-label="Next month">→</Button>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "var(--space-1)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "3px" }}>
                 {WEEKDAYS.map((d) => (
                   <div key={d} style={{ textAlign: "center", fontFamily: "var(--font-mono)", fontSize: "var(--text-micro-size)", letterSpacing: "var(--text-micro-tracking)", color: "var(--color-text-muted)", textTransform: "uppercase" }}>{d}</div>
                 ))}
@@ -172,11 +182,11 @@ export default function HistoryPage() {
                       onClick={() => { setSelectedDay(k); setOpenWorkout(null); }}
                       title={`${count} workout${count === 1 ? "" : "s"}`}
                       style={{
-                        aspectRatio: "1", borderRadius: "6px", cursor: "pointer",
+                        minHeight: "48px", borderRadius: "6px", cursor: "pointer",
                         background: heatColor(count),
                         border: isSel ? "2px solid var(--color-text-primary)" : "1px solid var(--color-border-hairline)",
                         color: count >= 3 ? "var(--bark-950)" : "var(--color-text-secondary)",
-                        fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)",
+                        fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)",
                         display: "flex", alignItems: "center", justifyContent: "center",
                         transition: "var(--transition-colors)",
                       }}
@@ -264,7 +274,7 @@ export default function HistoryPage() {
                       onChange={(e) => setConfirmText(e.target.value)}
                       placeholder="DELETE"
                       aria-label="Type DELETE to confirm"
-                      style={{ padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "15px", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none" }}
+                      style={{ padding: "12px 14px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontFamily: "var(--font-body)", fontSize: "16px", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none" }}
                     />
                     <Button variant="danger" size="sm" onClick={deleteAll} disabled={confirmText !== "DELETE" || deleting}>
                       {deleting ? "Deleting…" : "Permanently delete"}

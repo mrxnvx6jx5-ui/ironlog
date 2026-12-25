@@ -66,7 +66,7 @@ export default function ProgrammingPage() {
             style={{
               width: "100%", padding: "10px 12px", marginBottom: "var(--space-3)",
               border: "var(--border-default)", borderRadius: "var(--radius-sm)",
-              fontFamily: "var(--font-body)", fontSize: "14px",
+              fontFamily: "var(--font-body)", fontSize: "16px",
               color: "var(--color-text-primary)", background: "var(--color-bg-page)",
               boxSizing: "border-box", outline: "none", transition: "var(--transition-colors)",
             }}

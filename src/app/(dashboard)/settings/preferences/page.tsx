@@ -135,7 +135,9 @@ export default function PreferencesPage() {
       </div>
 
       {!loading && (
-        <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
+        // bottom: var(--bottom-nav-height) — not 0 — so this doesn't sit
+        // under AppHeader's bottom nav; see BottomNav's own comment.
+        <div style={{ position: "fixed", bottom: "var(--bottom-nav-height, 0px)", left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
           <div style={{ maxWidth: "620px", margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
             <span style={{ fontFamily: "var(--font-mono)", color: "var(--color-text-muted)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)" }}>
               {canSave ? "" : "GOAL, EXPERIENCE AND EQUIPMENT ARE REQUIRED."}

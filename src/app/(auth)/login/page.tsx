@@ -56,7 +56,11 @@ export default function LoginPage() {
         appearance={{
           variables: {
             colorPrimary: "#C6892E", // Ochre
-            colorPrimaryForeground: "#F4EEE1", // Bone
+            // #11's fix, mirrored here: Bone on Ochre is 2.59:1 and fails AA.
+            // ironlog-mobile.css redefines --color-text-on-primary to
+            // Bark-950 (4.92:1) for the same reason, but Clerk's own widget
+            // can't read that token — this literal needed the same fix.
+            colorPrimaryForeground: "#2E271F", // Bark-950
             colorBackground: "#F4EEE1",
             colorForeground: "#3B342C", // Ironbark
             colorMutedForeground: "#5C503F", // Bark

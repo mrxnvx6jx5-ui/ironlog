@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/app/AppHeader";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
-import { field as input, microLabel as miniLabel } from "@/components/ds/text";
+import { field as input, fieldSmall, microLabel as miniLabel } from "@/components/ds/text";
 
 type LibraryOption = { id: string; name: string; category: string | null; muscleGroup: string | null };
 type PickedEx = { key: string; libraryExerciseId: string; name: string; muscleGroup: string | null; sets: string; reps: string; load: string; rest: string };
@@ -119,7 +119,7 @@ export default function FreestylePage() {
             <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--gap-inline)" }}>
               <span style={{ ...miniLabel, marginBottom: 0 }}>#{idx + 1}</span>
               <input value={s.name} onChange={(e) => patchSection(s.id, { name: e.target.value })} placeholder="Section name" aria-label={`Section ${idx + 1} name`} style={{ ...input, fontWeight: 600, flex: 1 }} />
-              <button type="button" onClick={() => removeSection(s.id)} title="Remove section" aria-label={`Remove section ${idx + 1}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "18px", lineHeight: 1 }}>×</button>
+              <button type="button" onClick={() => removeSection(s.id)} title="Remove section" aria-label={`Remove section ${idx + 1}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "18px", lineHeight: 1, minWidth: "48px", minHeight: "48px", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
             </div>
 
             {/* Type selector */}
@@ -137,16 +137,16 @@ export default function FreestylePage() {
             {s.type === "amrap" && (
               <div style={{ marginBottom: "var(--gap-inline)", maxWidth: "160px" }}>
                 <label style={miniLabel}>Time cap (min)</label>
-                <input value={s.timeCapMin} onChange={(e) => patchSection(s.id, { timeCapMin: e.target.value })} inputMode="numeric" style={mini} />
+                <input value={s.timeCapMin} onChange={(e) => patchSection(s.id, { timeCapMin: e.target.value })} inputMode="numeric" style={fieldSmall} />
               </div>
             )}
             {s.type === "interval" && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
-                <div><label style={miniLabel}>Work (s)</label><input value={s.work} onChange={(e) => patchSection(s.id, { work: e.target.value })} inputMode="numeric" style={mini} /></div>
-                <div><label style={miniLabel}>Rest (s)</label><input value={s.rest} onChange={(e) => patchSection(s.id, { rest: e.target.value })} inputMode="numeric" style={mini} /></div>
-                <div><label style={miniLabel}>Sets/round</label><input value={s.setsPerRound} onChange={(e) => patchSection(s.id, { setsPerRound: e.target.value })} inputMode="numeric" style={mini} /></div>
-                <div><label style={miniLabel}>Rounds</label><input value={s.rounds} onChange={(e) => patchSection(s.id, { rounds: e.target.value })} inputMode="numeric" style={mini} /></div>
-                <div><label style={miniLabel}>Round rest (s)</label><input value={s.roundRest} onChange={(e) => patchSection(s.id, { roundRest: e.target.value })} inputMode="numeric" style={mini} /></div>
+                <div><label style={miniLabel}>Work (s)</label><input value={s.work} onChange={(e) => patchSection(s.id, { work: e.target.value })} inputMode="numeric" style={fieldSmall} /></div>
+                <div><label style={miniLabel}>Rest (s)</label><input value={s.rest} onChange={(e) => patchSection(s.id, { rest: e.target.value })} inputMode="numeric" style={fieldSmall} /></div>
+                <div><label style={miniLabel}>Sets/round</label><input value={s.setsPerRound} onChange={(e) => patchSection(s.id, { setsPerRound: e.target.value })} inputMode="numeric" style={fieldSmall} /></div>
+                <div><label style={miniLabel}>Rounds</label><input value={s.rounds} onChange={(e) => patchSection(s.id, { rounds: e.target.value })} inputMode="numeric" style={fieldSmall} /></div>
+                <div><label style={miniLabel}>Round rest (s)</label><input value={s.roundRest} onChange={(e) => patchSection(s.id, { roundRest: e.target.value })} inputMode="numeric" style={fieldSmall} /></div>
               </div>
             )}
 
@@ -157,13 +157,13 @@ export default function FreestylePage() {
                 <div key={e.key} style={{ background: "var(--color-bg-surface)", borderRadius: "var(--radius-sm)", padding: "var(--gap-inline)", marginBottom: "var(--space-2)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                     <span style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-primary)" }}>{e.name}{e.muscleGroup ? <span style={{ color: "var(--color-text-muted)", fontWeight: 400 }}> · {e.muscleGroup}</span> : null}</span>
-                    <button type="button" onClick={() => removeExercise(s.id, e.key)} aria-label={`Remove ${e.name}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "15px", lineHeight: 1 }}>×</button>
+                    <button type="button" onClick={() => removeExercise(s.id, e.key)} aria-label={`Remove ${e.name}`} style={{ background: "transparent", border: "none", color: "var(--color-status-danger)", cursor: "pointer", fontSize: "15px", lineHeight: 1, minWidth: "48px", minHeight: "48px", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: showSets ? "1fr 1fr 1fr 1fr" : "1fr 1fr", gap: "6px" }}>
-                    {showSets && <Field label="Sets"><input value={e.sets} onChange={(ev) => patchExercise(s.id, e.key, { sets: ev.target.value })} inputMode="numeric" style={mini} /></Field>}
-                    <Field label="Reps"><input value={e.reps} onChange={(ev) => patchExercise(s.id, e.key, { reps: ev.target.value })} style={mini} /></Field>
-                    <Field label="Load"><input value={e.load} onChange={(ev) => patchExercise(s.id, e.key, { load: ev.target.value })} placeholder="kg" style={mini} /></Field>
-                    {showSets && <Field label="Rest s"><input value={e.rest} onChange={(ev) => patchExercise(s.id, e.key, { rest: ev.target.value })} inputMode="numeric" style={mini} /></Field>}
+                    {showSets && <Field label="Sets"><input value={e.sets} onChange={(ev) => patchExercise(s.id, e.key, { sets: ev.target.value })} inputMode="numeric" style={fieldSmall} /></Field>}
+                    <Field label="Reps"><input value={e.reps} onChange={(ev) => patchExercise(s.id, e.key, { reps: ev.target.value })} style={fieldSmall} /></Field>
+                    <Field label="Load"><input value={e.load} onChange={(ev) => patchExercise(s.id, e.key, { load: ev.target.value })} placeholder="kg" inputMode="decimal" style={fieldSmall} /></Field>
+                    {showSets && <Field label="Rest s"><input value={e.rest} onChange={(ev) => patchExercise(s.id, e.key, { rest: ev.target.value })} inputMode="numeric" style={fieldSmall} /></Field>}
                   </div>
                 </div>
               );
@@ -178,8 +178,9 @@ export default function FreestylePage() {
         <Button variant="outline" onClick={addSection} fullWidth style={{ borderStyle: "dashed", marginTop: "var(--space-1)" }}>Add section</Button>
       </div>
 
-      {/* Sticky start bar */}
-      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
+      {/* Sticky start bar. bottom: var(--bottom-nav-height) — not 0 — so this
+          doesn't sit under AppHeader's bottom nav; see BottomNav's comment. */}
+      <div style={{ position: "fixed", bottom: "var(--bottom-nav-height, 0px)", left: 0, right: 0, background: "var(--color-bg-page)", borderTop: "var(--border-hairline)", padding: "12px var(--space-4)" }}>
         <div style={{ maxWidth: "660px", margin: "0 auto", display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
           <span style={{ flex: 1, ...miniLabel, marginBottom: 0 }}>{sections.length} SECTION{sections.length === 1 ? "" : "S"} · {totalExercises} EXERCISE{totalExercises === 1 ? "" : "S"}</span>
           <Button variant="primary" onClick={start} disabled={starting || totalExercises === 0}>
@@ -205,10 +206,10 @@ function LibraryPicker({ library, onPick, onClose }: { library: LibraryOption[];
         <span style={{ ...miniLabel, marginBottom: 0 }}>ADD FROM LIBRARY</span>
         <Button variant="ghost" size="sm" onClick={onClose}>Done</Button>
       </div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercises…" aria-label="Search exercises" style={{ ...mini, marginBottom: "var(--space-2)" }} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search exercises…" aria-label="Search exercises" style={{ ...fieldSmall, marginBottom: "var(--space-2)" }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-        <select value={muscle} onChange={(e) => setMuscle(e.target.value)} aria-label="Filter by muscle" style={mini}><option value="">All muscles</option>{muscles.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-        <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter by category" style={mini}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+        <select value={muscle} onChange={(e) => setMuscle(e.target.value)} aria-label="Filter by muscle" style={fieldSmall}><option value="">All muscles</option>{muscles.map((m) => <option key={m} value={m}>{m}</option>)}</select>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter by category" style={fieldSmall}><option value="">All categories</option>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
       </div>
       <div style={{ maxHeight: "180px", overflowY: "auto", border: "var(--border-hairline)", borderRadius: "6px" }}>
         {filtered.slice(0, 50).map((l) => (
@@ -227,4 +228,3 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div><label style={miniLabel}>{label}</label>{children}</div>;
 }
 
-const mini: React.CSSProperties = { width: "100%", padding: "8px 10px", border: "var(--border-default)", borderRadius: "var(--radius-sm)", fontSize: "var(--text-label-size)", boxSizing: "border-box", fontFamily: "var(--font-body)", color: "var(--color-text-primary)", background: "var(--color-bg-page)", outline: "none", transition: "var(--transition-colors)" };

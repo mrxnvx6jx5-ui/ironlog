@@ -82,7 +82,13 @@ export default function OnboardingPage() {
                 background: i <= step ? "var(--color-brand-primary)" : "var(--color-bg-sunken)",
                 transition: "var(--transition-colors)",
               }} />
-              <div style={{ ...eyebrow, color: i === step ? "var(--color-text-primary)" : "var(--color-text-muted)", marginTop: "6px", textAlign: "center" }}>
+              {/* Five columns at 320px is ~54px each — multi-word labels like
+                  "Schedule & equipment" can't fit on one line at any text
+                  size that still clears the 12px floor, so this tightens the
+                  tracking (rather than the default --text-eyebrow-tracking,
+                  2px/char) to keep the inevitable wrap to two lines instead
+                  of three, not to force a single line. */}
+              <div style={{ ...eyebrow, letterSpacing: "0.5px", color: i === step ? "var(--color-text-primary)" : "var(--color-text-muted)", marginTop: "6px", textAlign: "center" }}>
                 {s.toUpperCase()}
               </div>
             </div>
