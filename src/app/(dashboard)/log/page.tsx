@@ -35,6 +35,8 @@ import { describeSets, workoutOverview } from "@/lib/workout/overview";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { useCompactLandscape } from "@/lib/useCompactLandscape";
+import SetRow from "@/components/app/log/SetRow";
+import { cellInput } from "@/components/app/log/styles";
 
 // Component state — not part of the shared view model.
 /**
@@ -1237,7 +1239,7 @@ function LogWorkoutInner() {
     const allDone = working.length > 0 && working.every(s => s.done);
     // A per-side movement needs a wider set column for the "1L"/"1R" markers.
     const perSide = isPerSide(ex);
-    const cols = perSide ? "40px 1fr 1fr 40px 28px" : "32px 1fr 1fr 40px 28px";
+    const cols = perSide ? "40px 1fr 1fr 48px" : "32px 1fr 1fr 48px";
     let wi = 0, mi = 0;
     return (
       <Card key={ex.id} id={`wb-${ex.id}`} data-workout-block tone="surface" padding="var(--space-3)" style={{ marginBottom: "12px" }}>
@@ -1286,11 +1288,10 @@ function LogWorkoutInner() {
 
         {infoBlock(ex)}
 
-        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: cols, gap: "8px", marginBottom: "8px" }}>
           <div style={{ ...micro, textAlign: "center" }}>SET</div>
           <div style={{ ...micro, textAlign: "center" }}>{timed ? "TIME" : distance ? "METRES" : "REPS"}</div>
           <div style={{ ...micro, textAlign: "center" }}>KG</div>
-          <div></div>
           <div></div>
         </div>
         {setRows(arr, strideOf(ex.id)).map(({ entry: set, index: idx, side }) => {
@@ -1299,34 +1300,55 @@ function LogWorkoutInner() {
           const n = side === "R" ? (set.warmup ? wi : mi) : (set.warmup ? ++wi : ++mi);
           const label = `${set.warmup ? "W" : ""}${n}${side ?? ""}`;
           const sideName = side ? ` ${SIDE_LABELS[side]}` : "";
-          const only = arr.length <= strideOf(ex.id);
           const numColor = set.done ? "var(--color-brand-primary)" : set.warmup ? "var(--color-brand-secondary)" : "var(--color-text-muted)";
           return (
-            <div key={idx} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", marginBottom: "6px", alignItems: "center", background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent", borderRadius: "6px" }}>
-              <div style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }} title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}>{label}</div>
-              {timed ? (
-                <SetTimer
-                  target={timerTarget(set, ex)}
-                  recorded={set.done ? Number(set.seconds) || null : null}
-                  disabled={set.done}
-                  label={`set ${label}${sideName} of ${ex.name}`}
-                  onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
-                />
-              ) : distance ? (
-                <input
-                  value={set.distance ?? ""}
-                  onChange={e => updateSet(ex.id, idx, "distance", e.target.value)}
-                  placeholder="m"
-                  aria-label={`Distance in metres, set ${label}`}
-                  style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
-                />
-              ) : (
-                <input value={set.reps} onChange={e => updateSet(ex.id, idx, "reps", e.target.value)} aria-label={`Reps, set ${label}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
-              )}
-              <input value={set.load} onChange={e => updateSet(ex.id, idx, "load", e.target.value)} placeholder="0" aria-label={`Load, set ${label}${sideName}`} style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }} />
-              <button type="button" onClick={() => toggleSet(ex.id, idx)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark set ${label}${sideName} done`} style={tickBtn(set.done, 36)}>{set.done ? "✓" : ""}</button>
-              <button type="button" onClick={() => removeSet(ex.id, idx)} disabled={only} title="Remove this set" aria-label="Remove set" style={setDelBtn(only)}>✕</button>
-            </div>
+            <SetRow
+              key={idx}
+              cols={cols}
+              style={{ background: set.warmup ? "rgba(78,130,127,0.08)" : "transparent" }}
+              labelCell={
+                <div
+                  style={{ color: numColor, fontFamily: "var(--font-mono)", fontSize: "var(--text-label-size)", textAlign: "center", fontWeight: 700 }}
+                  title={`${set.warmup ? "Warm-up set" : "Working set"}${sideName && ` —${sideName.toLowerCase()} side`}`}
+                >
+                  {label}
+                </div>
+              }
+              valueCell={
+                timed ? (
+                  <SetTimer
+                    target={timerTarget(set, ex)}
+                    recorded={set.done ? Number(set.seconds) || null : null}
+                    disabled={set.done}
+                    label={`set ${label}${sideName} of ${ex.name}`}
+                    onStop={(held, completed) => recordHeld(ex.id, idx, held, completed)}
+                  />
+                ) : distance ? (
+                  <input
+                    value={set.distance ?? ""}
+                    onChange={e => updateSet(ex.id, idx, "distance", e.target.value)}
+                    placeholder="m"
+                    inputMode="numeric"
+                    aria-label={`Distance in metres, set ${label}`}
+                    style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
+                  />
+                ) : (
+                  <input
+                    value={set.reps}
+                    onChange={e => updateSet(ex.id, idx, "reps", e.target.value)}
+                    inputMode="numeric"
+                    aria-label={`Reps, set ${label}`}
+                    style={{ ...cellInput, opacity: set.done ? 0.5 : 1 }}
+                  />
+                )
+              }
+              load={set.load}
+              onLoadChange={(v) => updateSet(ex.id, idx, "load", v)}
+              loadAriaLabel={`Load, set ${label}${sideName}`}
+              done={set.done}
+              onToggleDone={() => toggleSet(ex.id, idx)}
+              tickAriaLabel={`Mark set ${label}${sideName} done`}
+            />
           );
         })}
 
@@ -1541,8 +1563,8 @@ function LogWorkoutInner() {
                       still shown as plain, unmissable text. */}
                   <span style={{ ...meta, display: "block" }}>Target: {ex.reps} reps{ex.loadTarget ? ` @ ${ex.loadTarget}kg` : ""}</span>
                 </span>
-                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
-                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
+                <input value={inp.reps} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, reps: e.target.value } }))} title="Reps per round" inputMode="numeric" aria-label={`Reps per round, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
+                <input value={inp.load} onChange={(e) => setRoundEx((p) => ({ ...p, [ex.id]: { ...inp, load: e.target.value } }))} placeholder="kg" title="Load" inputMode="decimal" aria-label={`Load, ${ex.name}`} style={{ ...cellInput, width: "56px", padding: "7px 8px" }} />
               </div>
               <div style={{ marginTop: "6px" }}>{infoBlock(ex)}</div>
             </div>
@@ -1561,7 +1583,7 @@ function LogWorkoutInner() {
     const maxLen = Math.max(0, ...s.exercises.map((ex) => roundCount((sets[ex.id] || []).length, strideOf(ex.id))));
     // One column width across the whole block, so a clock sitting beside a reps
     // box doesn't leave the grid ragged.
-    const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 36px 26px" : "1fr 64px 64px 36px 26px";
+    const cols = s.exercises.some((ex) => isTimed(ex) || isDistance(ex)) ? "1fr 76px 64px 48px" : "1fr 64px 64px 48px";
     const exIds = s.exercises.map((e) => e.id);
     const done = allWorkingDone(exIds);
     return (
@@ -1597,41 +1619,59 @@ function LogWorkoutInner() {
               const stride = strideOf(ex.id);
               const timed = isTimed(ex);
               const distance = isDistance(ex);
-              const only = arr.length <= stride;
               return roundRows(arr, stride, i)
                 .map(({ entry: set, index: j, side }) => {
                   const label = side ? `${ex.name} · ${SIDE_LABELS[side]}` : ex.name;
                   return (
-                    <div key={`${ex.id}-${j}`} style={{ display: "grid", gridTemplateColumns: cols, gap: "6px", alignItems: "center", marginBottom: "5px", background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "6px", padding: "6px 8px" }}>
-                      <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-                      {/* A held or distance-based movement gets its own control
-                          inside the block too. It only ever had one on a lone
-                          exercise card, so a plank or carry supersetted with
-                          anything fell back to a reps box. */}
-                      {timed ? (
-                        <SetTimer
-                          target={timerTarget(set, ex)}
-                          recorded={set.done ? Number(set.seconds) || null : null}
-                          disabled={set.done}
-                          label={`${label} round ${i + 1}`}
-                          onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
-                        />
-                      ) : distance ? (
-                        <input
-                          value={set.distance ?? ""}
-                          onChange={(e) => updateSet(ex.id, j, "distance", e.target.value)}
-                          placeholder="m"
-                          title="Distance (m)"
-                          aria-label={`Distance in metres, ${label} round ${i + 1}`}
-                          style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
-                        />
-                      ) : (
-                        <input value={set.reps} onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)} title="Reps" aria-label={`Reps, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                      )}
-                      <input value={set.load} onChange={(e) => updateSet(ex.id, j, "load", e.target.value)} placeholder="0" title="Load (kg)" aria-label={`Load, ${label} round ${i + 1}`} style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }} />
-                      <button type="button" onClick={() => toggleSet(ex.id, j)} title="Tick when this set is done" aria-pressed={set.done} aria-label={`Mark ${label} round ${i + 1} done`} style={tickBtn(set.done, 34)}>{set.done ? "✓" : ""}</button>
-                      <button type="button" onClick={() => removeSet(ex.id, j)} disabled={only} title={`Remove this round of ${ex.name}`} aria-label="Remove set" style={setDelBtn(only)}>✕</button>
-                    </div>
+                    <SetRow
+                      key={`${ex.id}-${j}`}
+                      cols={cols}
+                      style={{ marginBottom: "6px", background: "var(--color-bg-page)", border: "var(--border-hairline)", padding: "6px 8px" }}
+                      labelCell={
+                        <span style={{ fontSize: "var(--text-label-size)", color: "var(--color-text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+                      }
+                      valueCell={
+                        // A held or distance-based movement gets its own control
+                        // inside the block too. It only ever had one on a lone
+                        // exercise card, so a plank or carry supersetted with
+                        // anything fell back to a reps box.
+                        timed ? (
+                          <SetTimer
+                            target={timerTarget(set, ex)}
+                            recorded={set.done ? Number(set.seconds) || null : null}
+                            disabled={set.done}
+                            label={`${label} round ${i + 1}`}
+                            onStop={(held, completed) => recordHeld(ex.id, j, held, completed)}
+                          />
+                        ) : distance ? (
+                          <input
+                            value={set.distance ?? ""}
+                            onChange={(e) => updateSet(ex.id, j, "distance", e.target.value)}
+                            placeholder="m"
+                            title="Distance (m)"
+                            inputMode="numeric"
+                            aria-label={`Distance in metres, ${label} round ${i + 1}`}
+                            style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
+                          />
+                        ) : (
+                          <input
+                            value={set.reps}
+                            onChange={(e) => updateSet(ex.id, j, "reps", e.target.value)}
+                            title="Reps"
+                            inputMode="numeric"
+                            aria-label={`Reps, ${label} round ${i + 1}`}
+                            style={{ ...cellInput, padding: "7px 6px", opacity: set.done ? 0.5 : 1 }}
+                          />
+                        )
+                      }
+                      load={set.load}
+                      onLoadChange={(v) => updateSet(ex.id, j, "load", v)}
+                      loadAriaLabel={`Load, ${label} round ${i + 1}`}
+                      loadInputStyle={{ padding: "7px 6px" }}
+                      done={set.done}
+                      onToggleDone={() => toggleSet(ex.id, j)}
+                      tickAriaLabel={`Mark ${label} round ${i + 1} done`}
+                    />
                   );
                 });
             })}
@@ -2285,30 +2325,12 @@ const scrim = (z: number): React.CSSProperties => ({
 const modalTitle: React.CSSProperties = { fontFamily: "var(--font-display)", fontSize: "22px", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "var(--space-2)" };
 const modalBody: React.CSSProperties = { color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)", marginBottom: "var(--gap-section)", lineHeight: 1.6 };
 
-const cellInput: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-primary)", fontFamily: "var(--font-body)", fontSize: "var(--text-body-sm-size)", padding: "9px 10px", outline: "none", width: "100%", textAlign: "center", boxSizing: "border-box", transition: "var(--transition-colors)" };
 const stepBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "6px", color: "var(--color-text-secondary)", width: "26px", height: "26px", fontSize: "14px", lineHeight: 1, cursor: "pointer", padding: 0, transition: "var(--transition-colors)" };
 // Rest-bar controls. Sideways they lose the vertical padding rather than the
 // hit area — the bar shortens, the buttons stay thumb-sized.
 const restBtn = (compact: boolean): React.CSSProperties => ({ background: "transparent", border: "1.5px solid var(--color-wash-inverse)", borderRadius: "var(--radius-md)", color: "var(--color-text-inverse)", fontFamily: "var(--font-body)", fontSize: "var(--text-label-size)", fontWeight: 600, padding: compact ? "7px 14px" : "10px 14px", cursor: "pointer", transition: "var(--transition-colors)" });
 const addBtn: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-default)", borderRadius: "var(--radius-md)", color: "var(--color-text-secondary)", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, padding: "9px 14px", cursor: "pointer", transition: "var(--transition-colors)" };
 
-/** The set tick. Ochre fill when done — the one place a glyph earns its keep. */
-const tickBtn = (done: boolean, size: number): React.CSSProperties => ({
-  background: done ? "var(--color-brand-primary)" : "transparent",
-  border: "1px solid " + (done ? "var(--color-brand-primary)" : "var(--color-border-strong)"),
-  borderRadius: "6px", width: `${size}px`, height: `${size}px`, cursor: "pointer",
-  fontSize: "14px", color: done ? "var(--color-text-on-primary)" : "transparent",
-  transition: "var(--transition-colors)",
-});
-
-// Per-set remove (the ✕ at the end of a set row). Muted so it never competes
-// with the tick; greyed out when only one set remains.
-const setDelBtn = (disabled: boolean): React.CSSProperties => ({
-  background: "transparent", border: "none", borderRadius: "6px", padding: 0,
-  color: disabled ? "var(--color-border-default)" : "var(--color-status-danger)",
-  fontSize: "13px", lineHeight: 1,
-  cursor: disabled ? "default" : "pointer",
-});
 const videoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-brand-primary)", color: "var(--color-text-on-primary)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, textDecoration: "none", boxShadow: "var(--shadow-press)" };
 const howtoPill: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid var(--color-border-strong)", borderRadius: "var(--radius-full)", padding: "6px 14px", fontFamily: "var(--font-body)", fontSize: "var(--text-eyebrow-size)", fontWeight: 600, color: "var(--color-brand-secondary)", cursor: "pointer", transition: "var(--transition-colors)" };
 const pickRow: React.CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", textAlign: "left", background: "var(--color-bg-surface)", border: "none", borderRadius: "var(--radius-sm)", padding: "12px 14px", marginBottom: "6px", cursor: "pointer", transition: "var(--transition-colors)" };
