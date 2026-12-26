@@ -46,6 +46,9 @@ export type FlaggedSet = {
   /** The median this set was compared against, on the same scale as the set
    *  (estimated 1RM for rep-based sets, raw load for timed/distance). */
   baseline: number;
+  /** Which scale `baseline` is on — needed to turn it back into a weight
+   *  comparable to `load` (see src/lib/history/edit-preview.ts). */
+  kind: Kind;
   rule: AnomalyRule;
   direction: "high" | "low";
   suggestion: Suggestion | null;
@@ -73,7 +76,7 @@ export const SUGGESTION_TOLERANCE = 0.15;
 /** Pounds per kilogram, for the "logged lb as kg" slip. */
 export const LBS_PER_KG = 2.2046;
 
-type Kind = "reps" | "timed" | "distance";
+export type Kind = "reps" | "timed" | "distance";
 
 function kindOf(s: LoggedSet): Kind {
   if (s.distanceMeters != null) return "distance";
@@ -196,6 +199,7 @@ export function detectAnomalies(sets: LoggedSet[]): FlaggedSet[] {
         reps: set.reps,
         load: set.load,
         baseline: round1(result.baseline),
+        kind,
         rule: result.rule,
         direction: result.direction,
         suggestion: suggestionFor(set, result.baseline, kind),

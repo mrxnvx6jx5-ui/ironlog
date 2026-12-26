@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { HistoryWorkout } from "@/lib/history/stats";
+import { flagsBySetId } from "@/lib/history/flags";
 import AppHeader from "@/components/app/AppHeader";
-import { Button, Card } from "@/components/ds";
+import { Button, Card, Link } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import { eyebrow, muted } from "@/components/ds/text";
 import { dateKey as dayKey } from "@/lib/programs/schedule";
@@ -126,6 +127,14 @@ export default function HistoryPage() {
 
   const dayWorkouts = selectedDay ? byDay.get(selectedDay) ?? [] : [];
 
+  // Every exercise with at least one flagged set — one line, shown nothing
+  // otherwise (docs/edit-history-weights.md).
+  const flaggedExerciseNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const f of flagsBySetId(workouts).values()) names.add(f.exerciseName);
+    return Array.from(names).sort();
+  }, [workouts]);
+
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <AppHeader />
@@ -147,6 +156,18 @@ export default function HistoryPage() {
 
       <div style={{ maxWidth: "720px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
         {error && <Notice tone="danger">{error}</Notice>}
+
+        {flaggedExerciseNames.length > 0 && (
+          <Notice tone="info" label="FLAGGED">
+            Some sets look wrong in:{" "}
+            {flaggedExerciseNames.map((n, i) => (
+              <span key={n}>
+                {i > 0 && ", "}
+                <Link underline href={`/history/exercise/${encodeURIComponent(n)}`}>{n}</Link>
+              </span>
+            ))}
+          </Notice>
+        )}
 
         {loading ? (
           <p style={muted}>Loading…</p>

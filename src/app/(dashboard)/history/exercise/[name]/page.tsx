@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   aggregateExercisePBs,
   exerciseTimeline,
   round1,
   type HistoryWorkout,
+  type HistorySet,
   type ExercisePB,
   type ExercisePoint,
 } from "@/lib/history/stats";
+import { flagsBySetId, workoutIdForSet } from "@/lib/history/flags";
 import AppHeader from "@/components/app/AppHeader";
-import { Button, Card } from "@/components/ds";
+import { Button, Card, Tag } from "@/components/ds";
 import { eyebrow, muted } from "@/components/ds/text";
+import Notice from "@/components/app/Notice";
 import Stat from "@/components/app/Stat";
 import { ExerciseAnimation } from "@/components/ExerciseAnimation";
+import EditSetSheet, { type EditSetSheetSet } from "@/components/app/history/EditSetSheet";
+
+type OpenSet = { workoutId: string; date: string; set: EditSetSheetSet };
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
@@ -30,13 +36,18 @@ export default function ExerciseDetailPage() {
   // undefined = not yet fetched, null = fetched and there's no mapping —
   // both render nothing; the distinction only matters to the fetch effect.
   const [animationSlug, setAnimationSlug] = useState<string | null | undefined>(undefined);
+  const [openSet, setOpenSet] = useState<OpenSet | null>(null);
 
-  useEffect(() => {
-    fetch("/api/history")
+  const loadHistory = useCallback(() => {
+    return fetch("/api/history")
       .then((res) => { if (res.status === 401) { router.push("/login"); return null; } return res.json(); })
       .then((data) => { if (data?.workouts) setWorkouts(data.workouts); setLoading(false); })
       .catch(() => setLoading(false));
   }, [router]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
 
   useEffect(() => {
     if (!name) return;
@@ -59,6 +70,53 @@ export default function ExerciseDetailPage() {
     () => (allSets.length ? round1(allSets.reduce((a, s) => a + s.load, 0) / allSets.length) : 0),
     [allSets]
   );
+
+  // Every flagged set across all history, keyed by SetLog id — filtered to
+  // this exercise below, since the detector runs over the whole account.
+  const flagsMap = useMemo(() => flagsBySetId(workouts), [workouts]);
+  const flaggedCount = useMemo(
+    () => Array.from(flagsMap.values()).filter((f) => f.exerciseName === name).length,
+    [flagsMap, name]
+  );
+
+  function openSetEditor(s: HistorySet, date: string) {
+    if (!s.id) return;
+    const workoutId = workoutIdForSet(workouts, s.id);
+    if (!workoutId) return;
+    setOpenSet({
+      workoutId,
+      date,
+      set: {
+        id: s.id,
+        setNumber: s.setNumber,
+        reps: s.reps,
+        load: s.load,
+        originalLoad: s.originalLoad ?? null,
+        loadConfirmedAt: s.loadConfirmedAt ?? null,
+      },
+    });
+  }
+
+  // Other sets in the SAME workout, same exercise, currently at the same
+  // load, not yet corrected — mirrors the API's own batch-correct rule
+  // (PATCH /api/workouts/[id]/sets), so this never offers a batch the server
+  // would refuse.
+  const batchCandidates = useMemo(() => {
+    if (!openSet) return [];
+    const workout = workouts.find((w) => w.id === openSet.workoutId);
+    if (!workout) return [];
+    return workout.sets
+      .filter(
+        (s) =>
+          s.exerciseName === name &&
+          !s.warmup &&
+          s.id &&
+          s.id !== openSet.set.id &&
+          s.load === openSet.set.load &&
+          (s.originalLoad ?? null) === null
+      )
+      .map((s) => ({ id: s.id as string, setNumber: s.setNumber }));
+  }, [openSet, workouts, name]);
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
@@ -88,6 +146,13 @@ export default function ExerciseDetailPage() {
           <p style={muted}>No history recorded for this exercise yet.</p>
         ) : (
           <>
+            {flaggedCount > 0 && (
+              <Notice tone="info" label="FLAGGED" style={{ marginBottom: "var(--gap-inline)" }}>
+                {flaggedCount} set{flaggedCount === 1 ? "" : "s"} look{flaggedCount === 1 ? "s" : ""} wrong. It may be
+                affecting your personal best.
+              </Notice>
+            )}
+
             {/* PB cards */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--gap-inline)", marginBottom: "var(--gap-inline)" }}>
               <Stat boxed label="HEAVIEST" value={`${pb.heaviestLoad} kg`} />
@@ -115,14 +180,53 @@ export default function ExerciseDetailPage() {
               <WeightChart timeline={timeline} pbLoad={pb.heaviestLoad} />
             </Card>
 
-            {/* Per-session detail */}
+            {/* Per-session detail — each set is its own button, so a flagged
+                or already-corrected set can be opened and edited directly. */}
             <Card padding="var(--space-3)">
               {timeline.slice().reverse().map((t) => (
-                <div key={t.date} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "var(--space-2) 0", borderBottom: "var(--border-hairline)" }}>
-                  <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-secondary)", flexShrink: 0 }}>{new Date(t.date).toLocaleDateString()}</div>
-                  <div style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-muted)", textAlign: "right" }}>
-                    <span style={{ color: "var(--color-text-primary)", fontWeight: 600 }}>{t.heaviestLoad} kg</span> · e1RM {t.best1RM}
-                    <div>{t.sets.slice().sort((a, b) => a.setNumber - b.setNumber).map((s) => `${s.reps}×${s.load}${s.rpe ? `@${s.rpe}` : ""}`).join("  ·  ")}</div>
+                <div key={t.date} style={{ padding: "var(--space-2) 0", borderBottom: "var(--border-hairline)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", marginBottom: "6px" }}>
+                    <div style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-meta-size)", letterSpacing: "var(--text-meta-tracking)", color: "var(--color-text-secondary)" }}>
+                      {new Date(t.date).toLocaleDateString()}
+                    </div>
+                    <div style={{ fontSize: "var(--text-eyebrow-size)", color: "var(--color-text-muted)" }}>
+                      <span style={{ color: "var(--color-text-primary)", fontWeight: 600 }}>{t.heaviestLoad} kg</span> · e1RM {t.best1RM}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    {t.sets.slice().sort((a, b) => a.setNumber - b.setNumber).map((s) => {
+                      const flag = s.id ? flagsMap.get(s.id) : undefined;
+                      const corrected = (s.originalLoad ?? null) !== null;
+                      return (
+                        <button
+                          key={s.id ?? `${t.date}-${s.setNumber}`}
+                          type="button"
+                          onClick={() => openSetEditor(s, t.date)}
+                          disabled={!s.id}
+                          aria-label={`Set ${s.setNumber}: ${s.reps} reps at ${s.load} kg${flag ? ", flagged" : corrected ? ", edited" : ""}`}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            minHeight: "48px",
+                            padding: "8px 12px",
+                            borderRadius: "var(--radius-sm)",
+                            border: flag ? "1px solid var(--ochre)" : "var(--border-default)",
+                            background: "var(--color-bg-page)",
+                            fontFamily: "var(--font-body)",
+                            fontSize: "var(--text-label-size)",
+                            color: "var(--color-text-primary)",
+                            cursor: s.id ? "pointer" : "default",
+                          }}
+                        >
+                          <span>
+                            Set {s.setNumber}: {s.reps}×{s.load} kg{s.rpe ? ` @${s.rpe}` : ""}
+                          </span>
+                          {flag && <Tag tone="ochre" size="sm">Flagged</Tag>}
+                          {!flag && corrected && <Tag tone="neutral" size="sm">Edited</Tag>}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
@@ -130,6 +234,24 @@ export default function ExerciseDetailPage() {
           </>
         )}
       </div>
+
+      {openSet && (
+        <EditSetSheet
+          exerciseName={name}
+          date={openSet.date}
+          workoutId={openSet.workoutId}
+          set={openSet.set}
+          flag={flagsMap.get(openSet.set.id) ?? null}
+          batchCandidates={batchCandidates}
+          heaviestLoad={pb?.heaviestLoad ?? 0}
+          allLoads={allSets}
+          onClose={() => setOpenSet(null)}
+          onSaved={() => {
+            setOpenSet(null);
+            loadHistory();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -180,5 +302,3 @@ function WeightChart({ timeline, pbLoad }: { timeline: ExercisePoint[]; pbLoad: 
     </svg>
   );
 }
-
-
