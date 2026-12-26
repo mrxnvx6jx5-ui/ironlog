@@ -1,11 +1,22 @@
 // Pure helpers for workout-history analytics. No IO — unit tested.
 
 export type HistorySet = {
+  /** Absent for a synthetic set (e.g. built for the AI's strength summary,
+   *  which has no need to identify an individual row). Always present on
+   *  what GET /api/history returns. */
+  id?: string;
   exerciseName: string;
   setNumber: number;
   reps: number;
   load: number;
   rpe: number | null;
+  /** Same optionality as `id` — absent where a caller never needed it. */
+  warmup?: boolean;
+  durationSeconds?: number | null;
+  distanceMeters?: number | null;
+  /** Non-null once this set has been corrected — see docs/edit-history-weights.md. */
+  originalLoad?: number | null;
+  loadConfirmedAt?: string | null;
 };
 
 export type HistoryFeedback = {
@@ -61,7 +72,7 @@ function collectByExercise(workouts: HistoryWorkout[]): Map<string, NamedSet[]> 
   const byName = new Map<string, NamedSet[]>();
   for (const w of workouts) {
     for (const s of w.sets) {
-      if (!s.exerciseName) continue;
+      if (!s.exerciseName || s.warmup) continue;
       const arr = byName.get(s.exerciseName) ?? [];
       arr.push({ ...s, date: w.date });
       byName.set(s.exerciseName, arr);
@@ -115,7 +126,7 @@ export type ExercisePoint = {
 export function exerciseTimeline(workouts: HistoryWorkout[], name: string): ExercisePoint[] {
   const byDate = new Map<string, HistorySet[]>();
   for (const w of workouts) {
-    const matched = w.sets.filter((s) => s.exerciseName === name);
+    const matched = w.sets.filter((s) => s.exerciseName === name && !s.warmup);
     if (matched.length === 0) continue;
     const arr = byDate.get(w.date) ?? [];
     arr.push(...matched);
