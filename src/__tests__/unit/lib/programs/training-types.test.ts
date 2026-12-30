@@ -6,6 +6,7 @@ import {
   exerciseQualifiesForType,
   qualifyingTypesFor,
   trainingTypeLabel,
+  trainingTypeIdSchema,
   type QualifyingExercise,
 } from "@/lib/programs/training-types";
 
@@ -106,5 +107,16 @@ describe("trainingTypeLabel", () => {
   it("returns the documented label for each id", () => {
     expect(trainingTypeLabel("hiit")).toBe("HIIT");
     expect(trainingTypeLabel("plyometrics")).toBe("Plyometrics");
+  });
+});
+
+describe("trainingTypeIdSchema", () => {
+  it("accepts every documented id", () => {
+    for (const id of TRAINING_TYPE_IDS) expect(trainingTypeIdSchema.safeParse(id).success).toBe(true);
+  });
+
+  it("rejects anything else", () => {
+    expect(trainingTypeIdSchema.safeParse("yodel").success).toBe(false);
+    expect(trainingTypeIdSchema.safeParse("").success).toBe(false);
   });
 });

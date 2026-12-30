@@ -8,11 +8,12 @@ import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
 import { normaliseTimedPrescription } from "@/lib/workout/duration";
 import {
-  TRAINING_TYPE_IDS,
+  trainingTypeIdSchema,
   exerciseQualifiesForType,
   type TrainingTypeId,
   type QualifyingExercise,
 } from "@/lib/programs/training-types";
+import { allowedEquipment as allowedEquipmentFor } from "@/lib/programs/equipment";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -30,21 +31,6 @@ type Speed = keyof typeof MODELS;
 // past a minute — so give it generous headroom (Vercel caps this to the plan's
 // max). 60s was cutting off the "detailed" (Opus) path.
 export const maxDuration = 300;
-
-// Maps a user's home-gym items (UserPreferences.homeEquipment) to the
-// LibraryExercise.equipment categories they unlock. Items that only *enable*
-// barbell/dumbbell work (bench, rack) or have no library equipment category
-// (jump rope, foam roller) map to nothing — bodyweight is always available.
-const HOME_EQUIPMENT_TO_LIBRARY: Record<string, string[]> = {
-  // A loaded barbell setup covers the whole bar family (plus plates); trap/EZ
-  // bars are the same movement class. Smith and selectorised machines are NOT
-  // included — those stay full-gym only.
-  barbell: ["barbell", "trapbar", "ezbar", "ez_bar", "plate"],
-  dumbbells: ["dumbbell"],
-  kettlebells: ["kettlebell"],
-  resistance_bands: ["bands"],
-  cable_machine: ["cable"],
-};
 
 type PrefsLike = {
   equipment?: string | null;
@@ -74,28 +60,6 @@ function resolveTrainingTypes(requested: TrainingTypeId[] | null | undefined, pr
   const saved = (prefs?.trainingTypes ?? []) as TrainingTypeId[];
   return saved.length > 0 ? saved : ["weights"];
 }
-
-/**
- * The set of LibraryExercise.equipment values the athlete can train with, or
- * `null` when no filtering should apply (full gym, or unknown preferences).
- * Bodyweight is always included; exercises with a null equipment value (e.g.
- * mobility/cardio) are never filtered out (handled by the caller).
- */
-function allowedEquipment(prefs: PrefsLike): Set<string> | null {
-  if (!prefs || !prefs.equipment || prefs.equipment === "full_gym") return null;
-  const allowed = new Set<string>(["bodyweight"]);
-  if (prefs.equipment === "home") {
-    for (const item of prefs.homeEquipment ?? []) {
-      for (const libEq of HOME_EQUIPMENT_TO_LIBRARY[item] ?? []) allowed.add(libEq);
-    }
-  }
-  // "minimal" → bodyweight only (already in the set).
-  return allowed;
-}
-
-// A string tuple cast for z.enum — TRAINING_TYPE_IDS is the single source of
-// truth (src/lib/programs/training-types.ts), not re-declared here.
-const trainingTypeIdSchema = z.enum(TRAINING_TYPE_IDS as [TrainingTypeId, ...TrainingTypeId[]]);
 
 const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
@@ -350,7 +314,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     // validation layer — the AI can only reference ids we send. Exercises with
     // no equipment tag (mobility/cardio/bodyweight) are always kept. Fall back
     // to the full library if a filter would leave nothing to program with.
-    const allowed = allowedEquipment(preferences as PrefsLike);
+    const allowed = allowedEquipmentFor(preferences as PrefsLike);
     const equipmentFiltered = allowed
       ? library.filter((e) => e.equipment == null || allowed.has(e.equipment as string))
       : library;

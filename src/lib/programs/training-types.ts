@@ -8,6 +8,8 @@
 // library count) — so those two are read off `disciplines` instead, a tag
 // added specifically because no existing field could carry it.
 
+import { z } from "zod";
+
 export type TrainingTypeId =
   | "weights"
   | "hiit"
@@ -33,6 +35,11 @@ export const TRAINING_TYPES: TrainingType[] = [
 ];
 
 export const TRAINING_TYPE_IDS: TrainingTypeId[] = TRAINING_TYPES.map((t) => t.id);
+
+/** The one Zod validator for a training type id — the request schema
+ *  (/api/ai), the preferences schema and the generated-program schema all
+ *  validate against this instead of each declaring their own enum. */
+export const trainingTypeIdSchema = z.enum(TRAINING_TYPE_IDS as [TrainingTypeId, ...TrainingTypeId[]]);
 
 /** A type is disabled on the New program screen below this many qualifying
  *  exercises for the athlete's equipment — see docs/program-creation.md

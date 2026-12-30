@@ -18,6 +18,9 @@ export type PreferencesForm = {
   homeEquipment: string[];
   focusMuscleGroups: string[];
   trainingQualities: string[];
+  /** Usual exercise types — what KIND of session, not what quality to
+   *  improve (trainingQualities above). See docs/program-creation.md. */
+  trainingTypes: string[];
   improvementFocus: string;
   preferredExercises: string;
   avoidedExerciseIds: string[];
@@ -42,6 +45,7 @@ export type PreferencesPayload = {
   homeEquipment: string[];
   focusMuscleGroups: string[];
   trainingQualities: string[];
+  trainingTypes: string[];
   improvementFocus: string | null;
   preferredExercises: string | null;
   avoidedExerciseIds: string[];
@@ -70,6 +74,7 @@ export const EMPTY_FORM: PreferencesForm = {
   homeEquipment: [],
   focusMuscleGroups: [],
   trainingQualities: [],
+  trainingTypes: [],
   improvementFocus: "",
   preferredExercises: "",
   avoidedExerciseIds: [],
@@ -90,7 +95,7 @@ const TEXT_FIELDS = [
   "pastInjuries", "healthConditions", "constraints", "sex",
 ] as const;
 
-const LIST_FIELDS = ["homeEquipment", "focusMuscleGroups", "trainingQualities", "avoidedExerciseIds", "coreLifts"] as const;
+const LIST_FIELDS = ["homeEquipment", "focusMuscleGroups", "trainingQualities", "trainingTypes", "avoidedExerciseIds", "coreLifts"] as const;
 
 /** Hydrate the form from a stored row, falling back to defaults for anything absent. */
 export function fromStored(stored: StoredPreferences): PreferencesForm {
@@ -133,6 +138,7 @@ export function toPayload(form: PreferencesForm): PreferencesPayload {
     homeEquipment: form.equipment === "home" ? form.homeEquipment : [],
     focusMuscleGroups: form.focusMuscleGroups,
     trainingQualities: form.trainingQualities,
+    trainingTypes: form.trainingTypes,
     improvementFocus: orNull(form.improvementFocus),
     preferredExercises: orNull(form.preferredExercises),
     avoidedExerciseIds: form.avoidedExerciseIds,

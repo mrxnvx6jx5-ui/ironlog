@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRAINING_TYPE_IDS, trainingTypeIdSchema } from "@/lib/programs/training-types";
 
 export const PRIMARY_GOALS = ["strength", "hypertrophy", "fat_loss", "general"] as const;
 export const EXPERIENCE_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -100,6 +101,14 @@ export const LABELS: Record<string, string> = {
   vertical_push: "Vertical push (overhead press)",
   horizontal_pull: "Horizontal pull (row)",
   vertical_pull: "Vertical pull (pull-up / chin-up)",
+  weights: "Weights",
+  hiit: "HIIT",
+  cardio: "Cardio",
+  yoga: "Yoga",
+  pilates: "Pilates",
+  // "mobility" is already a key above (shared with TRAINING_QUALITIES) —
+  // same label, so not redeclared here.
+  plyometrics: "Plyometrics",
 };
 
 /** Validation for the sign-up wizard / preferences upsert. */
@@ -112,6 +121,12 @@ export const preferencesSchema = z.object({
   sessionLengthMin: z.number().int().min(15).max(240),
   equipment: z.enum(EQUIPMENT_OPTIONS),
   homeEquipment: z.array(z.enum(HOME_EQUIPMENT)).max(HOME_EQUIPMENT.length).default([]),
+  // Usual exercise types (docs/program-creation.md) — what KIND of session an
+  // athlete does. Deliberately optional with no minimum: an athlete who
+  // hasn't picked any must still be able to save the rest of their
+  // preferences; the generator falls back to Weights when this is empty
+  // (src/app/api/ai/route.ts's resolveTrainingTypes).
+  trainingTypes: z.array(trainingTypeIdSchema).max(TRAINING_TYPE_IDS.length).default([]),
   // Focus & exercise preferences
   focusMuscleGroups: z.array(z.enum(MUSCLE_GROUPS)).max(MUSCLE_GROUPS.length).default([]),
   trainingQualities: z.array(z.enum(TRAINING_QUALITIES)).max(TRAINING_QUALITIES.length).default([]),

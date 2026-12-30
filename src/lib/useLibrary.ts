@@ -8,6 +8,7 @@ export type LibraryExerciseOption = {
   category: string;
   muscleGroup: string;
   equipment: string | null;
+  disciplines?: string[] | null;
 };
 
 /**
