@@ -46,6 +46,11 @@ export default function HistoryPage() {
     fetch("/api/history")
       .then((res) => {
         if (res.status === 401) { router.push("/login"); return null; }
+        // A non-2xx still has a JSON body (parseable) — only `res.ok` tells
+        // us it failed. Without this check a 500 silently rendered as "no
+        // history" instead of an error, which is what made a genuine load
+        // failure look exactly like deleted data.
+        if (!res.ok) throw new Error("Could not load your history.");
         return res.json();
       })
       .then((data) => {

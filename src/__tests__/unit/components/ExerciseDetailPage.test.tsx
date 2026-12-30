@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExerciseDetailPage from "@/app/(dashboard)/history/exercise/[name]/page";
 
@@ -9,8 +9,13 @@ import ExerciseDetailPage from "@/app/(dashboard)/history/exercise/[name]/page";
  */
 
 const push = vi.fn();
+// A stable reference — the real useRouter() is stable across renders too.
+// A fresh object per call changed loadHistory's (useCallback([router]))
+// identity every render, which re-fired the fetch effect in a loop and made
+// the error/loading state flicker under real timing.
+const router = { push, back: vi.fn() };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, back: vi.fn() }),
+  useRouter: () => router,
   useParams: () => ({ name: "Dumbbell Lunges" }),
   usePathname: () => "/history/exercise/Dumbbell%20Lunges",
 }));
@@ -81,7 +86,10 @@ function stubFetch(workouts: ReturnType<typeof buildWorkouts>, patch: (body: Rec
 }
 
 beforeEach(() => push.mockClear());
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  cleanup();
+});
 
 describe("ExerciseDetailPage", () => {
   it("flags the wrong set, corrects it through the sheet, and refreshes the stats", async () => {
@@ -117,5 +125,26 @@ describe("ExerciseDetailPage", () => {
     await screen.findAllByText("20 kg"); // confirms data has loaded (HEAVIEST + AVG, both 20)
     expect(screen.queryByText(/looks wrong/)).not.toBeInTheDocument();
     expect(screen.queryByText("Flagged")).not.toBeInTheDocument();
+  });
+
+  it("shows an error, not an empty 'no history' state, when the history load fails", async () => {
+    // A real incident: /api/history 500ing (a missing column) rendered as
+    // "No history recorded for this exercise yet." — indistinguishable from
+    // the athlete's data actually being gone.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/exercise-animation")) {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ animation: null }) } as Response);
+        }
+        return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({ error: "Internal server error" }) } as Response);
+      }),
+    );
+
+    const { container } = render(<ExerciseDetailPage />);
+
+    await within(container).findByText("Could not load your history.");
+    expect(within(container).queryByText("No history recorded for this exercise yet.")).not.toBeInTheDocument();
   });
 });
