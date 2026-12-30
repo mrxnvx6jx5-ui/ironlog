@@ -7,6 +7,7 @@ import Notice from "@/components/app/Notice";
 import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
 import type { MethodologySection } from "@/lib/coaching/methodology";
 import { isPrimaryAthlete } from "@/lib/coaching/primary-athlete";
+import { usualTypesLabel } from "@/lib/coaching/usual-types";
 
 type Athlete = {
   userId: string;
@@ -20,6 +21,7 @@ type Athlete = {
   equipment: string | null;
   experienceLevel: string | null;
   primaryGoal: string | null;
+  trainingTypes: string[] | null;
   hasInjuries: boolean;
   hasHealthConditions: boolean;
   hasStandingBrief: boolean;
@@ -114,10 +116,16 @@ export default function AdminCoachingPage() {
                   a.sex ?? "sex not stated",
                   `AGE ${a.ageBand}`,
                   `DELOAD ${a.deloadCadence}`,
-                  a.daysPerWeek ? `${a.daysPerWeek}×${a.sessionLengthMin ?? "?"}MIN` : null,
+                  a.daysPerWeek ? `${a.daysPerWeek} SESSIONS/WK × ${a.sessionLengthMin ?? "?"}MIN` : null,
                   a.equipment ?? null,
                   a.experienceLevel ?? null,
                 ].filter(Boolean).join(" · ").toUpperCase()}
+              </div>
+              {/* docs/admin-ui.md: usual exercise types — what resolveTrainingTypes
+                  (src/app/api/ai/route.ts) actually falls back to for this
+                  athlete when a program doesn't override it. */}
+              <div style={{ ...eyebrow, marginTop: "2px" }}>
+                USUAL TYPES: {usualTypesLabel(a.trainingTypes).toUpperCase()}
               </div>
             </button>
           ))}

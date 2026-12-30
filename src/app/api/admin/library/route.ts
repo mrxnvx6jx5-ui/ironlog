@@ -3,33 +3,7 @@ import { z } from "zod";
 import { adminRoute } from "@/lib/admin/route";
 import { badRequest, parseBody, serverError } from "@/lib/api-route";
 import { readAllPages } from "@/lib/programs/library-reader";
-import { qualifyingTypesFor } from "@/lib/programs/training-types";
-
-type LibraryRow = {
-  id: string;
-  name: string;
-  category: string;
-  muscleGroup: string;
-  equipment: string | null;
-  instructions: string;
-  videoUrl: string | null;
-  isActive: boolean;
-  isArchived: boolean;
-  source: string | null;
-  legacyName: string | null;
-  disciplines: string[] | null;
-  createdAt: string;
-  content: { cues: string[]; commonMistake: string } | null;
-  animation: { id: string } | null;
-};
-
-/** docs/admin-ui.md: one status per exercise — "Active" used to ignore
- *  isArchived entirely (finding #2), showing an archived exercise as
- *  available when neither the AI nor an athlete can actually use it. */
-function statusOf(row: Pick<LibraryRow, "isActive" | "isArchived">): "available" | "inactive" | "archived" {
-  if (row.isArchived) return "archived";
-  return row.isActive ? "available" : "inactive";
-}
+import { LIBRARY_SELECT, shapeLibraryRow, statusOf, type LibraryRow } from "@/lib/admin/library-row";
 
 /**
  * Full library (every status) for the admin catalogue manager. Paged
@@ -41,9 +15,7 @@ export const GET = adminRoute(async ({ db }) => {
   const { data, error } = await readAllPages((from, to) =>
     db
       .from("LibraryExercise")
-      .select(
-        "id, name, category, muscleGroup, equipment, instructions, videoUrl, isActive, isArchived, source, legacyName, disciplines, createdAt, content:ExerciseContent(cues, commonMistake), animation:ExerciseAnimation(id)",
-      )
+      .select(LIBRARY_SELECT)
       .order("name", { ascending: true })
       .order("id", { ascending: true })
       .range(from, to),
@@ -53,34 +25,7 @@ export const GET = adminRoute(async ({ db }) => {
   // The untyped client infers an embedded to-one relation as an array —
   // same cast session-view.ts uses for the identical ExerciseContent embed.
   const rows = (data ?? []) as unknown as LibraryRow[];
-  const exercises = rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    category: row.category,
-    muscleGroup: row.muscleGroup,
-    equipment: row.equipment,
-    instructions: row.instructions,
-    videoUrl: row.videoUrl,
-    isActive: row.isActive,
-    isArchived: row.isArchived,
-    createdAt: row.createdAt,
-    // Derived, never stored — one rule, from training-types.ts, not
-    // reimplemented here (docs/admin-ui.md: "Don't write a second rule").
-    status: statusOf(row),
-    types: qualifyingTypesFor({ category: row.category, equipment: row.equipment, disciplines: row.disciplines }),
-    disciplines: row.disciplines ?? [],
-    source: row.source,
-    // The exercise overhaul's "become" rewrite (docs/exercise-overhaul.md)
-    // overwrote name in place; this is what it overwrote.
-    previousName: row.legacyName,
-    // Cues are what athletes actually see when present (see log/page.tsx) —
-    // editable in the admin form precisely because of that.
-    cues: row.content?.cues ?? null,
-    commonMistake: row.content?.commonMistake ?? null,
-    hasArtwork: !!row.animation,
-  }));
-
-  return NextResponse.json({ exercises });
+  return NextResponse.json({ exercises: rows.map(shapeLibraryRow) });
 });
 
 const disciplinesSchema = z.array(z.enum(["yoga", "pilates"])).max(2);
@@ -225,33 +170,11 @@ export const PATCH = adminRoute(async ({ db, request }) => {
 
   const { data: refetched, error } = await db
     .from("LibraryExercise")
-    .select(
-      "id, name, category, muscleGroup, equipment, instructions, videoUrl, isActive, isArchived, source, legacyName, disciplines, createdAt, content:ExerciseContent(cues, commonMistake), animation:ExerciseAnimation(id)",
-    )
+    .select(LIBRARY_SELECT)
     .eq("id", id)
     .maybeSingle();
   if (error) return serverError(error.message);
   if (!refetched) return badRequest("Not found", 404);
-  const data = refetched as unknown as LibraryRow;
 
-  return NextResponse.json({
-    id: data.id,
-    name: data.name,
-    category: data.category,
-    muscleGroup: data.muscleGroup,
-    equipment: data.equipment,
-    instructions: data.instructions,
-    videoUrl: data.videoUrl,
-    isActive: data.isActive,
-    isArchived: data.isArchived,
-    createdAt: data.createdAt,
-    status: statusOf(data),
-    types: qualifyingTypesFor({ category: data.category, equipment: data.equipment, disciplines: data.disciplines }),
-    disciplines: data.disciplines ?? [],
-    source: data.source,
-    previousName: data.legacyName,
-    cues: data.content?.cues ?? null,
-    commonMistake: data.content?.commonMistake ?? null,
-    hasArtwork: !!data.animation,
-  });
+  return NextResponse.json(shapeLibraryRow(refetched as unknown as LibraryRow));
 });

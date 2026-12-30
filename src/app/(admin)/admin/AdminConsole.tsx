@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import { Button, Link } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import DeleteUserDialog from "@/components/app/DeleteUserDialog";
 import { eyebrow as meta } from "@/components/ds/text";
 
 type AdminUser = {
@@ -16,11 +18,11 @@ type AdminUser = {
 };
 
 export default function AdminConsole() {
+  const { user: signedInAs } = useUser();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
 
   async function load() {
     setLoading(true);
@@ -41,23 +43,9 @@ export default function AdminConsole() {
     load();
   }, []);
 
-  async function deleteUser(id: string) {
-    setDeletingId(id);
-    setError(null);
-    const res = await fetch("/api/admin/users", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: id }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || "Failed to delete user");
-      setDeletingId(null);
-      return;
-    }
-    setUsers((prev) => prev.filter((u) => u.id !== id));
-    setDeletingId(null);
-    setConfirmId(null);
+  function handleDeleted() {
+    setUsers((prev) => prev.filter((u) => u.id !== deleteTarget?.id));
+    setDeleteTarget(null);
   }
 
   return (
@@ -104,17 +92,12 @@ export default function AdminConsole() {
                   {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "never"}
                 </span>
                 <span style={colAction}>
-                  {confirmId === u.id ? (
-                    <span style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
-                      <Button variant="danger" size="sm" onClick={() => deleteUser(u.id)} disabled={deletingId === u.id}>
-                        {deletingId === u.id ? "Deleting…" : "Confirm"}
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => setConfirmId(null)} disabled={deletingId === u.id}>
-                        Cancel
-                      </Button>
-                    </span>
+                  {u.id === signedInAs?.id ? (
+                    // docs/admin-ui.md finding #12: block deleting your own
+                    // account on the screen as well as the server.
+                    <span style={{ ...meta }} title="You can't delete your own account.">You</span>
                   ) : (
-                    <Button variant="ghost" size="sm" onClick={() => setConfirmId(u.id)} style={{ color: "var(--color-status-danger)" }}>
+                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(u)} style={{ color: "var(--color-status-danger)" }}>
                       Delete
                     </Button>
                   )}
@@ -127,6 +110,14 @@ export default function AdminConsole() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <DeleteUserDialog
+          user={deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onDeleted={handleDeleted}
+        />
+      )}
     </div>
   );
 }

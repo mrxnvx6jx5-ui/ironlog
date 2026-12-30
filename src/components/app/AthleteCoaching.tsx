@@ -6,6 +6,7 @@ import Notice from "@/components/app/Notice";
 import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import type { WeekFocus } from "@/lib/programs/week-focus";
+import { usualTypesLabel } from "@/lib/coaching/usual-types";
 
 export type Payload = {
   userId: string;
@@ -38,6 +39,7 @@ function show(v: unknown): string {
   if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
   return String(v);
 }
+
 
 /**
  * How the coaching methodology resolves for one athlete.
@@ -88,12 +90,16 @@ export default function AthleteCoaching({
       ) : (
         <>
           {/* The dials the methodology turns */}
-          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-4)" }}>
+          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap", marginBottom: "var(--space-2)" }}>
             <Stat boxed label="Age band" value={show(r.ageBand)} />
             <Stat boxed label="Deload cadence" value={show(r.deloadCadence)} />
             <Stat boxed label="Sex rules" value={show(r.sex)} />
-            <Stat boxed label="Sessions" value={r.daysPerWeek ? `${r.daysPerWeek} × ${show(r.sessionLengthMin)}min` : "—"} />
+            <Stat boxed label="Sessions per week" value={r.daysPerWeek ? `${r.daysPerWeek} × ${show(r.sessionLengthMin)}min` : "—"} />
+            <Stat boxed label="Usual exercise types" value={usualTypesLabel(r.trainingTypes)} />
           </div>
+          <p style={{ ...muted, marginBottom: "var(--space-4)" }}>
+            An athlete can change both the session count and the exercise types for a single program — these are just their usual settings.
+          </p>
 
           {/* Overrides first: these outrank everything else in the prompt. */}
           <div style={sectionEyebrow}>OVERRIDES</div>

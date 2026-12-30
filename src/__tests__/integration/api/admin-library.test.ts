@@ -17,6 +17,7 @@ vi.mock("@/lib/admin/auth", () => ({ getAdminStatus: () => Promise.resolve(admin
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => db.client }));
 
 const { GET, POST, PATCH } = await import("@/app/api/admin/library/route");
+const { GET: GET_BY_ID } = await import("@/app/api/admin/library/[id]/route");
 
 const AVAILABLE_ROW = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -182,6 +183,24 @@ describe("PATCH /api/admin/library", () => {
   it("404s for an id that doesn't exist", async () => {
     db = createDbMock({ LibraryExercise: { data: null } });
     const res = await PATCH(jsonRequest({ id: AVAILABLE_ROW.id, isActive: false }, { method: "PATCH" }), undefined);
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("GET /api/admin/library/[id]", () => {
+  const call = (id: string) =>
+    GET_BY_ID(jsonRequest(undefined, { method: "GET" }), { params: Promise.resolve({ id }) });
+
+  it("returns the same shaped exercise the list uses, for the edit screen", async () => {
+    db = createDbMock({ LibraryExercise: { data: ARCHIVED_ROW } });
+    const res = await call(ARCHIVED_ROW.id);
+    expect(res.status).toBe(200);
+    expect(await readJson(res)).toMatchObject({ status: "archived", previousName: "Barbell Bench Press" });
+  });
+
+  it("404s for an id that doesn't exist", async () => {
+    db = createDbMock({ LibraryExercise: { data: null } });
+    const res = await call("00000000-0000-4000-8000-000000000000");
     expect(res.status).toBe(404);
   });
 });
