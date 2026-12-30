@@ -7,6 +7,12 @@ import { buildProgramBrief, type ProgramRow } from "@/lib/programs/program-brief
 import { buildCatalogue, resolveProgramHandles, type CatalogueRow } from "@/lib/programs/exercise-handles";
 import { COACHING_METHODOLOGY } from "@/lib/coaching/methodology";
 import { normaliseTimedPrescription } from "@/lib/workout/duration";
+import {
+  TRAINING_TYPE_IDS,
+  exerciseQualifiesForType,
+  type TrainingTypeId,
+  type QualifyingExercise,
+} from "@/lib/programs/training-types";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -40,7 +46,34 @@ const HOME_EQUIPMENT_TO_LIBRARY: Record<string, string[]> = {
   cable_machine: ["cable"],
 };
 
-type PrefsLike = { equipment?: string | null; homeEquipment?: string[] | null; avoidedExerciseIds?: string[] | null } | null;
+type PrefsLike = {
+  equipment?: string | null;
+  homeEquipment?: string[] | null;
+  avoidedExerciseIds?: string[] | null;
+  daysPerWeek?: number | null;
+  trainingTypes?: string[] | null;
+} | null;
+
+/**
+ * Exactly one session count and one type list — never two that disagree. A
+ * request field overrides saved preferences; preferences.daysPerWeek is the
+ * only fallback for session count (methodology.ts is told to ignore it
+ * directly, since this is the value that actually reaches the prompt).
+ * Missing on both sides falls back to a plain default, never null — the
+ * prompt instructs "generate EXACTLY N sessions" and needs a real number.
+ */
+function resolveSessionsPerWeek(requested: number | null | undefined, prefs: PrefsLike): number {
+  return requested ?? prefs?.daysPerWeek ?? 3;
+}
+
+/** Same one-value rule for training types — defaults to Weights only when
+ *  nothing was requested and nothing is saved (docs/program-creation.md:
+ *  "if no types are saved, use Weights"). */
+function resolveTrainingTypes(requested: TrainingTypeId[] | null | undefined, prefs: PrefsLike): TrainingTypeId[] {
+  if (requested && requested.length > 0) return requested;
+  const saved = (prefs?.trainingTypes ?? []) as TrainingTypeId[];
+  return saved.length > 0 ? saved : ["weights"];
+}
 
 /**
  * The set of LibraryExercise.equipment values the athlete can train with, or
@@ -60,11 +93,22 @@ function allowedEquipment(prefs: PrefsLike): Set<string> | null {
   return allowed;
 }
 
+// A string tuple cast for z.enum — TRAINING_TYPE_IDS is the single source of
+// truth (src/lib/programs/training-types.ts), not re-declared here.
+const trainingTypeIdSchema = z.enum(TRAINING_TYPE_IDS as [TrainingTypeId, ...TrainingTypeId[]]);
+
 const intakeSchema = z.object({
   blockGoal: z.string().max(200).optional().nullable(),
   weeks: z.number().int().min(1).max(16).optional().nullable(),
   focus: z.string().max(500).optional().nullable(),
   speed: z.enum(["quick", "detailed"]).optional().nullable(),
+  // Both optional — the New program screen doesn't send these yet (Step 3).
+  // When present they override saved preferences (see the route body); when
+  // ABSENT the route falls back to preferences, then to Weights. Present but
+  // INVALID (wrong type, out of range, empty array) is a 422, never silently
+  // ignored — see docs/program-creation.md's "Bad input" problem.
+  sessionsPerWeek: z.number().int().min(1).max(7).optional().nullable(),
+  trainingTypes: z.array(trainingTypeIdSchema).min(1).optional().nullable(),
 });
 
 // Layer 2: the model returns library id references, never free-text names.
@@ -91,6 +135,11 @@ const generatedProgramSchema = z.object({
     sections: z.array(z.object({
       name: z.string(),
       type: z.enum(["reps", "superset", "amrap", "interval"]),
+      // Which training type this section belongs to — checked against the
+      // athlete's chosen types (see draftViolations) and against what each
+      // of its exercises actually qualifies for. See COACHING_METHODOLOGY's
+      // "SESSION STRUCTURE".
+      trainingType: trainingTypeIdSchema,
       timeCapSeconds: z.number().int().min(0).max(7200).optional().nullable(),
       workSeconds: z.number().int().min(0).max(3600).optional().nullable(),
       restBetweenRoundsSeconds: z.number().int().min(0).max(3600).optional().nullable(),
@@ -111,6 +160,68 @@ const generatedProgramSchema = z.object({
     })),
   })),
 });
+
+// A section playing the warm-up/cool-down role for its session — named per
+// COACHING_METHODOLOGY's SESSION STRUCTURE ("Warm-up", "Gentle start",
+// "Easy finish", "Cool-down"). Mobility work here is always allowed
+// regardless of chosen types; it never counts as "Mobility was chosen".
+const WARMUP_OR_COOLDOWN_NAME = /warm-?up|gentle start|cool-?down|easy finish/i;
+
+type DraftSection = { name: string; trainingType: TrainingTypeId; exercises: Array<{ libraryExerciseId: string }> };
+type DraftSession = { sections: DraftSection[] };
+type LibraryLookup = Map<string, QualifyingExercise>;
+
+/**
+ * The four checks docs/program-creation.md requires before a draft is
+ * shown: the right number of sessions, every chosen type represented
+ * somewhere real, no section using an unchosen type (mobility warm-ups/
+ * cool-downs excepted), and every exercise fitting its own section's type.
+ * Rejected the same way as an AMRAP violation or an off-library reference —
+ * never silently trimmed or relabelled, and never retried automatically
+ * (each attempt costs money).
+ */
+function trainingTypeViolations(
+  sessions: DraftSession[],
+  sessionsPerWeek: number,
+  chosenTypes: TrainingTypeId[],
+  libraryById: LibraryLookup,
+): string[] {
+  const problems: string[] = [];
+
+  if (sessions.length !== sessionsPerWeek) {
+    problems.push(`${sessionsPerWeek} sessions were requested but the draft has ${sessions.length}`);
+  }
+
+  const allSections = sessions.flatMap((s) => s.sections);
+  const isWarmupOrCooldown = (sec: DraftSection) => WARMUP_OR_COOLDOWN_NAME.test(sec.name);
+
+  for (const type of chosenTypes) {
+    const represented = allSections.some((sec) => sec.trainingType === type && !isWarmupOrCooldown(sec));
+    if (!represented) {
+      problems.push(`chosen type "${type}" doesn't appear in any section other than a warm-up or cool-down`);
+    }
+  }
+
+  for (const sec of allSections) {
+    const allowed = chosenTypes.includes(sec.trainingType) || (sec.trainingType === "mobility" && isWarmupOrCooldown(sec));
+    if (!allowed) {
+      problems.push(`"${sec.name}" uses "${sec.trainingType}", which wasn't one of the chosen types`);
+    }
+  }
+
+  for (const sec of allSections) {
+    for (const ex of sec.exercises) {
+      const row = libraryById.get(ex.libraryExerciseId);
+      // A missing row means it's already an off-library reference, caught
+      // and rejected separately above — not re-reported here.
+      if (row && !exerciseQualifiesForType(row, sec.trainingType)) {
+        problems.push(`an exercise in "${sec.name}" doesn't qualify for its section's type "${sec.trainingType}"`);
+      }
+    }
+  }
+
+  return problems;
+}
 
 /**
  * An AMRAP section that couldn't have come from a correct read of §12: a
@@ -153,11 +264,23 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
   // athlete needs to see which one. authedRoute's generic 500 would reduce
   // every one of those to "Internal server error" with no way to tell them apart.
   try {
-    const intake = intakeSchema.safeParse(await request.json().catch(() => ({})));
-    const blockGoal = intake.success ? intake.data.blockGoal ?? null : null;
-    const blockWeeks = intake.success && intake.data.weeks ? intake.data.weeks : 4;
-    const blockFocus = intake.success ? intake.data.focus ?? null : null;
-    const speed: Speed = intake.success && intake.data.speed ? intake.data.speed : "detailed";
+    // Invalid input is rejected outright — it used to be silently ignored and
+    // generated with defaults, which meant an athlete could pay for a program
+    // they didn't ask for (docs/program-creation.md's "Bad input" problem).
+    // A missing body still parses fine (every field is optional); only a
+    // present-but-wrong field (e.g. sessionsPerWeek: 10) fails this.
+    const intakeResult = intakeSchema.safeParse(await request.json().catch(() => ({})));
+    if (!intakeResult.success) {
+      return NextResponse.json(
+        { error: "Invalid program request", details: intakeResult.error.flatten() },
+        { status: 422 },
+      );
+    }
+    const intake = intakeResult.data;
+    const blockGoal = intake.blockGoal ?? null;
+    const blockWeeks = intake.weeks ?? 4;
+    const blockFocus = intake.focus ?? null;
+    const speed: Speed = intake.speed ?? "detailed";
     const { model, effort } = MODELS[speed];
 
     const fourWeeksAgo = new Date();
@@ -175,7 +298,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     ] = await Promise.all([
       supabase
         .from("LibraryExercise")
-        .select("id, name, category, muscleGroup, equipment")
+        .select("id, name, category, muscleGroup, equipment, disciplines")
         .eq("isActive", true)
         .eq("isArchived", false)
         .order("name", { ascending: true }),
@@ -219,6 +342,9 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
       return NextResponse.json({ error: "The exercise library is empty — an admin must add exercises before a program can be generated." }, { status: 409 });
     }
 
+    const sessionsPerWeek = resolveSessionsPerWeek(intake.sessionsPerWeek, preferences as PrefsLike);
+    const trainingTypes = resolveTrainingTypes(intake.trainingTypes as TrainingTypeId[] | null, preferences as PrefsLike);
+
     // Restrict the catalogue to equipment the athlete actually has. This both
     // shrinks the (large, per-request) prompt and enforces equipment at the
     // validation layer — the AI can only reference ids we send. Exercises with
@@ -237,8 +363,19 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     // choice here simply isn't a choice the model has access to.
     const avoidedIds = new Set((preferences as PrefsLike)?.avoidedExerciseIds ?? []);
     const avoidFiltered = avoidedIds.size > 0 ? afterEquipment.filter((e) => !avoidedIds.has(e.id as string)) : afterEquipment;
-    const effectiveLibrary = avoidFiltered.length > 0 ? avoidFiltered : afterEquipment;
-    console.log(`[ai] library ${library.length} -> ${effectiveLibrary.length} usable (equipment=${(preferences as PrefsLike)?.equipment ?? "n/a"}, avoided=${avoidedIds.size})`);
+    const afterAvoid = avoidFiltered.length > 0 ? avoidFiltered : afterEquipment;
+
+    // Limit to the chosen training types, plus mobility (warm-ups/cool-downs
+    // for any type always draw from it — see COACHING_METHODOLOGY). Shrinks
+    // the prompt further and, same as equipment above, enforces the choice
+    // at the validation layer rather than trusting the model to self-restrict.
+    const typeFiltered = afterAvoid.filter(
+      (e) =>
+        e.category === "mobility" ||
+        trainingTypes.some((t) => exerciseQualifiesForType(e as QualifyingExercise, t)),
+    );
+    const effectiveLibrary = typeFiltered.length > 0 ? typeFiltered : afterAvoid;
+    console.log(`[ai] library ${library.length} -> ${effectiveLibrary.length} usable (equipment=${(preferences as PrefsLike)?.equipment ?? "n/a"}, avoided=${avoidedIds.size}, types=${trainingTypes.join(",")})`);
 
     const libraryById = new Map(effectiveLibrary.map((e) => [e.id as string, e]));
     const validIds = new Set(libraryById.keys());
@@ -259,10 +396,16 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     } : null;
 
     const promptContext = JSON.stringify({
+      // The single authoritative session count and type list — see
+      // resolveSessionsPerWeek/resolveTrainingTypes above and
+      // COACHING_METHODOLOGY's "TRAINING TYPES AND SESSION COUNT", which is
+      // told to use these and ignore preferences.daysPerWeek directly, so
+      // the model is never shown two numbers that could disagree.
+      sessionsPerWeek,
+      trainingTypes,
       preferences: preferences ? {
         primaryGoal: preferences.primaryGoal,
         experienceLevel: preferences.experienceLevel,
-        daysPerWeek: preferences.daysPerWeek,
         sessionLengthMin: preferences.sessionLengthMin,
         equipment: preferences.equipment,
         homeEquipment: preferences.homeEquipment,
@@ -301,12 +444,12 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
 
     const systemPrompt = `${COACHING_METHODOLOGY}
 
-LIBRARY (format: code | name [muscle / equipment]):
+LIBRARY (format: code | name [muscle / equipment] (qualifying training type(s))):
 ${catalogue}
 
 WEEK FOCUS: return a "weekFocus" array with exactly blockWeeks entries, one per week, each { week (1-based integer), focus, detail }. "focus" must be exactly one of: "Technique" (learning or grooving patterns), "Accumulation" (adding sets/volume), "Intensification" (adding load/intensity), "Peak" (heaviest or testing week), "Deload" (planned back-off), "Progression" (steady progress, nothing more specific). "detail" is ONE short line an athlete reads before training — what to do differently this week, e.g. "Add a set to the main lift; hold load." Every deload week required by the rules above MUST be marked "Deload" here, and the labels must agree with the week-by-week plan in "progression".
 
-Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on the main lift, else 0), reps (string), optional durationSeconds (integer), optional distanceMeters (number), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }). Every session must start with a Warm-up section and a Main lift section.
+Respond ONLY with a single valid JSON object — no markdown, no code fences, no explanation — with exactly these fields: name (string), description (string, block rationale), blockWeeks (integer), progression (string, week-by-week overload plan), gaps (array of strings; [] if none), weekFocus (array of { week (integer), focus (one of the six labels above), detail (string) }, one entry per block week), and sessions (array; each item = { name (string), sections (array of { name (string), type ("reps"|"superset"|"amrap"|"interval"), trainingType (one of "weights"|"hiit"|"cardio"|"yoga"|"pilates"|"mobility"|"plyometrics" — see SESSION STRUCTURE), optional timeCapSeconds (amrap), optional workSeconds + restBetweenRoundsSeconds + rounds (interval), exercises (array of { libraryExerciseId (exact "E" reference code from the LIBRARY, e.g. "E42"), sets (integer working sets; 1 for amrap/interval), warmupSets (integer ramp-up sets — 2-4 on a weights main lift, else 0), reps (string), optional durationSeconds (integer), optional distanceMeters (number), optional loadTarget (number), restSeconds (integer), optional notes (string) }) }) }).
 
 For a movement that is HELD rather than repeated — a plank, a wall sit, a dead hang, a stretch — put the time in durationSeconds (e.g. 30) and set reps to "1". For a movement measured by distance — a carry, a sled push/pull, a shuttle run — put the metres in distanceMeters (e.g. 20) and set reps to "1". Never write time or distance into reps as text: "30s" or "20m" in the reps field is wrong.`;
 
@@ -403,6 +546,7 @@ For a movement that is HELD rather than repeated — a plank, a wall sit, a dead
         sections: s.sections.map((sec) => ({
           name: sec.name,
           type: sec.type,
+          trainingType: sec.trainingType,
           timeCapSeconds: sec.timeCapSeconds ?? null,
           workSeconds: sec.workSeconds ?? null,
           restBetweenRoundsSeconds: sec.restBetweenRoundsSeconds ?? null,
@@ -439,6 +583,20 @@ For a movement that is HELD rather than repeated — a plank, a wall sit, a dead
       });
       return NextResponse.json(
         { error: `An AMRAP section broke the mandatory rule (more than one exercise, all rep-based): ${amrapProblems.join("; ")}. Generation was rejected. Please try again.` },
+        { status: 422 },
+      );
+    }
+
+    // docs/program-creation.md's four checks: right session count, every
+    // chosen type actually represented, no unchosen type sneaking in, every
+    // exercise fitting its own section's type.
+    const typeProblems = trainingTypeViolations(enriched.sessions, sessionsPerWeek, trainingTypes, libraryById as LibraryLookup);
+    if (typeProblems.length > 0) {
+      await supabase.from("GenerationLog").insert({
+        userId: userId, modelVersion: model, promptContext, rawResponse, status: "rejected", gaps,
+      });
+      return NextResponse.json(
+        { error: `The draft didn't match the requested sessions/training types: ${typeProblems.join("; ")}. Generation was rejected. Please try again.` },
         { status: 422 },
       );
     }
