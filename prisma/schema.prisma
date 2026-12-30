@@ -33,6 +33,12 @@ model UserPreferences {
 
   // Schedule & equipment
   daysPerWeek      Int
+  /// What kind of session to do — weights | hiit | cardio | yoga | pilates |
+  /// mobility | plyometrics (see src/lib/programs/training-types.ts). Not
+  /// the same as trainingQualities below: types are what you do, qualities
+  /// are what you want to improve. Empty means none saved yet — the New
+  /// program screen preselects Weights.
+  trainingTypes    String[] @default([])
   sessionLengthMin Int
   equipment        String   // full_gym | home | minimal
   homeEquipment    String[] @default([]) // selected when equipment = home
@@ -202,6 +208,15 @@ model LibraryExercise {
   videoUrl     String? // link to an instruction video (optional)
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
+
+  /// docs/program-creation.md Step 1 — yoga/pilates tags, the only two
+  /// training types not derived from `category` (see src/lib/programs/
+  /// training-types.ts). Added by prisma/migrations/
+  /// add_library_disciplines.sql, which also tags a handful of existing
+  /// rows and adds ~46 new custom bodyweight exercises — a deliberate,
+  /// recorded exception to "GitHub is the only source" (docs/
+  /// exercise-overhaul.md).
+  disciplines  String[] @default([])
 
   /// Exercise-overhaul (docs/exercise-overhaul.md Step 1 Part B) — added by
   /// prisma/migrations/exercise_overhaul_step1_schema.sql, all nullable/

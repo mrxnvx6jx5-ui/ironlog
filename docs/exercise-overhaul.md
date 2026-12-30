@@ -18,6 +18,8 @@ Run each step in a fresh Claude Code session (`/clear` first). Each step ends at
 
 End state: the library browse shows GitHub exercises only. Every history row still exists and points at an exercise.
 
+**Exception (2026-12-30, docs/program-creation.md Step 1):** free-exercise-db has nothing tagged yoga or Pilates, and adding those as exercise types without exercises to back them would let the AI label stretches as yoga. 46 custom bodyweight exercises (22 yoga, 24 Pilates mat work) were added with `source = 'custom'`, plus `disciplines` tags on 4 existing GitHub-sourced exercises that already fit (Child's Pose, Cat Stretch, Seated Spinal Twist, Plank) rather than duplicating them. The library's full name-space (active, inactive and archived) was checked first for every proposed exercise. This is the only deliberate exception to "GitHub is the source of truth" — any future addition should go through free-exercise-db, not repeat this.
+
 ---
 
 ## Ground rules (apply to every step)
