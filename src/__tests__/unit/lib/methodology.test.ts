@@ -9,6 +9,7 @@ import { COACHING_METHODOLOGY, methodologySections } from "@/lib/coaching/method
 describe("COACHING_METHODOLOGY", () => {
   it("carries every rule the app depends on", () => {
     for (const heading of [
+      "TRAINING TYPES AND SESSION COUNT",
       "TAILOR TO PREFERENCES",
       "SEX-SPECIFIC PROGRAMMING",
       "AGE-SPECIFIC PROGRAMMING",
@@ -40,6 +41,36 @@ describe("COACHING_METHODOLOGY", () => {
     // The catalogue and output contract are appended by the route; anything
     // interpolated here would reach the model as literal "${…}".
     expect(COACHING_METHODOLOGY).not.toContain("${");
+  });
+
+  it("gates HIIT/Cardio on the chosen training types, not trainingQualities or primaryGoal alone", () => {
+    expect(COACHING_METHODOLOGY).toMatch(/if and only if HIIT or Cardio is among the chosen training types/i);
+  });
+
+  it("tells non-lifting types to progress by time, difficulty or density, never a kilogram figure", () => {
+    expect(COACHING_METHODOLOGY).toMatch(/time \(longer hold.*difficulty.*density/i);
+    expect(COACHING_METHODOLOGY).toMatch(/NEVER invent a kilogram figure/);
+  });
+
+  it("gives every non-lifting type its own session shape", () => {
+    for (const marker of ["YOGA / PILATES / MOBILITY sections", "CARDIO sections", "HIIT sections"]) {
+      expect(COACHING_METHODOLOGY, `${marker} missing`).toContain(marker);
+    }
+  });
+
+  it("scopes lifting-only rules to weights sessions", () => {
+    for (const marker of [
+      "WEEKLY VOLUME (WEIGHTS sessions only",
+      "MUSCLE-GROUP FREQUENCY (WEIGHTS sessions only",
+      "NEAR-PR WORK AND MANDATORY DELOAD (WEIGHTS sessions only",
+    ]) {
+      expect(COACHING_METHODOLOGY, `${marker} missing`).toContain(marker);
+    }
+  });
+
+  it("sends exactly one session count and one type list, not daysPerWeek", () => {
+    expect(COACHING_METHODOLOGY).toMatch(/Generate EXACTLY sessionsPerWeek sessions/);
+    expect(COACHING_METHODOLOGY).toMatch(/ignore preferences\.daysPerWeek/);
   });
 });
 

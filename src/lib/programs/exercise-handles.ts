@@ -1,3 +1,5 @@
+import { qualifyingTypesFor } from "@/lib/programs/training-types";
+
 /**
  * Short handles for the exercise catalogue sent to the model.
  *
@@ -18,12 +20,16 @@
  * to invent in order to go outside the library.
  */
 
-/** The library columns the catalogue needs. */
+/** The library columns the catalogue needs. `category`/`disciplines` drive
+ *  the type label on each line (see src/lib/programs/training-types.ts) —
+ *  docs/program-creation.md's "Add a short type label to each line". */
 export type CatalogueRow = {
   id: string;
   name: string;
   muscleGroup?: string | null;
   equipment?: string | null;
+  category: string;
+  disciplines?: string[] | null;
 };
 
 export type Catalogue = {
@@ -53,7 +59,8 @@ export function buildCatalogue(rows: CatalogueRow[]): Catalogue {
   rows.forEach((row, i) => {
     const handle = handleFor(i);
     idForHandle.set(handle, row.id);
-    lines.push(`${handle} | ${row.name} [${row.muscleGroup ?? "-"} / ${row.equipment ?? "-"}]`);
+    const types = qualifyingTypesFor(row).join(",") || "-";
+    lines.push(`${handle} | ${row.name} [${row.muscleGroup ?? "-"} / ${row.equipment ?? "-"}] (${types})`);
   });
 
   return { text: lines.join("\n"), idForHandle };

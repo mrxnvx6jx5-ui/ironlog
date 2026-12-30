@@ -16,9 +16,9 @@ import {
  */
 
 const rows: CatalogueRow[] = [
-  { id: "11111111-1111-4111-8111-111111111111", name: "Back Squat", muscleGroup: "quads", equipment: "barbell" },
-  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", muscleGroup: "chest", equipment: "barbell" },
-  { id: "33333333-3333-4333-8333-333333333333", name: "Plank", muscleGroup: null, equipment: null },
+  { id: "11111111-1111-4111-8111-111111111111", name: "Back Squat", muscleGroup: "quads", equipment: "barbell", category: "resistance" },
+  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", muscleGroup: "chest", equipment: "barbell", category: "resistance" },
+  { id: "33333333-3333-4333-8333-333333333333", name: "Plank", muscleGroup: null, equipment: null, category: "resistance" },
 ];
 
 function program(ids: string[]) {
@@ -32,10 +32,22 @@ describe("buildCatalogue", () => {
   it("numbers handles from 1 and renders one line per exercise", () => {
     const { text } = buildCatalogue(rows);
     expect(text.split("\n")).toEqual([
-      "E1 | Back Squat [quads / barbell]",
-      "E2 | Bench Press [chest / barbell]",
-      "E3 | Plank [- / -]",
+      "E1 | Back Squat [quads / barbell] (weights)",
+      "E2 | Bench Press [chest / barbell] (weights)",
+      "E3 | Plank [- / -] (weights)",
     ]);
+  });
+
+  it("labels an exercise with every type it qualifies for", () => {
+    const multi: CatalogueRow[] = [
+      { id: "id-1", name: "Bodyweight Squat", muscleGroup: "quads", equipment: "bodyweight", category: "resistance" },
+      { id: "id-2", name: "Child's Pose", muscleGroup: "back", equipment: "bodyweight", category: "mobility", disciplines: ["yoga"] },
+    ];
+    const { text } = buildCatalogue(multi);
+    // Bodyweight + resistance qualifies both weights (category) and hiit
+    // (any bodyweight exercise) — see training-types.ts.
+    expect(text).toContain("(weights,hiit)");
+    expect(text).toContain("(hiit,yoga,mobility)");
   });
 
   it("keeps no UUID anywhere in the prompt text — the whole point of the change", () => {
@@ -133,6 +145,7 @@ describe("round trip at library scale", () => {
       name: `Exercise ${i}`,
       muscleGroup: "m",
       equipment: "e",
+      category: "resistance",
     }));
     const { text, idForHandle } = buildCatalogue(many);
 

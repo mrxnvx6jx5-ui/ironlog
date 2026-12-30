@@ -17,8 +17,8 @@ import { createDbMock, jsonRequest, readJson, TEST_USER_ID } from "./harness";
  */
 
 const LIB = [
-  { id: "11111111-1111-4111-8111-111111111111", name: "Back Squat", category: "compound", muscleGroup: "quads", equipment: "barbell" },
-  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", category: "compound", muscleGroup: "chest", equipment: "barbell" },
+  { id: "11111111-1111-4111-8111-111111111111", name: "Back Squat", category: "resistance", muscleGroup: "quads", equipment: "barbell", disciplines: [] },
+  { id: "22222222-2222-4222-8222-222222222222", name: "Bench Press", category: "resistance", muscleGroup: "chest", equipment: "barbell", disciplines: [] },
 ];
 
 let currentUserId: string | null = TEST_USER_ID;
@@ -61,6 +61,7 @@ function reply(ids: string[]) {
           {
             name: "Main lift",
             type: "reps",
+            trainingType: "weights",
             exercises: ids.map((libraryExerciseId) => ({
               libraryExerciseId, sets: 3, warmupSets: 2, reps: "5",
             })),
@@ -79,7 +80,7 @@ function replyWithSection(section: Record<string, unknown>) {
     blockWeeks: 4,
     progression: "p",
     gaps: [],
-    sessions: [{ name: "Finisher day", sections: [section] }],
+    sessions: [{ name: "Finisher day", sections: [{ trainingType: "weights", ...section }] }],
   });
 }
 
@@ -94,7 +95,10 @@ function seed() {
   });
 }
 
-const call = () => POST(jsonRequest({ weeks: 4, speed: "quick" }), undefined);
+// sessionsPerWeek/trainingTypes pinned to match every mocked reply below (one
+// session, Weights) — this file's tests are about handle resolution and the
+// AMRAP rule, not session-count/type matching, which has its own test file.
+const call = () => POST(jsonRequest({ weeks: 4, speed: "quick", sessionsPerWeek: 1, trainingTypes: ["weights"] }), undefined);
 
 /** The JSON the route stored for the accept step to rebuild the program from. */
 function storedProgram() {

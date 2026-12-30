@@ -22,8 +22,18 @@ const CACHE_READ_MULTIPLIER = 0.1;
 // methodology + the full LibraryExercise catalogue) is cached and shared across
 // requests, so on the common path it bills as a cache read; per-user athlete
 // context and the program JSON output are billed in full.
+//
+// Bumped 22,000 -> 26,000 for docs/program-creation.md Step 2: methodology.ts
+// grew by ~1,660 tokens (the training-types rules and per-type session
+// structures), and every catalogue line now carries a "(weights,hiit)"-style
+// type-label suffix, worth up to ~2,900 tokens more in the worst case (many
+// types chosen, little filtering). That worst case is deliberately what's
+// budgeted here — a typical request choosing one or two types usually
+// SHRINKS the catalogue instead (it's now filtered to the chosen types plus
+// mobility, not the whole library), so this errs conservative rather than
+// under-counting.
 const TOKENS = {
-  cachedSystemRead: 22_000, // methodology + exercise catalogue, served from cache
+  cachedSystemRead: 26_000, // methodology + exercise catalogue, served from cache
   athleteInput: 3_000, // per-user program / feedback / log / preference context
   output: 8_000, // a multi-week program as JSON
 } as const;

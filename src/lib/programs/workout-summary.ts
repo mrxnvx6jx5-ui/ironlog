@@ -2,12 +2,18 @@
 // used for calendar-event descriptions (see /api/schedule/[id]/ics). Pure — no
 // IO — so it's unit tested. Shapes mirror the DB rows returned by Supabase.
 
+import { describePrescription } from "@/lib/workout/duration";
+
 export type SummaryExercise = {
   name: string;
   sectionId: string | null;
   order?: number | null;
   sets: number;
   reps: string;
+  /** Seconds per set for a held movement — see lib/workout/duration. */
+  durationSeconds?: number | null;
+  /** Metres per set for a distance-based movement — see lib/workout/distance. */
+  distanceMeters?: number | null;
   loadTarget: number | null;
   supersetGroup?: string | null;
 };
@@ -51,9 +57,10 @@ function sectionSuffix(s: SummarySection): string {
   }
 }
 
-/** One exercise line, e.g. "• Bench Press — 4×5 @ 80kg". */
+/** One exercise line, e.g. "• Bench Press — 4 × 5 @ 80kg" or, for a held
+ *  movement, "• Plank — 3 × 30s" (never "3×1", the un-normalised reps text). */
 function exerciseLine(ex: SummaryExercise): string {
-  const scheme = `${ex.sets}×${ex.reps}`;
+  const scheme = describePrescription(ex.sets, ex.reps, ex.durationSeconds, ex.distanceMeters);
   const load = ex.loadTarget != null ? ` @ ${ex.loadTarget}kg` : "";
   return `• ${ex.name} — ${scheme}${load}`;
 }
