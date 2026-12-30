@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { clerkClient } from "@clerk/nextjs/server";
 import { adminRoute } from "@/lib/admin/route";
+import { serverError } from "@/lib/api-route";
 import { methodologySections } from "@/lib/coaching/methodology";
 import { ageBand, deloadCadence } from "@/lib/coaching/bands";
 
@@ -16,6 +17,10 @@ type PrefRow = {
   injuries: string | null;
   healthConditions: string | null;
   preferredExercises: string | null;
+  /// docs/program-creation.md's usual exercise types — raw stored ids; the
+  /// screen maps them to training-types.ts's labels and the "Weights
+  /// (default)" fallback (docs/admin-ui.md).
+  trainingTypes: string[] | null;
 };
 
 /**
@@ -29,8 +34,12 @@ export const GET = adminRoute(async ({ db }) => {
   const { data: prefs, error } = await db
     .from("UserPreferences")
     .select(
-      "userId, sex, ageYears, daysPerWeek, sessionLengthMin, equipment, experienceLevel, primaryGoal, injuries, healthConditions, preferredExercises",
+      "userId, sex, ageYears, daysPerWeek, sessionLengthMin, equipment, experienceLevel, primaryGoal, injuries, healthConditions, preferredExercises, trainingTypes",
     );
+  // docs/admin-ui.md finding #9: this used to return 200 with the error
+  // embedded in the body, which the screen never read — a failure looked
+  // like "no athletes" rather than a failure.
+  if (error) return serverError(error.message);
 
   const clerk = await clerkClient();
   const { data: clerkUsers } = await clerk.users.getUserList({ limit: 200 });
@@ -50,6 +59,7 @@ export const GET = adminRoute(async ({ db }) => {
     equipment: p.equipment,
     experienceLevel: p.experienceLevel,
     primaryGoal: p.primaryGoal,
+    trainingTypes: p.trainingTypes,
     // Flags rather than the text: this screen is a register of who has
     // constraints the coach must honour, not a place to read medical detail.
     hasInjuries: Boolean(p.injuries?.trim()),
@@ -60,6 +70,5 @@ export const GET = adminRoute(async ({ db }) => {
   return NextResponse.json({
     sections: methodologySections(),
     athletes,
-    error: error?.message ?? null,
   });
 });
