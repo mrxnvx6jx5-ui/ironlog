@@ -29,6 +29,7 @@ export default function ExerciseDetailPage() {
 
   const [workouts, setWorkouts] = useState<HistoryWorkout[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   // Exercise overhaul Step 4 Part C items 7-8 (docs/exercise-overhaul.md):
   // looked up by name, same as the rest of this page — works for active,
   // archived and legacy exercises alike (see /api/exercise-animation's own
@@ -39,10 +40,18 @@ export default function ExerciseDetailPage() {
   const [openSet, setOpenSet] = useState<OpenSet | null>(null);
 
   const loadHistory = useCallback(() => {
+    setError(null);
     return fetch("/api/history")
-      .then((res) => { if (res.status === 401) { router.push("/login"); return null; } return res.json(); })
+      .then((res) => {
+        if (res.status === 401) { router.push("/login"); return null; }
+        // A non-2xx still parses as JSON — only `res.ok` tells us it failed.
+        // Without this check a load failure rendered as "no history", which
+        // is indistinguishable from the data actually being gone.
+        if (!res.ok) throw new Error("Could not load your history.");
+        return res.json();
+      })
       .then((data) => { if (data?.workouts) setWorkouts(data.workouts); setLoading(false); })
-      .catch(() => setLoading(false));
+      .catch(() => { setError("Could not load your history."); setLoading(false); });
   }, [router]);
 
   useEffect(() => {
@@ -142,6 +151,8 @@ export default function ExerciseDetailPage() {
 
         {loading ? (
           <p style={muted}>Loading…</p>
+        ) : error ? (
+          <Notice tone="danger">{error}</Notice>
         ) : !pb ? (
           <p style={muted}>No history recorded for this exercise yet.</p>
         ) : (
