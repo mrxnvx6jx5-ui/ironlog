@@ -1,15 +1,27 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { estimatedProgramCostAUD } from "@/lib/ai-cost";
 import { Button, Card, Input, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import { chip } from "@/components/app/PreferenceFields";
 import { eyebrow } from "@/components/ds/text";
 import { describePrescription } from "@/lib/workout/duration";
 import { parseWeekFocus, type FocusLabel, type WeekFocus } from "@/lib/programs/week-focus";
 import { dateKey } from "@/lib/programs/schedule";
+import { useLibrary } from "@/lib/useLibrary";
+import { allowedEquipment, type EquipmentPrefs } from "@/lib/programs/equipment";
+import {
+  TRAINING_TYPES,
+  MIN_QUALIFYING_EXERCISES,
+  exerciseQualifiesForType,
+  trainingTypeLabel,
+  type TrainingTypeId,
+} from "@/lib/programs/training-types";
 
 const PROGRAM_COST_AUD = estimatedProgramCostAUD();
+const TRAINING_TYPE_ID_SET = new Set(TRAINING_TYPES.map((t) => t.id));
 
 type GenerationLog = {
   id: string;
@@ -21,7 +33,13 @@ type GenerationLog = {
     name: string; description: string; blockWeeks?: number; progression?: string;
     weekFocus?: Array<{ week: number; focus: FocusLabel; detail: string }> | null;
     gaps?: string[];
-    sessions: Array<{ name: string; sections: Array<{ name: string; type: string; exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; distanceMeters?: number | null; loadTarget?: number; restSeconds?: number; }> }> }>;
+    sessions: Array<{
+      name: string;
+      sections: Array<{
+        name: string; type: string; trainingType?: TrainingTypeId;
+        exercises: Array<{ name: string; sets: number; reps: string; durationSeconds?: number | null; distanceMeters?: number | null; loadTarget?: number; restSeconds?: number }>;
+      }>;
+    }>;
   };
 };
 
@@ -49,7 +67,18 @@ export default function GeneratePage() {
   const [focus, setFocus] = useState("");
   const [speed, setSpeed] = useState<"quick" | "detailed">("detailed");
 
-  useEffect(() => { fetchLogs(); }, []);
+  // This program only — see "Changes here apply to this program only" below.
+  // Prefilled from Training preferences once they load; the athlete's saved
+  // settings are never changed by anything on this screen.
+  const [sessionsPerWeek, setSessionsPerWeek] = useState(3);
+  const [trainingTypes, setTrainingTypes] = useState<TrainingTypeId[]>(["weights"]);
+  const [equipmentPrefs, setEquipmentPrefs] = useState<EquipmentPrefs>(null);
+  const [prefsLoading, setPrefsLoading] = useState(true);
+  const [prefsError, setPrefsError] = useState<string | null>(null);
+
+  const library = useLibrary();
+
+  useEffect(() => { fetchLogs(); fetchPreferences(); }, []);
 
   async function fetchLogs() {
     const res = await fetch("/api/ai/logs");
@@ -57,12 +86,64 @@ export default function GeneratePage() {
     setLoadingLogs(false);
   }
 
+  async function fetchPreferences() {
+    try {
+      const res = await fetch("/api/onboarding");
+      if (!res.ok) { setPrefsError("Could not load your training preferences. Please reload the page."); return; }
+      const data = await res.json();
+      const p = data?.preferences ?? null;
+      setEquipmentPrefs(p ? { equipment: p.equipment ?? null, homeEquipment: p.homeEquipment ?? null } : null);
+      if (typeof p?.daysPerWeek === "number") setSessionsPerWeek(p.daysPerWeek);
+      const saved = Array.isArray(p?.trainingTypes)
+        ? (p.trainingTypes.filter((t: unknown): t is TrainingTypeId => TRAINING_TYPE_ID_SET.has(t as TrainingTypeId)))
+        : [];
+      setTrainingTypes(saved.length > 0 ? saved : ["weights"]);
+    } catch {
+      setPrefsError("Could not load your training preferences. Please reload the page.");
+    } finally {
+      setPrefsLoading(false);
+    }
+  }
+
+  // How many exercises in the active library qualify for each type, filtered
+  // to equipment the athlete actually has — the same rule the generator
+  // itself uses (src/lib/programs/equipment.ts) — so a type with too few
+  // exercises is disabled here before anyone pays for a generation.
+  const qualifyingCounts = useMemo(() => {
+    const counts = new Map<TrainingTypeId, number>();
+    if (!library) return counts;
+    const allowed = allowedEquipment(equipmentPrefs);
+    const usable = allowed ? library.filter((e) => e.equipment == null || allowed.has(e.equipment)) : library;
+    for (const t of TRAINING_TYPES) {
+      counts.set(t.id, usable.filter((e) => exerciseQualifiesForType(e, t.id)).length);
+    }
+    return counts;
+  }, [library, equipmentPrefs]);
+
+  const disabledTypes = useMemo(
+    () => new Set(TRAINING_TYPES.filter((t) => (qualifyingCounts.get(t.id) ?? Infinity) < MIN_QUALIFYING_EXERCISES).map((t) => t.id)),
+    [qualifyingCounts],
+  );
+
+  function toggleType(id: TrainingTypeId) {
+    setTrainingTypes((cur) => {
+      if (cur.includes(id)) return cur.filter((t) => t !== id);
+      if (disabledTypes.has(id)) return cur; // too few exercises for this equipment — see the note below the chips
+      return [...cur, id];
+    });
+  }
+
+  const canGenerate = !generating && !prefsLoading && !prefsError && trainingTypes.length > 0;
+
   async function generate() {
     setGenerating(true); setError(null); setDraft(null);
     const res = await fetch("/api/ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ blockGoal: blockGoal.trim() || null, weeks, focus: focus.trim() || null, speed }),
+      body: JSON.stringify({
+        blockGoal: blockGoal.trim() || null, weeks, focus: focus.trim() || null, speed,
+        sessionsPerWeek, trainingTypes,
+      }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -134,6 +215,76 @@ export default function GeneratePage() {
               The AI coach designs a periodised training block from your preferences, recent workouts and feedback — then plots it onto your calendar with rest days.
             </p>
             {error && <Notice tone="danger">{error}</Notice>}
+            {prefsError && <Notice tone="danger">{prefsError}</Notice>}
+
+            <div style={{ marginBottom: "var(--space-3)" }}>
+              <label style={labelStyle}>Sessions per week</label>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                <Button
+                  variant="outline" size="md" aria-label="Fewer sessions per week"
+                  disabled={sessionsPerWeek <= 1}
+                  onClick={() => setSessionsPerWeek((n) => Math.max(1, n - 1))}
+                  style={{ minWidth: "48px", padding: "0" }}
+                >
+                  −
+                </Button>
+                <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h3-size)", fontWeight: 700, color: "var(--color-text-primary)", minWidth: "24px", textAlign: "center" }}>
+                  {sessionsPerWeek}
+                </span>
+                <Button
+                  variant="outline" size="md" aria-label="More sessions per week"
+                  disabled={sessionsPerWeek >= 7}
+                  onClick={() => setSessionsPerWeek((n) => Math.min(7, n + 1))}
+                  style={{ minWidth: "48px", padding: "0" }}
+                >
+                  +
+                </Button>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: "var(--space-2)" }}>
+              <label style={labelStyle}>Exercise types</label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                {TRAINING_TYPES.map((t) => {
+                  const selected = trainingTypes.includes(t.id);
+                  const disabled = disabledTypes.has(t.id) && !selected;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => toggleType(t.id)}
+                      disabled={disabled}
+                      aria-pressed={selected}
+                      aria-disabled={disabled}
+                      style={{ ...chip(selected), opacity: disabled ? 0.45 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {disabledTypes.size > 0 && (
+                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>
+                  {[...disabledTypes].map(trainingTypeLabel).join(", ")} {disabledTypes.size === 1 ? "is" : "are"} greyed out — fewer than {MIN_QUALIFYING_EXERCISES} exercises fit your current equipment.
+                </p>
+              )}
+              {trainingTypes.length === 0 && (
+                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>
+                  Pick at least one exercise type to generate a program.
+                </p>
+              )}
+              {trainingTypes.length > sessionsPerWeek && (
+                <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-muted)", marginTop: "var(--space-1)" }}>
+                  Some sessions will combine types.
+                </p>
+              )}
+              <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-muted)", marginTop: "var(--space-2)" }}>
+                Changes here apply to this program only.{" "}
+                <Link href="/settings/preferences" style={{ color: "var(--color-text-link)" }}>Change your usual settings</Link>.
+              </p>
+            </div>
+
+            <div style={{ marginBottom: "var(--gap-section)" }} />
 
             <Input
               label="This block's goal (optional)"
@@ -181,8 +332,14 @@ export default function GeneratePage() {
               Estimated cost: <strong>~A${PROGRAM_COST_AUD} per program</strong>. Each generation runs the AI coach — you&apos;re only charged when you generate.
             </Notice>
 
-            <Button variant="primary" size="lg" fullWidth onClick={generate} disabled={generating} style={{ marginBottom: "var(--space-5)" }}>
-              {generating ? "Generating your program…" : `Generate new training block · ~A$${PROGRAM_COST_AUD}`}
+            {trainingTypes.length > 0 && (
+              <p style={{ ...eyebrow, marginTop: "var(--space-3)", marginBottom: "var(--space-2)" }}>
+                {sessionsPerWeek} session{sessionsPerWeek === 1 ? "" : "s"} a week: {trainingTypes.map(trainingTypeLabel).join(", ")}
+              </p>
+            )}
+
+            <Button variant="primary" size="lg" fullWidth onClick={generate} disabled={!canGenerate} style={{ marginTop: "var(--space-3)", marginBottom: "var(--space-5)" }}>
+              {generating ? "Generating your program…" : prefsLoading ? "Loading your preferences…" : `Generate new training block · ~A$${PROGRAM_COST_AUD}`}
             </Button>
 
             {!loadingLogs && logs.length > 0 && (
@@ -207,7 +364,9 @@ export default function GeneratePage() {
             <Card tone="surface" padding="var(--space-3)" style={{ marginBottom: "var(--gap-section)" }}>
               <h2 style={{ fontFamily: "var(--font-display)", color: "var(--color-brand-primary)", fontSize: "var(--text-h2-size)", fontWeight: "var(--text-h2-weight)", marginBottom: "var(--space-1)" }}>{draft.program?.name}</h2>
               {draft.program?.blockWeeks ? (
-                <div style={{ ...eyebrow, marginBottom: "6px" }}>{draft.program.blockWeeks}-WEEK BLOCK · REPEATS WEEKLY, AUTO-SCHEDULED WITH REST DAYS ON ACCEPT</div>
+                <div style={{ ...eyebrow, marginBottom: "6px" }}>
+                  {draft.program.blockWeeks}-WEEK BLOCK · {draft.program.sessions.length} SESSION{draft.program.sessions.length === 1 ? "" : "S"}/WEEK · REPEATS WEEKLY, AUTO-SCHEDULED WITH REST DAYS ON ACCEPT
+                </div>
               ) : null}
               <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-sm-size)" }}>{draft.program?.description}</p>
             </Card>
@@ -251,24 +410,37 @@ export default function GeneratePage() {
               </Notice>
             )}
 
-            {draft.program?.sessions.map((session, si) => (
-              <Card key={si} tone="surface" padding="var(--space-3)" style={{ marginBottom: "var(--gap-inline)" }}>
-                <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, marginBottom: "var(--gap-inline)" }}>{session.name}</h3>
-                {session.sections.map((sec, sei) => (
-                  <div key={sei} style={{ marginBottom: "var(--gap-inline)" }}>
-                    <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "var(--space-1)", textTransform: "uppercase" }}>
-                      {sec.name}{sec.type && sec.type !== "reps" ? ` · ${sec.type}` : ""}
-                    </div>
-                    {sec.exercises.map((ex, ei) => (
-                      <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "var(--border-hairline)", gap: "var(--space-2)" }}>
-                        <span style={{ color: "var(--color-text-primary)", fontSize: "var(--text-label-size)" }}>{ex.name}</span>
-                        <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds, ex.distanceMeters)}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+            {draft.program?.sessions.map((session, si) => {
+              // The session's own type tags — one per distinct trainingType
+              // across its sections, so the athlete can check at a glance
+              // before accepting (docs/program-creation.md's draft preview).
+              const sessionTypes = [...new Set(session.sections.map((sec) => sec.trainingType).filter((t): t is TrainingTypeId => !!t))];
+              return (
+                <Card key={si} tone="surface" padding="var(--space-3)" style={{ marginBottom: "var(--gap-inline)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--gap-inline)" }}>
+                    <h3 style={{ fontFamily: "var(--font-display)", color: "var(--color-text-primary)", fontSize: "22px", fontWeight: 700, margin: 0 }}>{session.name}</h3>
+                    {sessionTypes.length > 0 && (
+                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                        {sessionTypes.map((t) => <Tag key={t} tone="ochre" size="sm">{trainingTypeLabel(t)}</Tag>)}
                       </div>
-                    ))}
+                    )}
                   </div>
-                ))}
-              </Card>
-            ))}
+                  {session.sections.map((sec, sei) => (
+                    <div key={sei} style={{ marginBottom: "var(--gap-inline)" }}>
+                      <div style={{ ...eyebrow, color: "var(--color-brand-accent)", marginBottom: "var(--space-1)", textTransform: "uppercase" }}>
+                        {sec.name}{sec.type && sec.type !== "reps" ? ` · ${sec.type}` : ""}
+                      </div>
+                      {sec.exercises.map((ex, ei) => (
+                        <div key={ei} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "var(--border-hairline)", gap: "var(--space-2)" }}>
+                          <span style={{ color: "var(--color-text-primary)", fontSize: "var(--text-label-size)" }}>{ex.name}</span>
+                          <span style={{ ...eyebrow, whiteSpace: "nowrap" }}>{describePrescription(ex.sets, ex.reps, ex.durationSeconds, ex.distanceMeters)}{ex.loadTarget ? " @ " + ex.loadTarget + "kg" : ""}{ex.restSeconds ? " · " + ex.restSeconds + "s rest" : ""}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </Card>
+              );
+            })}
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--gap-inline)", marginTop: "var(--gap-section)" }}>
               <Button variant="outline" onClick={() => act("reject")} disabled={acting} style={{ color: "var(--color-status-danger)", borderColor: "var(--color-status-danger)" }}>

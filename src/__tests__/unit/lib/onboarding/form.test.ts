@@ -53,6 +53,11 @@ describe("fromStored", () => {
     expect(fromStored({ trainingQualities: ["power", 7, null] }).trainingQualities).toEqual(["power"]);
   });
 
+  it("hydrates saved training types, and defaults to none for an athlete who never chose any", () => {
+    expect(fromStored({ trainingTypes: ["weights", "yoga"] }).trainingTypes).toEqual(["weights", "yoga"]);
+    expect(fromStored({ primaryGoal: "strength" }).trainingTypes).toEqual([]);
+  });
+
   it("treats a zero age as present, not missing", () => {
     expect(fromStored({ ageYears: 0 }).ageYears).toBe("0");
   });
@@ -95,6 +100,16 @@ describe("toPayload", () => {
     expect(toPayload(filled({ sex: "female", repRangeStyle: "moderate" }))).toMatchObject({
       sex: "female",
       repRangeStyle: "moderate",
+    });
+  });
+
+  it("saves with no training types chosen — an existing athlete must still be able to save", () => {
+    expect(toPayload(filled({ trainingTypes: [] }))).toMatchObject({ trainingTypes: [] });
+  });
+
+  it("passes chosen training types through unchanged", () => {
+    expect(toPayload(filled({ trainingTypes: ["weights", "yoga"] }))).toMatchObject({
+      trainingTypes: ["weights", "yoga"],
     });
   });
 });

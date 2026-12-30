@@ -5,7 +5,7 @@ import { authedRoute, serverError } from "@/lib/api-route";
 export const GET = authedRoute(async ({ db }) => {
   const { data, error } = await db
     .from("LibraryExercise")
-    .select("id, name, category, muscleGroup, equipment")
+    .select("id, name, category, muscleGroup, equipment, disciplines")
     .eq("isActive", true)
     .eq("isArchived", false)
     .order("name", { ascending: true });

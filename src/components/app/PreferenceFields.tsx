@@ -13,6 +13,7 @@ import {
   SEXES,
   LABELS,
 } from "@/lib/onboarding/schema";
+import { TRAINING_TYPE_IDS } from "@/lib/programs/training-types";
 import { toggleIn, type PreferencesForm } from "@/lib/onboarding/form";
 import { field, textarea } from "@/components/ds/text";
 import { ExercisePicker } from "@/components/app/ExercisePicker";
@@ -38,7 +39,17 @@ export type FieldGroupProps = {
  * Primitives
  * ---------------------------------------------------------------- */
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  /** A short clarifying line under the label — e.g. distinguishing two
+   *  similarly-worded fields (exercise types vs. training qualities). */
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div style={{ marginBottom: "var(--gap-section)", flex: 1 }}>
       <label
@@ -48,11 +59,16 @@ export function Field({ label, children }: { label: string; children: React.Reac
           fontSize: "var(--text-label-size)",
           fontWeight: 600,
           color: "var(--color-text-primary)",
-          marginBottom: "var(--gap-inline)",
+          marginBottom: hint ? "2px" : "var(--gap-inline)",
         }}
       >
         {label}
       </label>
+      {hint && (
+        <p style={{ fontSize: "var(--text-body-sm-size)", color: "var(--color-text-muted)", margin: "0 0 var(--gap-inline)" }}>
+          {hint}
+        </p>
+      )}
       {children}
     </div>
   );
@@ -138,7 +154,7 @@ export function GoalsFields({ form, set }: FieldGroupProps) {
       <Field label="How would you describe your experience?">
         <Choices options={EXPERIENCE_LEVELS} value={form.experienceLevel} onPick={(v) => set("experienceLevel", v)} />
       </Field>
-      <Field label="Qualities to develop (optional)">
+      <Field label="Qualities to develop (optional)" hint="What you want to improve — not the kind of session you do (that's under Schedule & equipment).">
         <MultiChoices
           options={TRAINING_QUALITIES}
           selected={form.trainingQualities}
@@ -160,7 +176,7 @@ export function GoalsFields({ form, set }: FieldGroupProps) {
 export function ScheduleFields({ form, set }: FieldGroupProps) {
   return (
     <>
-      <Field label={`Days per week you can train: ${form.daysPerWeek}`}>
+      <Field label={`Sessions per week you can train: ${form.daysPerWeek}`}>
         <input
           type="range"
           min={1}
@@ -168,6 +184,13 @@ export function ScheduleFields({ form, set }: FieldGroupProps) {
           value={form.daysPerWeek}
           onChange={(e) => set("daysPerWeek", Number(e.target.value))}
           style={range}
+        />
+      </Field>
+      <Field label="Usual exercise types" hint="What kind of session you do — Weights, HIIT, Cardio, Yoga, Pilates, Mobility or Plyometrics. You can still pick different types for a single program.">
+        <MultiChoices
+          options={TRAINING_TYPE_IDS}
+          selected={form.trainingTypes}
+          onToggle={(v) => set("trainingTypes", toggleIn(form.trainingTypes, v))}
         />
       </Field>
       <Field label={`Typical session length: ${form.sessionLengthMin} min`}>

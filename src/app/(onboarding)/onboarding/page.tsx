@@ -131,10 +131,11 @@ function Review({ form }: { form: PreferencesForm }) {
   const rows: [string, string][] = [
     ["Goal", label(form.primaryGoal)],
     ["Experience", label(form.experienceLevel)],
-    ["Days / week", String(form.daysPerWeek)],
+    ["Sessions / week", String(form.daysPerWeek)],
     ["Session length", `${form.sessionLengthMin} min`],
     ["Equipment", label(form.equipment)],
     ...(form.equipment === "home" ? ([["Home equipment", list(form.homeEquipment)]] as [string, string][]) : []),
+    ["Usual exercise types", list(form.trainingTypes)],
     ["Focus", list(form.focusMuscleGroups)],
     ["Qualities", list(form.trainingQualities)],
     ["Improve", form.improvementFocus || "—"],
