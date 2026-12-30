@@ -64,8 +64,3 @@ export const OLD_BENCH_PRESS: DevLibraryExercise = {
 export const DEV_LIBRARY: DevLibraryExercise[] = [
   BACK_SQUAT, BARBELL_HIP_THRUST, CHILDS_POSE, MYSTERY_MOVE, RETIRED_CURL, OLD_BENCH_PRESS,
 ];
-
-export const DEV_SUGGESTIONS = [
-  { text: "Nordic Curl", count: 4, lastSeen: "2026-12-20T00:00:00.000Z" },
-  { text: "Back Squat", count: 2, lastSeen: "2026-12-18T00:00:00.000Z" }, // matches an available exercise — hidden
-];

@@ -29,10 +29,8 @@ const INACTIVE = {
 const ALL = [AVAILABLE, RENAMED, NO_TYPE, ARCHIVED, INACTIVE];
 
 function stubFetch(exercises = ALL, patchResult?: { ok: boolean; body?: unknown }) {
-  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
+  const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
     const method = (init?.method ?? "GET").toUpperCase();
-    if (url.includes("/suggestions")) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ suggestions: [] }) } as Response);
     if (method === "PATCH") {
       const body = JSON.parse(init!.body as string);
       if (patchResult && !patchResult.ok) {
