@@ -24,6 +24,10 @@ export type AthleteCoaching = {
     sessionLengthMin: number | null;
     equipment: string | null;
     homeEquipment: string[] | null;
+    /// Usual exercise types (docs/program-creation.md) — raw stored ids; the
+    /// screen maps these to training-types.ts's labels and the "Weights
+    /// (default)" fallback when empty (docs/admin-ui.md).
+    trainingTypes: string[] | null;
     repRangeStyle: string | null;
     focusMuscleGroups: string[] | null;
     trainingQualities: string[] | null;
@@ -114,6 +118,7 @@ export async function buildAthleteCoaching(
       sessionLengthMin: (p?.sessionLengthMin as number | null) ?? null,
       equipment: (p?.equipment as string | null) ?? null,
       homeEquipment: (p?.homeEquipment as string[] | null) ?? null,
+      trainingTypes: (p?.trainingTypes as string[] | null) ?? null,
       repRangeStyle: (p?.repRangeStyle as string | null) ?? null,
       focusMuscleGroups: (p?.focusMuscleGroups as string[] | null) ?? null,
       trainingQualities: (p?.trainingQualities as string[] | null) ?? null,

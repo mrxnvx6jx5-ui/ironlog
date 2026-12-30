@@ -1,4 +1,4 @@
-import { authedRoute } from "@/lib/api-route";
+import { authedRoute, serverError } from "@/lib/api-route";
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import {
   type QualifyingExercise,
 } from "@/lib/programs/training-types";
 import { allowedEquipment as allowedEquipmentFor } from "@/lib/programs/equipment";
+import { readAllPages } from "@/lib/programs/library-reader";
 
 // Speed presets, selectable at program creation. "quick" uses Haiku (fastest
 // and cheapest); "detailed" uses Opus (highest-quality periodisation).
@@ -254,18 +255,26 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
     // independent, so this costs one round-trip's latency instead of five.
     // Layer 1: the active library is the ONLY permitted exercise set.
     const [
-      { data: library },
+      { data: library, error: libraryError },
       { data: programs },
       { data: feedback },
       { data: recentLogs },
       { data: preferences },
     ] = await Promise.all([
-      supabase
-        .from("LibraryExercise")
-        .select("id, name, category, muscleGroup, equipment, disciplines")
-        .eq("isActive", true)
-        .eq("isArchived", false)
-        .order("name", { ascending: true }),
+      // Paged (docs/admin-ui.md finding #1 / "close to breaking") — a single
+      // request silently truncates at 1,000 rows. The active+unarchived set
+      // is ~920 today, so this still costs exactly one round trip; see
+      // src/lib/programs/library-reader.ts.
+      readAllPages((from, to) =>
+        supabase
+          .from("LibraryExercise")
+          .select("id, name, category, muscleGroup, equipment, disciplines")
+          .eq("isActive", true)
+          .eq("isArchived", false)
+          .order("name", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
       // Columns are projected, not `*`. Only what buildProgramBrief forwards to
       // the model is fetched — ids, timestamps and FKs are of no use to it and
       // would be billed as input on every request. `ephemeral` is read solely
@@ -302,6 +311,7 @@ export const POST = authedRoute(async ({ userId, db: supabase, request }) => {
         .maybeSingle(),
     ]);
 
+    if (libraryError) return serverError(libraryError.message);
     if (!library || library.length === 0) {
       return NextResponse.json({ error: "The exercise library is empty — an admin must add exercises before a program can be generated." }, { status: 409 });
     }
