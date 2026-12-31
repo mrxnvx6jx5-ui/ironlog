@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Input, Link, Textarea } from "@/components/ds";
+import { Button, Input, Textarea } from "@/components/ds";
 import Notice from "@/components/app/Notice";
-import { eyebrow as meta } from "@/components/ds/text";
+import AdminHeader from "@/components/app/admin/AdminHeader";
+import { eyebrow as meta, microLabel } from "@/components/ds/text";
 import { EMPTY_MALVERN_FC, type MalvernFcContent, type MalvernFcExercise, type MalvernFcSection } from "@/lib/malvern-fc";
 
 const EMPTY_EXERCISE: MalvernFcExercise = { name: "", sets: "", reps: "", notes: "" };
@@ -98,17 +99,12 @@ export default function AdminMalvernFcPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
       <div style={{ maxWidth: "680px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--gap-section)", gap: "var(--space-3)" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>
-            Malvern FC
-          </h1>
-          <div style={{ display: "flex", gap: "12px", alignItems: "baseline" }}>
-            <Link href="/admin/malvern-fc/rules" style={{ fontSize: "var(--text-label-size)" }}>Generation rules</Link>
-            <Link href="/admin" style={{ fontSize: "var(--text-label-size)" }}>Admin console</Link>
-          </div>
-        </div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--space-1)" }}>
+          Malvern FC
+        </h1>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--space-4)" }}>
           What every signed-in athlete sees on the Malvern FC page right now. Saving replaces it immediately — there&rsquo;s no draft or history.
         </p>
@@ -139,12 +135,13 @@ export default function AdminMalvernFcPage() {
             <div style={{ ...meta, marginBottom: "var(--space-2)" }}>SESSION</div>
             {content.sections.map((section, i) => (
               <div key={i} style={sectionCard}>
-                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "flex-end", marginBottom: "var(--space-2)" }}>
                   <Input
+                    label="Section name"
                     value={section.name}
                     onChange={(e) => updateSection(i, { name: e.target.value })}
-                    placeholder="Section name — e.g. Warm-up, Main circuit, Finisher"
-                    wrapperStyle={{ flex: 1 }}
+                    placeholder="e.g. Warm-up, Main circuit, Finisher"
+                    wrapperStyle={{ flex: 1, marginBottom: 0 }}
                   />
                   <Button variant="ghost" size="sm" onClick={() => removeSection(i)} style={{ color: "var(--color-status-danger)" }}>
                     Remove
@@ -153,32 +150,33 @@ export default function AdminMalvernFcPage() {
 
                 {section.exercises.map((ex, j) => (
                   <div key={j} style={exerciseRow}>
-                    <Input
-                      value={ex.name}
-                      onChange={(e) => updateExercise(i, j, { name: e.target.value })}
-                      placeholder="Exercise"
-                      wrapperStyle={{ flex: "2 1 160px" }}
-                    />
-                    <Input
-                      value={ex.sets}
-                      onChange={(e) => updateExercise(i, j, { sets: e.target.value })}
-                      placeholder="Sets"
-                      wrapperStyle={{ flex: "1 1 64px" }}
-                    />
-                    <Input
-                      value={ex.reps}
-                      onChange={(e) => updateExercise(i, j, { reps: e.target.value })}
-                      placeholder="Reps"
-                      wrapperStyle={{ flex: "1 1 80px" }}
-                    />
-                    <Input
-                      value={ex.notes}
-                      onChange={(e) => updateExercise(i, j, { notes: e.target.value })}
-                      placeholder="Notes"
-                      wrapperStyle={{ flex: "2 1 140px" }}
-                    />
-                    <Button variant="ghost" size="sm" onClick={() => removeExercise(i, j)} style={{ color: "var(--color-status-danger)" }}>
-                      ✕
+                    <div style={{ flex: "2 1 160px" }}>
+                      <label style={microLabel}>Exercise</label>
+                      <Input
+                        aria-label="Exercise"
+                        value={ex.name}
+                        onChange={(e) => updateExercise(i, j, { name: e.target.value })}
+                        placeholder="e.g. Back Squat"
+                      />
+                    </div>
+                    <div style={{ flex: "1 1 64px" }}>
+                      <label style={microLabel}>Sets</label>
+                      <Input aria-label="Sets" value={ex.sets} onChange={(e) => updateExercise(i, j, { sets: e.target.value })} />
+                    </div>
+                    <div style={{ flex: "1 1 80px" }}>
+                      <label style={microLabel}>Reps</label>
+                      <Input aria-label="Reps" value={ex.reps} onChange={(e) => updateExercise(i, j, { reps: e.target.value })} />
+                    </div>
+                    <div style={{ flex: "2 1 140px" }}>
+                      <label style={microLabel}>Notes</label>
+                      <Input aria-label="Notes" value={ex.notes} onChange={(e) => updateExercise(i, j, { notes: e.target.value })} />
+                    </div>
+                    <Button
+                      variant="ghost" size="sm" onClick={() => removeExercise(i, j)}
+                      aria-label={`Remove ${ex.name || "exercise"}`}
+                      style={{ color: "var(--color-status-danger)", alignSelf: "flex-end" }}
+                    >
+                      Remove
                     </Button>
                   </div>
                 ))}

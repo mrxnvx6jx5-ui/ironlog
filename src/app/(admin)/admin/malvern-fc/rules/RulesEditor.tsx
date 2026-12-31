@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Input, Link, Switch, Textarea } from "@/components/ds";
+import { Button, Input, Switch, Textarea } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 import { eyebrow as meta } from "@/components/ds/text";
 import type { MalvernFcEquipmentItem, MalvernFcRulesConfig } from "@/lib/malvern-fc-rules";
 
@@ -160,14 +161,12 @@ export default function RulesEditor() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
       <div style={{ maxWidth: "760px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--gap-section)", gap: "var(--space-3)" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>
-            Malvern FC — generation rules
-          </h1>
-          <Link href="/admin/malvern-fc" style={{ fontSize: "var(--text-label-size)" }}>This week&rsquo;s session</Link>
-        </div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--space-1)" }}>
+          Malvern FC — generation rules
+        </h1>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--space-4)" }}>
           Equipment, constraints and programming principles the weekly generation
           workflow reads. Publishing here never edits in place — it adds a new
@@ -207,15 +206,33 @@ export default function RulesEditor() {
                   <Button variant="ghost" size="sm" onClick={() => removeEquipment(i)} style={{ color: "var(--color-status-danger)" }}>Remove</Button>
                 </div>
                 <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-2)", flexWrap: "wrap" }}>
-                  <Switch checked={eq.singleUser} onChange={(v) => updateEquipment(i, { singleUser: v })} label="Single user at a time" />
-                  <Switch checked={eq.requiresRack} onChange={(v) => updateEquipment(i, { requiresRack: v })} label="Occupies the rack while in use" />
+                  {/* Switch's own `label` is an aria-label, not visible text
+                      (see src/components/ds/Switch.tsx) — paired with a real
+                      label here the same way log/page.tsx's travel-mode
+                      toggle is, so a sighted admin can actually read it. */}
+                  <label style={switchRow}>
+                    <Switch checked={eq.singleUser} onChange={(v) => updateEquipment(i, { singleUser: v })} label="Single user at a time" />
+                    Single user at a time
+                  </label>
+                  <label style={switchRow}>
+                    <Switch checked={eq.requiresRack} onChange={(v) => updateEquipment(i, { requiresRack: v })} label="Occupies the rack while in use" />
+                    Occupies the rack while in use
+                  </label>
                 </div>
                 <Input label="Notes" value={eq.notes} onChange={(e) => updateEquipment(i, { notes: e.target.value })} wrapperStyle={{ marginBottom: "var(--space-2)" }} />
                 <div style={{ fontSize: "var(--text-label-size)", fontWeight: 600, color: "var(--color-text-secondary)", marginBottom: "6px" }}>Requires</div>
                 <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
                   {config.equipment.filter((_, idx) => idx !== i).map((other) => (
-                    <label key={other.id} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)" }}>
-                      <input type="checkbox" checked={eq.requires.includes(other.id)} onChange={() => toggleRequires(i, other.id)} />
+                    // docs/admin-ui.md finding #18: a bare checkbox + text was
+                    // well under the 48px floor. minHeight on the label (the
+                    // whole clickable target), not just the checkbox itself.
+                    <label key={other.id} style={requiresLabel}>
+                      <input
+                        type="checkbox"
+                        checked={eq.requires.includes(other.id)}
+                        onChange={() => toggleRequires(i, other.id)}
+                        style={requiresCheckbox}
+                      />
                       {other.name || other.id}
                     </label>
                   ))}
@@ -311,7 +328,7 @@ function VersionHistory({
           <p style={rowText}>No versions saved yet.</p>
         ) : (
           versions.map((v) => (
-            <div key={v.version} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)", padding: "8px 0", borderTop: v.version === versions[0].version ? "none" : "var(--border-hairline)" }}>
+            <div key={v.version} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-2)", padding: "8px 0", borderTop: v.version === versions[0].version ? "none" : "var(--border-hairline)" }}>
               <div>
                 <span style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>v{v.version}</span>
                 {v.version === currentVersion && <span style={{ ...rowText, marginLeft: "8px" }}>(live)</span>}
@@ -362,4 +379,16 @@ const gridRow: React.CSSProperties = {
 const rowText: React.CSSProperties = {
   fontSize: "var(--text-label-size)",
   color: "var(--color-text-muted)",
+};
+
+// minHeight, not padding — a 48px touch target regardless of font metrics.
+const requiresLabel: React.CSSProperties = {
+  display: "flex", alignItems: "center", gap: "8px", minHeight: "48px",
+  fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", cursor: "pointer",
+};
+const requiresCheckbox: React.CSSProperties = { width: "20px", height: "20px", cursor: "pointer" };
+
+const switchRow: React.CSSProperties = {
+  display: "flex", alignItems: "center", gap: "8px", minHeight: "48px",
+  fontSize: "var(--text-label-size)", color: "var(--color-text-secondary)", cursor: "pointer",
 };

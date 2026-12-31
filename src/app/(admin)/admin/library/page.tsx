@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Link, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 import { eyebrow as meta, field as input } from "@/components/ds/text";
 import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { TRAINING_TYPES, trainingTypeLabel, type TrainingTypeId } from "@/lib/programs/training-types";
@@ -92,13 +93,11 @@ export default function AdminLibraryPage() {
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
       <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--space-1)", flexWrap: "wrap", gap: "var(--space-2)" }}>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>Exercise library</h1>
-          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-            <Link href="/admin" style={{ fontSize: "var(--text-label-size)" }}>Users</Link>
-            <Button variant="primary" size="sm" href="/admin/library/new">New exercise</Button>
-          </div>
+          <Button variant="primary" size="sm" href="/admin/library/new">New exercise</Button>
         </div>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--gap-section)" }}>
           The closed vocabulary the AI and users select from. Deactivate to retire an exercise without breaking history.
@@ -144,9 +143,9 @@ export default function AdminLibraryPage() {
               <div key={ex.id} style={card}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "var(--space-2)", flexWrap: "wrap" }}>
                   <div style={{ minWidth: 0 }}>
-                    <Link href={`/admin/library/${ex.id}`} style={{ fontSize: "15px", fontWeight: 600 }}>{ex.name}</Link>
+                    <Link href={`/admin/library/${ex.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", fontSize: "15px", fontWeight: 600 }}>{ex.name}</Link>
                     {ex.previousName && (
-                      <div style={{ ...meta, marginTop: "2px" }}>PREVIOUSLY: {ex.previousName.toUpperCase()}</div>
+                      <div style={{ ...meta, marginTop: "-12px" }}>PREVIOUSLY: {ex.previousName.toUpperCase()}</div>
                     )}
                   </div>
                   {confirmingId === ex.id ? (
@@ -159,7 +158,11 @@ export default function AdminLibraryPage() {
                   ) : ex.status === "archived" ? (
                     <Tag tone={STATUS_TONE[ex.status]} size="sm">{STATUS_LABEL[ex.status]}</Tag>
                   ) : (
-                    <button type="button" onClick={() => setConfirmingId(ex.id)} aria-label={`${ex.isActive ? "Deactivate" : "Activate"} ${ex.name}`} style={{ background: "transparent", border: "none", padding: 0, cursor: "pointer" }}>
+                    <button
+                      type="button" onClick={() => setConfirmingId(ex.id)}
+                      aria-label={`${ex.isActive ? "Deactivate" : "Activate"} ${ex.name}`}
+                      style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", background: "transparent", border: "none", padding: 0, cursor: "pointer" }}
+                    >
                       <Tag tone={STATUS_TONE[ex.status]} size="sm">{STATUS_LABEL[ex.status]}</Tag>
                     </button>
                   )}

@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Link } from "@/components/ds";
 import LibraryExerciseForm, { type LibraryExercise } from "@/components/app/admin/LibraryExerciseForm";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 
 function NewExerciseForm() {
   const router = useRouter();
@@ -19,11 +19,9 @@ function NewExerciseForm() {
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
       <div style={{ maxWidth: "620px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--gap-section)", gap: "var(--space-3)" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>New exercise</h1>
-          <Link href="/admin/library" style={{ fontSize: "var(--text-label-size)" }}>Library</Link>
-        </div>
+        <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)", marginBottom: "var(--gap-section)" }}>New exercise</h1>
 
         <LibraryExerciseForm
           mode="create"

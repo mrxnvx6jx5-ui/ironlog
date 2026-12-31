@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, Link, Tag } from "@/components/ds";
+import { Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
 import type { MethodologySection } from "@/lib/coaching/methodology";
 import { isPrimaryAthlete } from "@/lib/coaching/primary-athlete";
@@ -58,12 +59,9 @@ export default function AdminCoachingPage() {
   }, []);
 
   return (
-    <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
-        <Button variant="outline" size="sm" onClick={() => router.push("/admin")}>Back</Button>
-        <Link href="/admin/library" arrow style={{ fontSize: "var(--text-label-size)" }}>Exercise library</Link>
-      </div>
-
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
+      <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
       <h1 style={pageTitle}>AI coaching</h1>
       <p style={{ ...muted, marginBottom: "var(--space-4)" }}>
         The methodology sent to the model on every generation, and how it resolves for each athlete.
@@ -148,7 +146,7 @@ export default function AdminCoachingPage() {
                   aria-expanded={isOpen}
                   style={{
                     display: "flex", justifyContent: "space-between", alignItems: "center",
-                    width: "100%", background: "transparent", border: "none", padding: 0,
+                    width: "100%", minHeight: "48px", background: "transparent", border: "none", padding: 0,
                     cursor: "pointer", font: "inherit", textAlign: "left",
                   }}
                 >
@@ -173,6 +171,7 @@ export default function AdminCoachingPage() {
           })}
         </>
       )}
+      </div>
     </div>
   );
 }

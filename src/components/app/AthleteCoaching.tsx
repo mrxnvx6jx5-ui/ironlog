@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Button, Card, Tag } from "@/components/ds";
 import Notice from "@/components/app/Notice";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 import { eyebrow, muted, pageTitle, sectionEyebrow } from "@/components/ds/text";
 import Stat from "@/components/app/Stat";
 import type { WeekFocus } from "@/lib/programs/week-focus";
@@ -66,12 +67,17 @@ export default function AthleteCoaching({
   const activeOverrides = OVERRIDE_LABELS.filter(([k]) => hasValue(data?.overrides?.[k]));
 
   return (
-    <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
+      <div style={{ maxWidth: "860px", margin: "0 auto", padding: "var(--space-4) var(--space-4) var(--space-10)" }}>
       <div style={{ marginBottom: "var(--space-2)" }}>
         <Button variant="outline" size="sm" onClick={() => router.push("/admin/coaching")}>Back</Button>
       </div>
 
-      <h1 style={pageTitle}>{heading}</h1>
+      {/* `heading` is an athlete's email — unbroken and long enough to push
+          the page wider than 320px without this (docs/admin-ui.md: "no
+          horizontal page scroll at 320px"). */}
+      <h1 style={{ ...pageTitle, wordBreak: "break-word" }}>{heading}</h1>
       <p style={{ ...muted, marginBottom: "var(--space-4)" }}>
         {subheading ?? "How the coaching methodology resolves for this athlete."}
       </p>
@@ -177,6 +183,7 @@ export default function AthleteCoaching({
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

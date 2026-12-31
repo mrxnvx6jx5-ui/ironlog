@@ -8,7 +8,7 @@ import AthleteCoaching, { type Payload } from "@/components/app/AthleteCoaching"
  * and "sessions per week" wording matching the rest of the app.
  */
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/admin/coaching/u1" }));
 
 afterEach(cleanup);
 
