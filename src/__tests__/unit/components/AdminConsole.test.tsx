@@ -31,6 +31,16 @@ function stubFetch(deleteResult: { ok: boolean; status?: number; body?: unknown 
   return fetchMock;
 }
 
+/** docs/admin-ui.md Step 3: "Below 640px, tables become stacked rows... Wider
+ *  screens keep the table." `useMediaQuery` reads `window.matchMedia`. */
+function stubMatchMedia(matches: boolean) {
+  window.matchMedia = vi.fn().mockImplementation(() => ({
+    matches,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   cleanup();
@@ -84,5 +94,25 @@ describe("AdminConsole — delete safeguards", () => {
     // The row is still there — a failure must not look like a success.
     expect(screen.getByText("athlete@example.com")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete account" })).not.toBeDisabled();
+  });
+});
+
+describe("AdminConsole — table vs. stacked rows", () => {
+  it("keeps the table at 640px and wider", async () => {
+    stubMatchMedia(false);
+    stubFetch();
+    render(<AdminConsole />);
+    await screen.findByText("athlete@example.com");
+    expect(screen.getByText("Email")).toBeInTheDocument(); // the table's column header
+  });
+
+  it("shows stacked rows (name, status, main details) below 640px", async () => {
+    stubMatchMedia(true);
+    stubFetch();
+    render(<AdminConsole />);
+    await screen.findByText("athlete@example.com");
+    expect(screen.queryByText("Email")).not.toBeInTheDocument(); // no column header in the stacked layout
+    expect(screen.getAllByText(/INCOMPLETE/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/LAST SIGN-IN: NEVER/).length).toBeGreaterThan(0);
   });
 });

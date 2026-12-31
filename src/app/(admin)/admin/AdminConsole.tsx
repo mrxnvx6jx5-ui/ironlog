@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
-import { Button, Link } from "@/components/ds";
+import { Button } from "@/components/ds";
 import Notice from "@/components/app/Notice";
 import DeleteUserDialog from "@/components/app/DeleteUserDialog";
+import AdminHeader from "@/components/app/admin/AdminHeader";
 import { eyebrow as meta } from "@/components/ds/text";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 type AdminUser = {
   id: string;
@@ -17,8 +19,13 @@ type AdminUser = {
   experienceLevel: string | null;
 };
 
+// docs/admin-ui.md finding #14 / Step 3: "Below 640px, tables become stacked
+// rows... Wider screens keep the table."
+const STACKED_QUERY = "(max-width: 639px)";
+
 export default function AdminConsole() {
   const { user: signedInAs } = useUser();
+  const stacked = useMediaQuery(STACKED_QUERY);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,19 +55,29 @@ export default function AdminConsole() {
     setDeleteTarget(null);
   }
 
+  function onboardingLabel(u: AdminUser): string {
+    return u.onboardingCompletedAt ? u.primaryGoal ?? "done" : "incomplete";
+  }
+
+  function action(u: AdminUser) {
+    return u.id === signedInAs?.id ? (
+      // docs/admin-ui.md finding #12: block deleting your own account on the
+      // screen as well as the server.
+      <span style={meta} title="You can't delete your own account.">You</span>
+    ) : (
+      <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(u)} style={{ color: "var(--color-status-danger)" }}>
+        Delete
+      </Button>
+    );
+  }
+
   return (
-    <div style={{ minHeight: "100vh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
+      <AdminHeader />
       <div style={{ maxWidth: "920px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "var(--space-1)", gap: "var(--space-3)", flexWrap: "wrap" }}>
-          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>Admin console</h1>
-          <div style={{ display: "flex", gap: "12px", alignItems: "baseline" }}>
-            <Link href="/admin/library" arrow style={{ fontSize: "var(--text-label-size)" }}>Exercise library</Link>
-            <Link href="/admin/coaching" arrow style={{ fontSize: "var(--text-label-size)" }}>AI coaching</Link>
-            <Link href="/admin/coaching/hamish" arrow style={{ fontSize: "var(--text-label-size)" }}>Primary athlete</Link>
-            <Link href="/admin/malvern-fc" arrow style={{ fontSize: "var(--text-label-size)" }}>Malvern FC</Link>
-            <Link href="/admin/malvern-fc/rules" arrow style={{ fontSize: "var(--text-label-size)" }}>Malvern FC rules</Link>
-            <span style={meta}>{users.length} user{users.length === 1 ? "" : "s"}</span>
-          </div>
+          <h1 style={{ fontFamily: "var(--font-display)", fontSize: "var(--text-h1-size)", fontWeight: "var(--text-h1-weight)", lineHeight: "var(--text-h1-line)", color: "var(--color-text-primary)" }}>Users</h1>
+          <span style={meta}>{users.length} user{users.length === 1 ? "" : "s"}</span>
         </div>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "var(--text-body-size)", marginBottom: "var(--space-4)" }}>
           Manage registered athletes. Deletions remove the account and all training data.
@@ -70,6 +87,23 @@ export default function AdminConsole() {
 
         {loading ? (
           <p style={{ color: "var(--color-text-muted)", fontSize: "var(--text-body-sm-size)" }}>Loading users…</p>
+        ) : stacked ? (
+          <div>
+            {users.map((u) => (
+              <div key={u.id} style={stackedCard}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-2)" }}>
+                  <span style={{ color: "var(--color-text-primary)", fontWeight: 600, wordBreak: "break-all" }}>{u.email ?? "—"}</span>
+                  {action(u)}
+                </div>
+                <div style={{ ...meta, marginTop: "4px" }}>
+                  {onboardingLabel(u).toUpperCase()} · LAST SIGN-IN: {(u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "NEVER").toUpperCase()}
+                </div>
+              </div>
+            ))}
+            {users.length === 0 && (
+              <div style={{ ...stackedCard, color: "var(--color-text-muted)" }}>No users yet.</div>
+            )}
+          </div>
         ) : (
           <div style={tableCard}>
             <div style={{ ...row, ...meta, textTransform: "uppercase" }}>
@@ -84,24 +118,12 @@ export default function AdminConsole() {
                   <span style={{ color: "var(--color-text-primary)", fontWeight: 500 }}>{u.email ?? "—"}</span>
                 </span>
                 <span style={{ ...colMeta, color: u.onboardingCompletedAt ? "var(--color-status-success)" : "var(--color-text-muted)", fontWeight: u.onboardingCompletedAt ? 600 : 400 }}>
-                  {u.onboardingCompletedAt
-                    ? `${u.primaryGoal ?? "done"}`
-                    : "incomplete"}
+                  {onboardingLabel(u)}
                 </span>
                 <span style={{ ...colMeta, color: "var(--color-text-secondary)" }}>
                   {u.lastSignInAt ? new Date(u.lastSignInAt).toLocaleDateString() : "never"}
                 </span>
-                <span style={colAction}>
-                  {u.id === signedInAs?.id ? (
-                    // docs/admin-ui.md finding #12: block deleting your own
-                    // account on the screen as well as the server.
-                    <span style={{ ...meta }} title="You can't delete your own account.">You</span>
-                  ) : (
-                    <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(u)} style={{ color: "var(--color-status-danger)" }}>
-                      Delete
-                    </Button>
-                  )}
-                </span>
+                <span style={colAction}>{action(u)}</span>
               </div>
             ))}
             {users.length === 0 && (
@@ -139,6 +161,15 @@ const row: React.CSSProperties = {
   fontSize: "var(--text-body-sm-size)",
 };
 
+const stackedCard: React.CSSProperties = {
+  background: "var(--color-bg-page)",
+  border: "var(--border-hairline)",
+  borderRadius: "var(--radius-md)",
+  boxShadow: "var(--shadow-card)",
+  padding: "12px 16px",
+  marginBottom: "var(--space-2)",
+  fontSize: "var(--text-body-sm-size)",
+};
 
 const colEmail: React.CSSProperties = { flex: 2, display: "flex", alignItems: "center", gap: "8px", minWidth: 0 };
 const colMeta: React.CSSProperties = { flex: 1 };
