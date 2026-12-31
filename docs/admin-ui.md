@@ -82,7 +82,7 @@ Four pieces of work changed the app but not the admin screens:
 - Show whether it has cues and artwork.
 - Hide video while `FEATURE_VIDEOS_ENABLED` is off. Don't delete the stored links.
 - Show 50 at a time with a "Show more" button.
-- In "Suggested additions", hide any that exactly match an available exercise, and show when each was last requested.
+- ~~In "Suggested additions", hide any that exactly match an available exercise, and show when each was last requested.~~ Removed 2026-12-31: cut for usability — the list added noise to the main screen without earning its place. `GET /api/admin/library/suggestions` and its "Suggested additions" block are gone; re-add if this is wanted again.
 
 ### Add and edit an exercise
 

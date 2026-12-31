@@ -8,7 +8,6 @@ import { FEATURE_VIDEOS_ENABLED } from "@/lib/feature-flags";
 import { TRAINING_TYPES, trainingTypeLabel, type TrainingTypeId } from "@/lib/programs/training-types";
 import type { LibraryExercise as LibExercise } from "@/components/app/admin/LibraryExerciseForm";
 
-type Suggestion = { text: string; count: number; lastSeen: string };
 type Status = LibExercise["status"];
 
 const PAGE_SIZE = 50;
@@ -17,7 +16,6 @@ const STATUS_TONE: Record<Status, "success" | "neutral" | "ochre"> = { available
 
 export default function AdminLibraryPage() {
   const [exercises, setExercises] = useState<LibExercise[]>([]);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -32,10 +30,7 @@ export default function AdminLibraryPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [libRes, sugRes] = await Promise.all([
-      fetch("/api/admin/library"),
-      fetch("/api/admin/library/suggestions"),
-    ]);
+    const libRes = await fetch("/api/admin/library");
     if (!libRes.ok) {
       const d = await libRes.json().catch(() => ({}));
       setError(d.error || "Failed to load the library");
@@ -43,7 +38,6 @@ export default function AdminLibraryPage() {
       return;
     }
     setExercises((await libRes.json()).exercises ?? []);
-    if (sugRes.ok) setSuggestions((await sugRes.json()).suggestions ?? []);
     setLoading(false);
   }, []);
 
@@ -96,13 +90,6 @@ export default function AdminLibraryPage() {
 
   const visible = filtered.slice(0, visibleCount);
 
-  // "hide any that exactly match an available exercise" (docs/admin-ui.md).
-  const availableNames = useMemo(
-    () => new Set(exercises.filter((e) => e.status === "available").map((e) => e.name.toLowerCase())),
-    [exercises],
-  );
-  const visibleSuggestions = suggestions.filter((s) => !availableNames.has(s.text.toLowerCase()));
-
   return (
     <div style={{ minHeight: "100dvh", background: "var(--color-bg-canvas)", fontFamily: "var(--font-body)" }}>
       <div style={{ maxWidth: "1000px", margin: "0 auto", padding: "var(--space-6) var(--space-4) var(--space-10)" }}>
@@ -119,21 +106,6 @@ export default function AdminLibraryPage() {
 
         {error && <Notice tone="danger">{error}</Notice>}
         {actionError && <Notice tone="danger">{actionError}</Notice>}
-
-        {visibleSuggestions.length > 0 && (
-          <div style={{ ...tableCard, marginBottom: "var(--space-3)", padding: "14px 18px" }}>
-            <div style={{ ...meta, marginBottom: "var(--space-2)" }}>SUGGESTED ADDITIONS · FROM AI GAPS</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
-              {visibleSuggestions.map((s) => (
-                <a key={s.text} href={`/admin/library/new?name=${encodeURIComponent(s.text)}`} style={{ textDecoration: "none" }}>
-                  <Tag tone="ochre" size="sm" style={{ cursor: "pointer" }}>
-                    {s.text}&nbsp;<span style={{ opacity: 0.7 }}>×{s.count} · last {new Date(s.lastSeen).toLocaleDateString("en-AU")}</span>
-                  </Tag>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Status tabs — Available by default, each with its own count. */}
         <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "14px", flexWrap: "wrap" }}>
@@ -241,5 +213,4 @@ function statusTab(active: boolean): React.CSSProperties {
   };
 }
 
-const tableCard: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-card)", overflow: "hidden" };
 const card: React.CSSProperties = { background: "var(--color-bg-page)", border: "var(--border-hairline)", borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-card)", padding: "12px 16px", marginBottom: "var(--space-2)" };
